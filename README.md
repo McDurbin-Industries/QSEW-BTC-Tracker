@@ -8,14 +8,20 @@ A simple web page that shows the current Bitcoin price, a few basic price number
 - The change, highest price and lowest price over the last 24 hours.
 - The change over 7 days, 30 days and 1 year.
 - The highest and lowest price in the last year.
-- A chart of the daily closing price for the last 1 month, 3 months or 1 year.
+- A chart of the daily closing price: 1 month, 3 months, 1 year, 2 years, 5 years, or all history since August 2017. Views longer than 1 year use a log scale.
+- Price levels to watch, drawn on the chart and listed in a table:
+  - Monthly pivot points (classic formula, from last calendar month's high, low and close): P = (H + L + C) / 3, R1 = 2P − L, S1 = 2P − H, R2 = P + (H − L), S2 = P − (H − L).
+  - The nearest turning point above and below today's price. A turning point is a daily high (or low) that was the highest (or lowest) price for 30 days before and after it.
+- What past price moves would mean from today: every 7-, 30- and 90-day price change since August 2017, applied to today's price. Shows the range that held 8 in 10 past results, the middle result, and how often the price rose.
+
+None of these are predictions.
 
 ## Where the numbers come from
 
 Every number comes from Binance public market data for BTC/USDT:
 
 - Current price and 24-hour numbers: `https://data-api.binance.vision/api/v3/ticker/24hr`
-- Daily prices: `https://data-api.binance.vision/api/v3/klines` (one price per day, days run midnight to midnight UTC)
+- Daily prices: `https://data-api.binance.vision/api/v3/klines` (one price per day, days run midnight to midnight UTC; history starts 17 August 2017)
 
 USDT is a digital token designed to stay worth about one US dollar, so these prices are close to, but not exactly, US dollar prices. The page uses no accounts, passwords or keys.
 
