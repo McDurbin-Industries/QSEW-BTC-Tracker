@@ -4,45 +4,62 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#080d18" />
-  <title>QSEW BTC Tracker | QSEW Foundation</title>
+  <meta name="description" content="The current Bitcoin price, updated every 30 seconds." />
+  <!-- Only allow this site's own files, the chart library, and the price feed. Blocks injected scripts. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://data-api.binance.vision; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>QSEW BTC Tracker</title>
   <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <!-- Integrity hash: the browser refuses the file if the CDN serves anything other than Chart.js 4.4.7. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
   <script src="./dashboard.js" defer></script>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div><div class="eyebrow">QSEW FOUNDATION</div><h1>QSEW BTC Tracker</h1><p class="muted">Bitcoin price and on-chain market intelligence</p></div>
-      <div class="top-actions"><span id="dataMode" class="pill warning">Connecting live price…</span><span id="updatedAt" class="muted">Historical reference: 4 Dec 2026</span></div>
+      <div>
+        <p class="eyebrow">QSEW Foundation</p>
+        <h1>QSEW BTC Tracker</h1>
+        <p class="muted">The current Bitcoin price, updated every 30 seconds.</p>
+      </div>
+      <p id="status" class="pill" role="status">Loading…</p>
     </header>
-    <section class="hero-grid">
-      <article class="panel price-panel"><div class="label">BTC LIVE SPOT PRICE · BTC/USDT</div><div class="big-price" id="btcPrice">Loading…</div><div class="muted small" id="livePriceChange">Connecting to public market-data feed…</div><div class="muted small">Historical reference: $45,462 close on 4 Dec 2026; −35.6% vs STH cost basis of $70,629 at that snapshot.</div></article>
-      <article class="panel"><div class="label">MARKET PHASE · SNAPSHOT</div><div class="phase bear">DEEP BEAR</div><div class="metric">−2 <small>/ ±2 score</small></div><div class="muted">30 days in this phase · 4 Dec 2026</div></article>
-      <article class="panel"><div class="label">PRICE EXTREME · SNAPSHOT</div><div class="metric">Bottom 0.5%</div><div class="muted">Bottom 5% band $60,657</div><div class="muted">Top 5% band $90,299</div></article>
-      <article class="panel"><div class="label">EVENT SIGNALS FIRING · SNAPSHOT</div><div class="metric">3 <small>of 5</small></div><div class="muted">Latest: Coins in loss · 4 Dec 2026</div></article>
-      <article class="panel"><div class="label">SUPPLY IN LOSS · SNAPSHOT</div><div class="metric">60.5%</div><div class="muted">12.17M BTC of 20.12M in existence</div></article>
+
+    <section class="panel price-panel" aria-labelledby="priceLabel">
+      <h2 id="priceLabel" class="label">Bitcoin price now</h2>
+      <p class="big-price" id="price">Loading…</p>
+      <p class="muted" id="change24h"></p>
+      <p class="muted small" id="updatedAt"></p>
     </section>
-    <section class="panel"><div class="section-head"><div><div class="eyebrow">MARKET OVERVIEW</div><h2>Price and every signal on one timeline</h2></div><div class="controls" id="rangeControls"><button class="active">6M</button><button>1Y</button><button>2Y</button><button>4Y</button><button>10Y</button><button>All</button></div></div>
-      <div class="legend"><span class="dot red"></span> Deep bear (−2) <span class="dot orange"></span> Bear (−1) <span class="dot yellow"></span> Bull (+1) <span class="dot green"></span> Strong bull (+2)</div>
-      <div class="chart-wrap tall"><canvas id="timelineChart" aria-label="Reported Bitcoin price observations"></canvas></div><div class="signal-strip" id="signalStrip"></div>
-      <p id="rangeNote" class="muted small">The supplied material includes selected historical observations, not the complete daily series from 2012 onward. Only reported observations are plotted; no intervening prices are invented.</p>
+
+    <section class="stats-grid" aria-label="Price summary">
+      <div class="stat"><h3 class="label">Highest in last 24 hours</h3><p class="value" id="high24h">—</p></div>
+      <div class="stat"><h3 class="label">Lowest in last 24 hours</h3><p class="value" id="low24h">—</p></div>
+      <div class="stat"><h3 class="label">Change over 7 days</h3><p class="value" id="change7d">—</p></div>
+      <div class="stat"><h3 class="label">Change over 30 days</h3><p class="value" id="change30d">—</p></div>
+      <div class="stat"><h3 class="label">Change over 1 year</h3><p class="value" id="change1y">—</p></div>
+      <div class="stat"><h3 class="label">Highest in last year</h3><p class="value" id="high1y">—</p><p class="muted small" id="fromHigh1y"></p></div>
+      <div class="stat"><h3 class="label">Lowest in last year</h3><p class="value" id="low1y">—</p><p class="muted small" id="fromLow1y"></p></div>
     </section>
-    <section class="panel"><div class="section-head"><div><div class="eyebrow">COINS IN LOSS</div><h2>Coins in loss, in depth</h2></div><span class="pill warning">4 Dec 2026 snapshot</span></div>
-      <div class="stats-grid"><div><div class="label">SUPPLY IN LOSS</div><strong>60.5%</strong><p>12.17M BTC of 20.12M BTC</p></div><div><div class="label">HISTORICAL RANK</div><strong>100th</strong><p>Percentile: higher than 100% of prior days, as supplied</p></div><div><div class="label">DEPTH ZONE</div><strong class="danger">Extreme</strong><p>Stressed from 38.0% · Deep from 48.0% · Extreme from 52.7%</p></div><div><div class="label">NEXT RUNG UP</div><strong>$47,440</strong><p>+4.3% · where only 60% of supply is in loss</p></div><div><div class="label">NEXT RUNG DOWN</div><strong>$32,340</strong><p>−28.9% · where 65% of supply is in loss</p></div></div>
-      <div class="section-head subhead"><h3>Share of supply held at a loss</h3><div class="controls"><button>1Y</button><button>2Y</button><button>4Y</button><button>10Y</button><button class="active">All</button></div></div><div class="chart-wrap"><canvas id="lossChart"></canvas></div><p class="muted small">Only the 4 Dec 2026 value (60.5%) was present in the pasted material. A historical series is not available yet.</p>
-      <div class="section-head subhead"><h3>Price against the cost-basis ladder</h3></div><div class="chart-wrap"><canvas id="basisChart"></canvas></div>
-      <h3>Cost-basis ladder today</h3><p class="muted small">Price at each percentile of coin cost basis, and how much of supply would be in loss at that price.</p>
-      <div class="table-scroll"><table><thead><tr><th>Cost-basis percentile</th><th>Supply in loss at that price</th><th>Price</th><th>From today's close</th></tr></thead><tbody id="basisRows"></tbody></table></div>
+
+    <section class="panel" aria-labelledby="chartTitle">
+      <div class="section-head">
+        <h2 id="chartTitle">Daily closing price</h2>
+        <div class="controls" id="rangeControls">
+          <button type="button" data-days="30">1 month</button>
+          <button type="button" data-days="90">3 months</button>
+          <button type="button" data-days="365" class="active">1 year</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="priceChart" aria-label="Chart of Bitcoin's daily closing price"></canvas></div>
+      <p class="muted small" id="chartNote">The last point is today and changes until the day ends (midnight UTC).</p>
     </section>
-    <section class="panel"><div class="section-head"><div><div class="eyebrow">SIGNAL LAB</div><h2>The Investing Campus signal lab</h2><p class="muted">Re-run any event signal with your own smoothing, threshold and ranking window.</p><p class="muted small">Each day is ranked only against days before it; each signal needs four years of history first.</p></div></div>
-      <div class="lab-grid"><label>Metric<select id="metricSelect"><option>Capitulation</option><option>Coins in loss</option><option>Profit taking</option><option>Peak regret</option><option>Seller exhaustion</option></select></label><label>Smoothing<select id="smoothing"><option>None (raw)</option><option>7-day average</option><option>30-day average</option></select></label><label>Length<select id="length"><option>off</option><option>7 days</option><option>14 days</option><option>30 days</option></select></label><label>Threshold<select id="threshold"><option>Top 0.25%</option><option>Top 0.5%</option><option>Top 1%</option><option>Top 2%</option></select></label><label>Ranked against<select id="ranking"><option>All prior days</option><option>Prior 4 years</option><option>Prior 2 years</option></select></label><label>Episode gap<select id="gap"><option>30 days</option><option>14 days</option><option>7 days</option></select></label><button id="resetLab" class="secondary">Reset to default</button><button id="runLab" class="primary">Run signal</button></div>
-      <div class="callout" id="labResult">Capitulation with raw, top 0.25% of all prior days fired in 19 episodes (73 days), against 19 with the default settings. 90 days after an episode, price rose 61% of the time (median +6%), against 61% (+6%) for the default and 58% on any day. These are supplied historical results, not recalculated in this page.</div>
-      <div class="table-scroll"><table><thead><tr><th>Setting</th><th>Episodes</th><th>Fire days</th><th>30 days</th><th>90 days</th><th>180 days</th><th>365 days</th></tr></thead><tbody><tr><td>Your setting · raw, top 0.25%</td><td>19</td><td>73</td><td>+4% · 67%</td><td>+6% · 61%</td><td>−1% · 50%</td><td>+22% · 65%</td></tr><tr><td>Default settings</td><td>19</td><td>73</td><td>+4% · 67%</td><td>+6% · 61%</td><td>−1% · 50%</td><td>+22% · 65%</td></tr><tr><td>Any day</td><td>—</td><td>—</td><td>+2% · 56%</td><td>+8% · 58%</td><td>+19% · 61%</td><td>+50% · 66%</td></tr></tbody></table></div>
-      <h3>Latest episodes with your setting</h3><div class="table-scroll"><table><thead><tr><th>First day</th><th>Close</th><th>Reading</th><th>Rank</th><th>+30d</th><th>+90d</th><th>+180d</th><th>+365d</th></tr></thead><tbody id="episodeRows"></tbody></table></div>
-    </section>
-    <section class="panel"><div class="section-head"><div><div class="eyebrow">SIGNAL MONITOR</div><h2>How close each signal is to firing</h2><p class="muted">The daily reading is ranked only against earlier days, after the four-year minimum history.</p></div></div><div class="signal-cards" id="signalCards"></div></section>
-    <section class="panel"><div class="eyebrow">EVENT LOG</div><h2>Recent signals</h2><div class="table-scroll"><table><thead><tr><th>Date</th><th>Signal</th><th>Reading</th><th>Rank</th><th>BTC close</th></tr></thead><tbody id="recentRows"></tbody></table></div></section>
-    <footer><p>QSEW Foundation · Bitcoin on-chain signal reference.</p><p>For education only, not financial advice. Signals are descriptive statistics, not forecasts or trade instructions.</p><p class="muted small">Live market price: Binance public BTC/USDT spot ticker. All on-chain metrics, historical rankings, signal episodes and cost-basis figures shown here are the user-provided 4 Dec 2026 snapshot. The page does not calculate new on-chain readings or forward returns.</p></footer>
+
+    <footer>
+      <p>Prices come from Binance public market data (BTC/USDT). USDT is a digital token designed to stay worth about one US dollar, so these prices are close to, but not exactly, US dollar prices.</p>
+      <p>This page is for general information only. It is not financial advice.</p>
+      <p>© 2026 QSEW Foundation. All rights reserved.</p>
+    </footer>
   </main>
 </body>
 </html>
