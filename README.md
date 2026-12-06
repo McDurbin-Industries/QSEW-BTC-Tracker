@@ -1,8 +1,8 @@
 # QSEW Tracker
 
-A simple web page with three tabs: **BTC** (Bitcoin), **NVDAB** (NVIDIA token) and **ANTB** (Anthropic token). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
+A simple web page with six tabs: **BTC** (Bitcoin), **NVDAB** (NVIDIA token), **ANTB** (Anthropic token), **WTI** and **BRENT** (crude oil), and **FX** (world currencies and major crypto). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
 
-The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda` or `#antb` at the end of the address.
+The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda`, `#antb`, `#wti`, `#brent` or `#fx` at the end of the address.
 
 ## What the page shows
 
@@ -29,11 +29,24 @@ USDT is a digital token designed to stay worth about one US dollar, so these pri
 
 The page is for general information only. It is not financial advice.
 
+## Oil tabs (WTI, BRENT)
+
+Daily crude oil closing prices and the weekly US average regular gasoline price, from the U.S. Energy Information Administration (EIA). EIA data is public domain. `scripts/fetch_oil.py` downloads the EIA files and writes `data/oil.json`; the GitHub workflow runs it once a day and publishes it with the site. If any EIA file is missing, malformed or stale, nothing is published and the previous version stays live.
+
+## FX tab
+
+Official daily reference rates against the US dollar for the IMF SDR basket, G7, BRICS, G20 emerging economies and the home currencies of the financial centres the owner chose. Rates come from Frankfurter (`https://api.frankfurter.dev/v2`), which combines central-bank reference rates; attribution is shown on the page. Major crypto (BTC, ETH, BNB, XRP, SOL) is live from Binance.
+
+## Publishing
+
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every change to `main` and once a day. In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**.
+
 ## Run locally
 
 Requires Python 3 or any static web server.
 
 ```bash
+python scripts/fetch_oil.py data   # optional: oil data for the WTI/BRENT tabs
 python -m http.server 8000
 ```
 
@@ -43,7 +56,9 @@ Open `localhost:8000` in your browser.
 
 - `index.html` — the page
 - `styles.css` — the look of the page
-- `dashboard.js` — gets the prices and draws the chart
+- `dashboard.js` — gets the prices and draws the charts
+- `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
+- `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
 ## Ownership
 
