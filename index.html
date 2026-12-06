@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#080d18" />
+  <meta name="theme-color" content="#0a1512" />
   <meta name="description" content="Bitcoin, tokenized stocks, oil and world currency prices from public data." />
   <!-- Only allow this site's own files, the chart library, and the price feeds. Blocks injected scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
@@ -13,17 +13,17 @@
   <!-- Integrity hash: the browser refuses the file if the CDN serves anything other than Chart.js 4.4.7. -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
   <script src="./dashboard.js?v=__BUILD__" defer></script>
+  <script src="./festive.js?v=__BUILD__" defer></script>
 </head>
 <body>
+  <canvas id="snow" aria-hidden="true"></canvas>
   <main class="shell">
     <header class="topbar">
-      <div>
-        <p class="eyebrow">QSEW Foundation</p>
-        <h1 id="assetTitle">Bitcoin (BTC)</h1>
-        <p class="muted" id="subtitle">The current Bitcoin price, updated every 30 seconds.</p>
-      </div>
-      <p id="status" class="pill" role="status">Loading…</p>
+      <p class="eyebrow">🎄 QSEW Foundation</p>
+      <p class="countdown" id="countdown"></p>
+      <button type="button" class="snow-btn" id="snowToggle" aria-pressed="true">❄ Snow: on</button>
     </header>
+    <div class="lights" id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
     <nav class="tabs" role="tablist" aria-label="Choose what to track">
       <button type="button" role="tab" id="tab-btc" data-asset="btc" aria-selected="true">BTC</button>
@@ -41,15 +41,43 @@
       <select id="picker"></select>
     </div>
 
-    <p class="notice" id="assetNotice" hidden></p>
-
-    <div id="assetView">
-    <section class="panel price-panel" aria-labelledby="priceLabel">
+    <!-- 1. Current price -->
+    <section class="panel price-panel" aria-labelledby="assetTitle">
+      <div class="price-head">
+        <h1 id="assetTitle">Bitcoin (BTC)</h1>
+        <p id="status" class="pill" role="status">Loading…</p>
+      </div>
       <h2 id="priceLabel" class="label">Bitcoin price now</h2>
       <p class="big-price" id="price">Loading…</p>
       <p class="muted" id="changePrev"></p>
       <p class="muted small" id="updatedAt"></p>
     </section>
+
+    <!-- 2. History -->
+    <section class="panel" aria-labelledby="chartTitle">
+      <div class="section-head">
+        <h2 id="chartTitle">Price history</h2>
+        <div class="controls" id="rangeControls">
+          <button type="button" data-days="30" aria-pressed="false">1M</button>
+          <button type="button" data-days="90" aria-pressed="false">3M</button>
+          <button type="button" data-days="365" aria-pressed="true" class="active">1Y</button>
+          <button type="button" data-days="730" aria-pressed="false">2Y</button>
+          <button type="button" data-days="1825" aria-pressed="false">5Y</button>
+          <button type="button" data-days="all" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="priceChart" aria-label="Chart of the daily closing price with support and resistance lines"></canvas></div>
+      <p class="legend small"><span class="key res">— Resistance</span> <span class="key sup">— Support</span> <span class="key pivot">— Pivot</span> <span class="key now">— Price now</span> · Dotted lines are turning points.</p>
+      <p class="muted small" id="chartNote">Loading price history…</p>
+    </section>
+
+    <!-- 3. Everything else -->
+    <details class="panel about" id="about">
+      <summary>About this tracker <span class="more">Read more</span><span class="less">Show less</span></summary>
+      <p id="subtitle"></p>
+      <p id="assetNotice" hidden></p>
+      <p id="sourceNote"></p>
+    </details>
 
     <section class="stats-grid" aria-label="Price summary">
       <div class="stat"><h3 class="label" id="prevLabel">Previous close</h3><p class="value" id="prevClose">—</p><p class="muted small" id="prevNote"></p></div>
@@ -60,53 +88,38 @@
       <div class="stat"><h3 class="label" id="low1yLabel">Lowest in last year</h3><p class="value" id="low1y">—</p><p class="muted small" id="fromLow1y"></p></div>
     </section>
 
-    <section class="panel" aria-labelledby="chartTitle">
-      <div class="section-head">
-        <h2 id="chartTitle">Daily closing price</h2>
-        <div class="controls" id="rangeControls">
-          <button type="button" data-days="30" aria-pressed="false">1M</button>
-          <button type="button" data-days="90" aria-pressed="false">3M</button>
-          <button type="button" data-days="365" aria-pressed="true" class="active">1Y</button>
-          <button type="button" data-days="730" aria-pressed="false">2Y</button>
-          <button type="button" data-days="1825" aria-pressed="false">5Y</button>
-          <button type="button" data-days="all" aria-pressed="false">All</button>
-        </div>
-      </div>
-      <div class="chart-wrap"><canvas id="priceChart" aria-label="Chart of Bitcoin's daily closing price with support and resistance lines"></canvas></div>
-      <p class="legend small"><span class="key res">— Resistance</span> <span class="key sup">— Support</span> <span class="key pivot">— Pivot</span> <span class="key now">— Price now</span> · Dotted lines are turning points.</p>
-      <p class="muted small" id="chartNote">Loading price history…</p>
-    </section>
-
     <section class="panel" aria-labelledby="levelsTitle">
       <h2 id="levelsTitle">Price levels to watch</h2>
-      <p class="muted small explain">Resistance is a price where rises have often slowed or stopped. Support is a price where falls have often slowed or stopped. These are worked out from past prices only. They are not predictions.</p>
+      <details class="inline-more">
+        <summary>What are these? <span class="more">Read more</span><span class="less">Show less</span></summary>
+        <p class="muted small">Resistance is a price where rises have often slowed or stopped. Support is a price where falls have often slowed or stopped. These are worked out from past prices only. They are not predictions.</p>
+        <p class="muted small" id="pivotNote"></p>
+        <p class="muted small">A turning point is a daily high (or low) that was the highest (or lowest) price for 30 days before and after it.</p>
+      </details>
       <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">Level</th><th scope="col">Price</th><th scope="col">Based on</th><th scope="col">From now</th></tr></thead>
           <tbody id="levelsBody"><tr><td colspan="4">Loading…</td></tr></tbody>
         </table>
       </div>
-      <p class="muted small" id="pivotNote"></p>
-      <p class="muted small">A turning point is a daily high (or low) that was the highest (or lowest) price for 30 days before and after it.</p>
     </section>
 
     <section class="panel" aria-labelledby="rangeTitle">
       <h2 id="rangeTitle">What past price moves would mean from today</h2>
-      <p class="muted small explain">If the price moved the way it has in the past, here is where it would end up. "Low end" and "High end" contain 8 out of 10 past results. "Middle" is the typical result.</p>
+      <details class="inline-more">
+        <summary>What is this? <span class="more">Read more</span><span class="less">Show less</span></summary>
+        <p class="muted small">If the price moved the way it has in the past, here is where it would end up. "Low end" and "High end" contain 8 out of 10 past results. "Middle" is the typical result.</p>
+        <p class="muted small" id="rangeNote"></p>
+      </details>
       <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">After</th><th scope="col">Low end</th><th scope="col">Middle</th><th scope="col">High end</th><th scope="col">Times it rose</th></tr></thead>
           <tbody id="rangeBody"><tr><td colspan="5">Loading…</td></tr></tbody>
         </table>
       </div>
-      <p class="muted small" id="rangeNote"></p>
     </section>
 
-    </div>
-
-
     <footer>
-      <p id="sourceNote">Prices come from Binance public market data (BTC/USDT).</p>
       <p>This page is for general information only. It is not financial advice.</p>
       <p>© 2026 QSEW Foundation. All rights reserved.</p>
     </footer>

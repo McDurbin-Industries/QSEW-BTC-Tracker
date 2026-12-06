@@ -31,6 +31,14 @@ USDT is a digital token designed to stay worth about one US dollar, so these pri
 
 The page is for general information only. It is not financial advice.
 
+## Page order and seasonal theme
+
+Every tab shows, in this order: the current price, then the price history chart, then everything else (a collapsed "About this tracker" note, the summary cards, price levels and past price moves). Explanations are collapsed behind "Read more".
+
+`festive.js` holds the Christmas extras only: falling snow (with an on/off button that is remembered on the device, and off by default for people who ask their device for less motion), a string of lights, and a countdown. To remove the theme after the holidays, delete `festive.js`, its script tag in `index.html`, and its name in the workflow's copy step; no prices are affected.
+
+Any currency with no official rate, or none in the last 10 days, is removed from the FX list automatically.
+
 ## Oil tabs (WTI, BRENT)
 
 Daily crude oil closing prices and the weekly US average regular gasoline price, from the U.S. Energy Information Administration (EIA). EIA data is public domain. `scripts/fetch_oil.py` downloads the EIA files and writes `data/oil.json`; the GitHub workflow runs it once a day and publishes it with the site. If any EIA file is missing, malformed or stale, nothing is published and the previous version stays live.
@@ -67,6 +75,7 @@ Open `localhost:8000` in your browser.
 - `index.html` — the page
 - `styles.css` — the look of the page
 - `dashboard.js` — gets the prices and draws the charts
+- `festive.js` — seasonal snow, lights and countdown (safe to delete)
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
