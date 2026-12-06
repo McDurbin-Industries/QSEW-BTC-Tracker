@@ -35,6 +35,9 @@ jobs:
           mkdir -p _site
           cp index.html styles.css dashboard.js LICENSE _site/
           touch _site/.nojekyll
+          # Stamp this build's id onto the script and style links so phones never mix an old script with a new page.
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" _site/index.html
+          if grep -q "__BUILD__" _site/index.html; then echo "build id not stamped" >&2; exit 1; fi
       - name: Fetch EIA oil and gas prices
         run: python scripts/fetch_oil.py _site/data
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
