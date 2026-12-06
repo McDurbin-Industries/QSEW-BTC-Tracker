@@ -8,7 +8,7 @@
   <!-- Only allow this site's own files, the chart library, and the price feed. Blocks injected scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://data-api.binance.vision; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
-  <title>QSEW BTC Tracker</title>
+  <title>Bitcoin (BTC) | QSEW Foundation</title>
   <link rel="stylesheet" href="./styles.css" />
   <!-- Integrity hash: the browser refuses the file if the CDN serves anything other than Chart.js 4.4.7. -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
@@ -19,15 +19,15 @@
     <header class="topbar">
       <div>
         <p class="eyebrow">QSEW Foundation</p>
-        <h1>QSEW BTC Tracker</h1>
+        <h1 id="assetTitle">Bitcoin (BTC)</h1>
         <p class="muted" id="subtitle">The current Bitcoin price, updated every 30 seconds.</p>
       </div>
       <p id="status" class="pill" role="status">Loading…</p>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Choose what to track">
-      <button type="button" role="tab" id="tab-btc" data-asset="btc" aria-selected="true">Bitcoin</button>
-      <button type="button" role="tab" id="tab-nvda" data-asset="nvda" aria-selected="false">NVIDIA (token)</button>
+      <button type="button" role="tab" id="tab-btc" data-asset="btc" aria-selected="true">BTC</button>
+      <button type="button" role="tab" id="tab-nvda" data-asset="nvda" aria-selected="false">NVDAB</button>
     </nav>
 
     <p class="notice" id="assetNotice" hidden></p>

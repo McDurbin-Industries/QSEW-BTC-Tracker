@@ -15,12 +15,12 @@
 
   const ASSETS = {
     btc: {
-      symbol: "BTCUSDT", name: "Bitcoin", short: "Bitcoin",
+      symbol: "BTCUSDT", name: "Bitcoin", short: "Bitcoin", title: "Bitcoin (BTC)",
       source: "Prices come from Binance public market data (BTC/USDT).",
       notice: null
     },
     nvda: {
-      symbol: "NVDABUSDT", name: "NVIDIA (token)", short: "NVIDIA token",
+      symbol: "NVDABUSDT", name: "NVIDIA (token)", short: "NVIDIA token", title: "NVIDIA token (NVDAB)",
       source: "Prices come from Binance public market data (NVDAB/USDT).",
       notice: "This is the price of NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price, especially when the stock market is closed. It started trading in June 2026, so there is less history than for Bitcoin."
     }
@@ -419,6 +419,8 @@
     state.active = key;
     const a = A();
     document.querySelectorAll(".tabs [role=tab]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.asset === key)));
+    setText("assetTitle", a.title);
+    document.title = a.title + " | QSEW Foundation"; // browser tab shows the asset being tracked
     setText("subtitle", "The current " + a.short + " price, updated every 30 seconds.");
     setText("priceLabel", a.name + " price now");
     setText("sourceNote", a.source);

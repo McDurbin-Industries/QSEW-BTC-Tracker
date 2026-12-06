@@ -1,6 +1,6 @@
-# QSEW BTC Tracker
+# QSEW Tracker
 
-A simple web page with two tabs, **Bitcoin** and **NVIDIA (token)**. Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
+A simple web page with two tabs, **BTC** (Bitcoin) and **NVDAB** (NVIDIA token). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
 
 The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". Link straight to a tab with `#btc` or `#nvda` at the end of the address.
 
