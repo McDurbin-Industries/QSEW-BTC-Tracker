@@ -41,7 +41,7 @@ Official reference rates for the IMF SDR basket, G7, BRICS, G20 emerging economi
 
 ### Government crypto holdings
 
-Each currency's note includes its government's crypto holdings, but only where a government body has stated a figure itself (currently the United Kingdom and Kazakhstan). Tracker estimates are left out because they disagree with each other. The text lives in `HOLDINGS` in `dashboard.js` and is updated by hand, with the date checked.
+Each currency's note includes its government's crypto holdings, but only where a government body has stated a figure itself (currently the United Kingdom and Kazakhstan). Tracker estimates are left out because they disagree with each other. Currencies with no official figure show nothing about holdings. The text lives in `HOLDINGS` in `dashboard.js` and is updated by hand, with the date checked.
 
 ## CRYPTO tab
 

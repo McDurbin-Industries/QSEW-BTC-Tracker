@@ -86,13 +86,12 @@
     GBP: "UK authorities hold more than 61,000 bitcoin seized by the Metropolitan Police in a fraud case. A court has not yet decided who it belongs to (High Court, DPP v Qian, October 2026).",
     KZT: "The National Bank of Kazakhstan says about $190 million of its roughly $700 million crypto reserve has been invested, through funds and ETFs rather than coins held directly (Deputy Governor, November 2026)."
   };
-  const NO_HOLDINGS = "No official government figure found (checked December 6, 2026).";
   for (const [code, name, area, groups] of CURRENCIES) {
     INSTRUMENTS["fx-" + code] = {
       type: "fx", code, title: name + " (" + code + ")", name, option: code + " · " + name + " (" + area + ")", source: FX_SOURCE,
       notice: "The value of 1 " + name + " in US dollars, from official central-bank reference rates. One rate per business day; weekends and holidays carry the last rate forward. " +
-        "In countries with currency controls, the rate people actually pay can be very different. Groups: " + groups + ". " +
-        "Government crypto holdings: " + (HOLDINGS[code] || NO_HOLDINGS)
+        "In countries with currency controls, the rate people actually pay can be very different. Groups: " + groups + "." +
+        (HOLDINGS[code] ? " Government crypto holdings: " + HOLDINGS[code] : "") // say nothing where no official figure exists
     };
   }
 
