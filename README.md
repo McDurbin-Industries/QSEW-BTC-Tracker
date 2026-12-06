@@ -1,8 +1,8 @@
 # QSEW Tracker
 
-A simple web page with two tabs, **BTC** (Bitcoin) and **NVDAB** (NVIDIA token). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
+A simple web page with three tabs: **BTC** (Bitcoin), **NVDAB** (NVIDIA token) and **ANTB** (Anthropic token). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
 
-The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". Link straight to a tab with `#btc` or `#nvda` at the end of the address.
+The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda` or `#antb` at the end of the address.
 
 ## What the page shows
 
@@ -20,7 +20,7 @@ None of these are predictions.
 
 ## Where the numbers come from
 
-Every number comes from Binance public market data for BTC/USDT and NVDAB/USDT:
+Every number comes from Binance public market data for BTC/USDT, NVDAB/USDT and ANTB/USDT:
 
 - Current price and 24-hour numbers: `https://data-api.binance.vision/api/v3/ticker/24hr`
 - Daily prices: `https://data-api.binance.vision/api/v3/klines` (one price per day, days run midnight to midnight UTC; history starts 17 August 2017)

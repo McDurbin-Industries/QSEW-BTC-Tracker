@@ -23,6 +23,11 @@
       symbol: "NVDABUSDT", name: "NVIDIA (token)", short: "NVIDIA token", title: "NVIDIA token (NVDAB)",
       source: "Prices come from Binance public market data (NVDAB/USDT).",
       notice: "This is the price of NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price, especially when the stock market is closed. It started trading in June 2026, so there is less history than for Bitcoin."
+    },
+    antb: {
+      symbol: "ANTBUSDT", name: "Anthropic (token)", short: "Anthropic token", title: "Anthropic token (ANTB)",
+      source: "Prices come from Binance public market data (ANTB/USDT).",
+      notice: "This is the price of ANTB, a token on Binance that tracks Anthropic shares (NASDAQ: ANT). It trades around the clock and can differ from the official Anthropic share price, especially when the stock market is closed. Anthropic started trading on Nasdaq on November 19, 2026, so most sections need more history before they can show anything."
     }
   };
   for (const a of Object.values(ASSETS)) Object.assign(a, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false });
