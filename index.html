@@ -53,6 +53,37 @@
       <p class="muted small" id="updatedAt"></p>
     </section>
 
+    <div class="views" role="tablist" aria-label="Choose a view">
+      <button type="button" role="tab" id="viewPrice" data-view="price" aria-selected="true">Price</button>
+      <button type="button" role="tab" id="viewCorr" data-view="corr" aria-selected="false">Correlation</button>
+    </div>
+
+    <div id="corrView" hidden>
+      <section class="panel" aria-labelledby="corrTitle">
+        <div class="section-head">
+          <h2 id="corrTitle">How it moves with the others</h2>
+          <div class="controls" id="corrControls">
+            <button type="button" data-days="30" aria-pressed="false">30 days</button>
+            <button type="button" data-days="90" aria-pressed="true" class="active">90 days</button>
+            <button type="button" data-days="365" aria-pressed="false">1 year</button>
+          </div>
+        </div>
+        <details class="inline-more">
+          <summary>How to read this <span class="more">Read more</span><span class="less">Show less</span></summary>
+          <p class="muted small">"Change" is how much each tracker's price rose or fell over the period. The list is sorted with the biggest risers on top, which shows where prices say money has been moving toward, and away from at the bottom. It is a sign from prices, not a count of actual money moved.</p>
+          <p class="muted small">"Moves with" is correlation: +1 means the two always moved the same way day to day, 0 means no link, −1 means they moved opposite ways. It uses daily price changes on days both have a price, and needs at least 15 of them. Moving together does not mean one causes the other, and the past does not guarantee the future.</p>
+        </details>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Tracker</th><th scope="col">Change</th><th scope="col" id="corrCol">Moves with</th></tr></thead>
+            <tbody id="corrBody"><tr><td colspan="3">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="corrNote"></p>
+      </section>
+    </div>
+
+    <div id="priceView">
     <!-- 2. History -->
     <section class="panel" aria-labelledby="chartTitle">
       <div class="section-head">
@@ -118,6 +149,8 @@
         </table>
       </div>
     </section>
+
+    </div>
 
     <footer>
       <p>This page is for general information only. It is not financial advice.</p>
