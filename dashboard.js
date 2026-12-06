@@ -112,7 +112,8 @@
   for (const i of Object.values(INSTRUMENTS)) Object.assign(i, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false, loaded: false });
 
   const $ = id => document.getElementById(id);
-  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false };
+  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, view: "price", corrDays: 90, corr: null, corrBusy: false };
+  const CORR_MIN_DAYS = 15; // fewest shared days of price changes before a correlation is shown
   const FX_FRESH_DAYS = 10; // a currency whose newest official rate is older than this counts as having no price
   const curKey = () => TABS[state.tab].selected;
   const I = () => INSTRUMENTS[curKey()];
@@ -277,7 +278,7 @@
   function applySeries(i, actual) {
     const last = actual[actual.length - 1], prev = actual[actual.length - 2];
     i.candles = fillCalendarDays(actual);
-    Object.assign(i, { price: last.v, priceDate: last.t, prevClose: prev.v, prevDate: prev.t, loaded: true });
+    Object.assign(i, { price: last.v, priceDate: last.t, prevClose: prev.v, prevDate: prev.t, loaded: true, actual });
   }
 
   async function loadOil(key) {
@@ -640,6 +641,132 @@
       (i.type === "binance" ? " The last point is today and changes until the day ends (midnight UTC)." : "");
   }
 
+  // ---------- Correlation view (inside every tracker) ----------
+
+  // Gather about 400 days of real daily prices for every tracker: [{t, v}] sorted by day. Loaded once, on first use.
+  async function loadCorrData() {
+    if (state.corr || state.corrBusy) return;
+    state.corrBusy = true;
+    const out = new Map(), jobs = [];
+    try {
+      for (const [key, i] of Object.entries(INSTRUMENTS)) {
+        if (i.type !== "binance") continue;
+        jobs.push((async () => {
+          const c = i.candles.length ? i.candles : parseCandles(await getJSON(BINANCE + "/klines?symbol=" + i.symbol + "&interval=1d&limit=400"));
+          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close }))); // drop today's unfinished day
+        })());
+      }
+      jobs.push((async () => {
+        if (!state.oil) {
+          const d = await getJSON(OIL_FILE);
+          state.oil = { wti: parseSeries(d?.series?.wti?.points), brent: parseSeries(d?.series?.brent?.points), gasoline: parseSeries(d?.series?.gasoline?.points) };
+        }
+        for (const k of ["wti", "brent", "gas"]) out.set(k, state.oil[INSTRUMENTS[k].series]);
+      })());
+      jobs.push((async () => {
+        const from = new Date(Date.now() - 400 * DAY_MS).toISOString().slice(0, 10);
+        const codes = TABS.fx.items.map(k => INSTRUMENTS[k].code);
+        const rows = await getJSON(FRANKFURTER + "/rates?base=USD&quotes=" + codes.join(",") + "&from=" + from);
+        if (!Array.isArray(rows)) throw new Error("Unexpected data");
+        for (const r of rows) {
+          const rate = toNum(r?.rate), tt = dayMs(r?.date), key = "fx-" + r?.quote;
+          if (r?.base !== "USD" || rate === null || !Number.isFinite(tt) || !hasOwn(INSTRUMENTS, key)) continue;
+          if (!out.has(key)) out.set(key, []);
+          out.get(key).push({ t: tt, v: 1 / rate });
+        }
+        for (const k of TABS.fx.items) if (out.has(k)) out.get(k).sort((x, y) => x.t - y.t);
+      })());
+      await Promise.allSettled(jobs); // one source failing leaves the others usable
+      if (out.size === 0) throw new Error("No data");
+      state.corr = out;
+    } catch { state.corr = null; }
+    finally { state.corrBusy = false; if (state.view === "corr") renderCorr(); }
+  }
+
+  // Pearson correlation of day-to-day % changes, using only days on which both trackers have a real price.
+  function correlation(a, b, since) {
+    const bMap = new Map(b.map(p => [p.t, p.v]));
+    const shared = a.filter(p => p.t >= since && bMap.has(p.t) && p.v > 0 && bMap.get(p.t) > 0);
+    const xs = [], ys = [];
+    for (let k = 1; k < shared.length; k++) {
+      xs.push(Math.log(shared[k].v / shared[k - 1].v));
+      ys.push(Math.log(bMap.get(shared[k].t) / bMap.get(shared[k - 1].t)));
+    }
+    const n = xs.length;
+    if (n < CORR_MIN_DAYS) return null;
+    if (shared[0].t > since + 7 * DAY_MS) return null; // history starts partway through the period, so it can't speak for all of it
+    const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let k = 0; k < n; k++) { const dx = xs[k] - mx, dy = ys[k] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; }
+    if (sxx === 0 || syy === 0) return null; // a price that never moved has no correlation
+    return sxy / Math.sqrt(sxx * syy);
+  }
+
+  // Price change from the last price on or before the start of the period to the newest price.
+  function periodChange(points, since) {
+    const last = points[points.length - 1];
+    let start = null;
+    for (const p of points) { if (p.t <= since) start = p; else break; }
+    if (!start || start.v <= 0 || !last) return null; // not enough history to cover the whole period
+    return (last.v - start.v) / start.v * 100;
+  }
+
+  const corrWords = r => {
+    const s = Math.abs(r), dir = r >= 0 ? "together" : "opposite";
+    return s >= 0.7 ? "strongly " + dir : s >= 0.4 ? "moderately " + dir : s >= 0.2 ? "weakly " + dir : "no clear link";
+  };
+
+  function renderCorr() {
+    const me = curKey(), tb = $("corrBody");
+    setText("corrTitle", "Where prices are moving, and how " + I().name + " moves with them");
+    setText("corrCol", "Moves with " + (I().code || I().symbol?.replace("USDT", "") || I().name));
+    document.querySelectorAll("#corrControls button").forEach(b => {
+      const on = Number(b.dataset.days) === state.corrDays;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+    tb.replaceChildren();
+    if (!state.corr) {
+      addRow(tb, [state.corrBusy ? "Loading…" : "Price histories are unavailable right now."]);
+      setText("corrNote", "");
+      if (!state.corrBusy) loadCorrData();
+      return;
+    }
+    const mine = state.corr.get(me);
+    const newest = Math.max(...[...state.corr.values()].filter(p => p.length).map(p => p[p.length - 1].t));
+    const since = newest - state.corrDays * DAY_MS;
+    const rows = [];
+    for (const tab of Object.values(TABS)) for (const key of tab.items) {
+      const pts = state.corr.get(key);
+      if (!pts || pts.length < 2) continue; // no price history: leave it out
+      rows.push({ key, change: periodChange(pts, since), r: key === me || !mine ? null : correlation(mine, pts, since) });
+    }
+    rows.sort((x, y) => (y.change ?? -Infinity) - (x.change ?? -Infinity)); // biggest risers first; unknown at the bottom
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      if (row.key === me) tr.className = "self";
+      const name = document.createElement("td"); name.textContent = INSTRUMENTS[row.key].title;
+      const ch = document.createElement("td");
+      ch.textContent = row.change === null ? "Not enough history yet" : pct(row.change);
+      if (row.change !== null && toneOf(row.change)) ch.className = toneOf(row.change);
+      const co = document.createElement("td");
+      co.textContent = row.key === me ? "This tracker" : row.r === null ? "Not enough history yet" : (row.r >= 0 ? "+" : "−") + Math.abs(row.r).toFixed(2) + " · " + corrWords(row.r);
+      tr.append(name, ch, co);
+      tb.appendChild(tr);
+    }
+    setText("corrNote", "Prices up to " + fmtDay(newest) + ". Crypto and tokens: Binance. Oil and gas: EIA. Currencies: Frankfurter (value of 1 unit in US dollars). Gasoline has one price a week, so it only gets a correlation over 1 year.");
+  }
+
+  function setView(view) {
+    state.view = view === "corr" ? "corr" : "price";
+    const corr = state.view === "corr";
+    $("corrView").hidden = !corr;
+    $("priceView").hidden = corr;
+    $("viewPrice").setAttribute("aria-selected", String(!corr));
+    $("viewCorr").setAttribute("aria-selected", String(corr));
+    if (corr) { renderCorr(); loadCorrData(); }
+    else if (I().candles.length) renderChart(); // the chart can't size itself while hidden, so redraw it
+  }
+
   // ---------- Tabs and picker ----------
 
   function clearSections() {
@@ -680,6 +807,7 @@
     renderPrice();
     if (i.candles.length) { renderAll(); renderChart(); }
     load(curKey());
+    if (state.view === "corr") renderCorr(); // the chosen view carries over from tracker to tracker
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
@@ -715,6 +843,9 @@
     I().days = daysOf(btn);
     renderChart();
   }));
+
+  document.querySelectorAll(".views [role=tab]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+  document.querySelectorAll("#corrControls button").forEach(b => b.addEventListener("click", () => { state.corrDays = Number(b.dataset.days); renderCorr(); }));
 
   openFromHash(location.hash);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs

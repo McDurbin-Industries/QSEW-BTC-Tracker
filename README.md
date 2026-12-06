@@ -39,6 +39,10 @@ Every tab shows, in this order: the current price, then the price history chart,
 
 Any currency with no official rate, or none in the last 10 days, is removed from the FX list automatically.
 
+## Correlation view
+
+Every tracker has a **Price | Correlation** switch under its price. The correlation view lists every tracker with its price change over 30 days, 90 days or 1 year (biggest risers first) and how closely it moved with the tracker being viewed. Correlation is the Pearson correlation of day-to-day log price changes on days both have a real price; it needs at least 15 such days and a history covering the whole period. Price change is a sign of where money has been moving, not a measure of actual money flows.
+
 ## Oil tabs (WTI, BRENT)
 
 Daily crude oil closing prices and the weekly US average regular gasoline price, from the U.S. Energy Information Administration (EIA). EIA data is public domain. `scripts/fetch_oil.py` downloads the EIA files and writes `data/oil.json`; the GitHub workflow runs it once a day and publishes it with the site. If any EIA file is missing, malformed or stale, nothing is published and the previous version stays live.
