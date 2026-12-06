@@ -80,11 +80,19 @@
     ["COP", "Colombian peso", "Colombia", "Hub: Bogotá"],
     ["KZT", "Kazakhstani tenge", "Kazakhstan", "Hub: Astana"]
   ];
+  // Government crypto holdings: only figures a government body has stated itself, with who said it and when.
+  // Checked 6 Dec 2026. Tracker estimates are deliberately left out because they disagree with each other.
+  const HOLDINGS = {
+    GBP: "UK authorities hold more than 61,000 bitcoin seized by the Metropolitan Police in a fraud case. A court has not yet decided who it belongs to (High Court, DPP v Qian, October 2026).",
+    KZT: "The National Bank of Kazakhstan says about $190 million of its roughly $700 million crypto reserve has been invested, through funds and ETFs rather than coins held directly (Deputy Governor, November 2026)."
+  };
+  const NO_HOLDINGS = "No official government figure found (checked December 6, 2026).";
   for (const [code, name, area, groups] of CURRENCIES) {
     INSTRUMENTS["fx-" + code] = {
       type: "fx", code, title: name + " (" + code + ")", name, option: code + " · " + name + " (" + area + ")", source: FX_SOURCE,
       notice: "The value of 1 " + name + " in US dollars, from official central-bank reference rates. One rate per business day; weekends and holidays carry the last rate forward. " +
-        "In countries with currency controls, the rate people actually pay can be very different. Groups: " + groups + "."
+        "In countries with currency controls, the rate people actually pay can be very different. Groups: " + groups + ". " +
+        "Government crypto holdings: " + (HOLDINGS[code] || NO_HOLDINGS)
     };
   }
 
@@ -124,7 +132,7 @@
   const axisLabel = (t, short) => short ? shortDay.format(new Date(t)) : shortMonth.format(new Date(t)) + " '" + String(new Date(t).getUTCFullYear()).slice(2);
   const fmtDay = t => dayFmt.format(new Date(t));
 
-  const pct = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1) + "%";
+  const pct = n => { const r = Math.round(n * 10) / 10; return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(1) + "%"; }; // rounds first so a tiny fall never shows as "−0.0%"
   const toNum = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
   const toneOf = n => (n > 0 ? "up" : n < 0 ? "down" : undefined);
   const dayMs = iso => { // "YYYY-MM-DD" -> UTC midnight, or NaN if malformed

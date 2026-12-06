@@ -39,6 +39,10 @@ Daily crude oil closing prices and the weekly US average regular gasoline price,
 
 Official reference rates for the IMF SDR basket, G7, BRICS, G20 emerging economies and the home currencies of the financial centres the owner chose, from Frankfurter (`https://api.frankfurter.dev/v2`), which combines central-bank reference rates. History goes back as far as each currency's data does. Some currencies (for example the Iranian rial) may have no daily rate; the page says so.
 
+### Government crypto holdings
+
+Each currency's note includes its government's crypto holdings, but only where a government body has stated a figure itself (currently the United Kingdom and Kazakhstan). Tracker estimates are left out because they disagree with each other. The text lives in `HOLDINGS` in `dashboard.js` and is updated by hand, with the date checked.
+
 ## CRYPTO tab
 
 The four largest cryptocurrencies by market value after Bitcoin, not counting stablecoins: ETH, BNB, XRP and SOL. Live from Binance.
