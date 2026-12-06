@@ -112,8 +112,7 @@
   for (const i of Object.values(INSTRUMENTS)) Object.assign(i, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false, loaded: false });
 
   const $ = id => document.getElementById(id);
-  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, view: "price", corrDays: 90, corr: null, corrBusy: false };
-  const CORR_MIN_DAYS = 15; // fewest shared days of price changes before a correlation is shown
+  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, section: "liquidity", flowMode: "flow", flowDays: 90, flow: null, flowBusy: false, flowFailed: false, flowAll: false, flowChart: null };
   const FX_FRESH_DAYS = 10; // a currency whose newest official rate is older than this counts as having no price
   const curKey = () => TABS[state.tab].selected;
   const I = () => INSTRUMENTS[curKey()];
@@ -205,7 +204,10 @@
     return rows.map(r => {
       const t = Number(r?.[0]), high = toNum(r?.[2]), low = toNum(r?.[3]), close = toNum(r?.[4]);
       if (!Number.isFinite(t) || high === null || low === null || close === null) throw new Error("Unexpected data");
-      return { t, high, low, close };
+      // Field 7 = dollars (USDT) traded that day; field 10 = the part bought by takers ("buy now" orders). The rest was sold by takers.
+      const quote = Number(r?.[7]), takerBuy = Number(r?.[10]);
+      const ok = Number.isFinite(quote) && Number.isFinite(takerBuy) && quote >= 0 && takerBuy >= 0 && takerBuy <= quote * 1.000001;
+      return { t, high, low, close, net: ok ? 2 * takerBuy - quote : null };
     });
   }
 
@@ -641,19 +643,19 @@
       (i.type === "binance" ? " The last point is today and changes until the day ends (midnight UTC)." : "");
   }
 
-  // ---------- Correlation view (inside every tracker) ----------
+  // ---------- Follow the money graph (BTC page only) ----------
 
-  // Gather about 400 days of real daily prices for every tracker: [{t, v}] sorted by day. Loaded once, on first use.
-  async function loadCorrData() {
-    if (state.corr || state.corrBusy) return;
-    state.corrBusy = true;
+  // Gather about 400 days of real daily prices for every tracker: [{t, v}] sorted by day. Loaded once.
+  async function loadFlowData() {
+    if (state.flow || state.flowBusy) return;
+    state.flowBusy = true;
     const out = new Map(), jobs = [];
     try {
       for (const [key, i] of Object.entries(INSTRUMENTS)) {
         if (i.type !== "binance") continue;
         jobs.push((async () => {
           const c = i.candles.length ? i.candles : parseCandles(await getJSON(BINANCE + "/klines?symbol=" + i.symbol + "&interval=1d&limit=400"));
-          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close }))); // drop today's unfinished day
+          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); // drop today's unfinished day
         })());
       }
       jobs.push((async () => {
@@ -678,28 +680,9 @@
       })());
       await Promise.allSettled(jobs); // one source failing leaves the others usable
       if (out.size === 0) throw new Error("No data");
-      state.corr = out;
-    } catch { state.corr = null; }
-    finally { state.corrBusy = false; if (state.view === "corr") renderCorr(); }
-  }
-
-  // Pearson correlation of day-to-day % changes, using only days on which both trackers have a real price.
-  function correlation(a, b, since) {
-    const bMap = new Map(b.map(p => [p.t, p.v]));
-    const shared = a.filter(p => p.t >= since && bMap.has(p.t) && p.v > 0 && bMap.get(p.t) > 0);
-    const xs = [], ys = [];
-    for (let k = 1; k < shared.length; k++) {
-      xs.push(Math.log(shared[k].v / shared[k - 1].v));
-      ys.push(Math.log(bMap.get(shared[k].t) / bMap.get(shared[k - 1].t)));
-    }
-    const n = xs.length;
-    if (n < CORR_MIN_DAYS) return null;
-    if (shared[0].t > since + 7 * DAY_MS) return null; // history starts partway through the period, so it can't speak for all of it
-    const mx = xs.reduce((s, v) => s + v, 0) / n, my = ys.reduce((s, v) => s + v, 0) / n;
-    let sxy = 0, sxx = 0, syy = 0;
-    for (let k = 0; k < n; k++) { const dx = xs[k] - mx, dy = ys[k] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; }
-    if (sxx === 0 || syy === 0) return null; // a price that never moved has no correlation
-    return sxy / Math.sqrt(sxx * syy);
+      state.flow = out;
+    } catch { state.flow = null; state.flowFailed = true; }
+    finally { state.flowBusy = false; renderFlow(); }
   }
 
   // Price change from the last price on or before the start of the period to the newest price.
@@ -711,60 +694,78 @@
     return (last.v - start.v) / start.v * 100;
   }
 
-  const corrWords = r => {
-    const s = Math.abs(r), dir = r >= 0 ? "together" : "opposite";
-    return s >= 0.7 ? "strongly " + dir : s >= 0.4 ? "moderately " + dir : s >= 0.2 ? "weakly " + dir : "no clear link";
-  };
+  // Net taker flow in dollars over the period. Needs a net figure for every day and history covering the whole period.
+  function periodFlow(points, since) {
+    if (!points.length || points[0].t > since + DAY_MS) return null;
+    let sum = 0;
+    for (const p of points) { if (p.t <= since) continue; if (p.net === null || p.net === undefined) return null; sum += p.net; }
+    return sum;
+  }
+  const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+  const flowMoney = v => (v > 0 ? "+" : v < 0 ? "−" : "") + usdCompact.format(Math.abs(v));
 
-  function renderCorr() {
-    const me = curKey(), tb = $("corrBody");
-    setText("corrTitle", "Where prices are moving, and how " + I().name + " moves with them");
-    setText("corrCol", "Moves with " + (I().code || I().symbol?.replace("USDT", "") || I().name));
-    document.querySelectorAll("#corrControls button").forEach(b => {
-      const on = Number(b.dataset.days) === state.corrDays;
+  const FLOW_TOP = 6; // biggest risers and biggest fallers shown before "Show all"
+  const shortName = key => { const i = INSTRUMENTS[key]; return i.code || (i.symbol ? i.symbol.replace("USDT", "") : key.toUpperCase()); };
+
+  function renderFlow() {
+    if (state.section !== "liquidity") return; // a hidden chart can't size itself; it is drawn when the section opens
+    const flowMode = state.flowMode === "flow";
+    $("modeFlow").setAttribute("aria-selected", String(flowMode));
+    $("modePrice").setAttribute("aria-selected", String(!flowMode));
+    $("flowAll").hidden = flowMode; // money flow only has a handful of bars
+    document.querySelectorAll("#flowControls button").forEach(b => {
+      const on = Number(b.dataset.days) === state.flowDays;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
     });
-    tb.replaceChildren();
-    if (!state.corr) {
-      addRow(tb, [state.corrBusy ? "Loading…" : "Price histories are unavailable right now."]);
-      setText("corrNote", "");
-      if (!state.corrBusy) loadCorrData();
+    if (!state.flow) {
+      setText("flowNote", state.flowFailed ? "Price histories are unavailable right now." : "Loading…");
+      if (!state.flowFailed) loadFlowData();
       return;
     }
-    const mine = state.corr.get(me);
-    const newest = Math.max(...[...state.corr.values()].filter(p => p.length).map(p => p[p.length - 1].t));
-    const since = newest - state.corrDays * DAY_MS;
-    const rows = [];
+    if (!window.Chart) { setText("flowNote", "The chart couldn't load."); return; }
+    const newest = Math.max(...[...state.flow.values()].filter(p => p.length).map(p => p[p.length - 1].t));
+    const since = newest - state.flowDays * DAY_MS;
+    let rows = [];
     for (const tab of Object.values(TABS)) for (const key of tab.items) {
-      const pts = state.corr.get(key);
-      if (!pts || pts.length < 2) continue; // no price history: leave it out
-      rows.push({ key, change: periodChange(pts, since), r: key === me || !mine ? null : correlation(mine, pts, since) });
+      const pts = state.flow.get(key);
+      if (flowMode && INSTRUMENTS[key].type !== "binance") continue; // real flow data only exists for the Binance trackers
+      const change = !pts || pts.length < 2 ? null : flowMode ? periodFlow(pts, since) : periodChange(pts, since);
+      if (change !== null) rows.push({ key, change }); // no history for the whole period: leave it out
     }
-    rows.sort((x, y) => (y.change ?? -Infinity) - (x.change ?? -Infinity)); // biggest risers first; unknown at the bottom
-    for (const row of rows) {
-      const tr = document.createElement("tr");
-      if (row.key === me) tr.className = "self";
-      const name = document.createElement("td"); name.textContent = INSTRUMENTS[row.key].title;
-      const ch = document.createElement("td");
-      ch.textContent = row.change === null ? "Not enough history yet" : pct(row.change);
-      if (row.change !== null && toneOf(row.change)) ch.className = toneOf(row.change);
-      const co = document.createElement("td");
-      co.textContent = row.key === me ? "This tracker" : row.r === null ? "Not enough history yet" : (row.r >= 0 ? "+" : "−") + Math.abs(row.r).toFixed(2) + " · " + corrWords(row.r);
-      tr.append(name, ch, co);
-      tb.appendChild(tr);
+    rows.sort((x, y) => y.change - x.change);
+    const total = rows.length;
+    if (!flowMode && !state.flowAll && rows.length > FLOW_TOP * 2) {
+      const pick = new Set([...rows.slice(0, FLOW_TOP), ...rows.slice(-FLOW_TOP)].map(r => r.key));
+      pick.add("btc"); // Bitcoin always shows on its own page
+      rows = rows.filter(r => pick.has(r.key));
     }
-    setText("corrNote", "Prices up to " + fmtDay(newest) + ". Crypto and tokens: Binance. Oil and gas: EIA. Currencies: Frankfurter (value of 1 unit in US dollars). Gasoline has one price a week, so it only gets a correlation over 1 year.");
-  }
-
-  function setView(view) {
-    state.view = view === "corr" ? "corr" : "price";
-    const corr = state.view === "corr";
-    $("corrView").hidden = !corr;
-    $("priceView").hidden = corr;
-    $("viewPrice").setAttribute("aria-selected", String(!corr));
-    $("viewCorr").setAttribute("aria-selected", String(corr));
-    if (corr) { renderCorr(); loadCorrData(); }
-    else if (I().candles.length) renderChart(); // the chart can't size itself while hidden, so redraw it
+    if (!rows.length) { if (state.flowChart) { state.flowChart.destroy(); state.flowChart = null; } setText("flowNote", "No tracker has enough data for this period right now."); return; }
+    const fmt = flowMode ? flowMoney : pct;
+    $("flowWrap").classList.toggle("all", !flowMode && state.flowAll);
+    $("flowAll").textContent = state.flowAll ? "Show fewer" : "Show all trackers";
+    $("flowAll").setAttribute("aria-pressed", String(state.flowAll));
+    if (state.flowChart) state.flowChart.destroy();
+    state.flowChart = new window.Chart($("flowChart"), {
+      type: "bar",
+      data: {
+        labels: rows.map(r => shortName(r.key)),
+        datasets: [{ data: rows.map(r => r.change), backgroundColor: rows.map(r => r.key === "btc" ? "#f2c14e" : r.change >= 0 ? "#4ade80" : "#ff6b6b"), borderRadius: 3, barPercentage: 0.8 }]
+      },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { displayColors: false, callbacks: { title: items => INSTRUMENTS[rows[items[0].dataIndex].key].title, label: ctx => fmt(ctx.parsed.x) + (flowMode ? " net buying over " : " over ") + (state.flowDays === 365 ? "1 year" : state.flowDays + " days") } }
+        },
+        scales: {
+          x: { ticks: { color: "#b3c4ba", maxTicksLimit: 6, callback: v => flowMode ? flowMoney(Number(v)) : pct(Number(v)).replace(".0%", "%") }, grid: { color: "#27463b" } },
+          y: { ticks: { color: "#f3f6f1", autoSkip: false, font: { size: 12, weight: "bold" } }, grid: { display: false } }
+        }
+      }
+    });
+    setText("flowNote", flowMode
+      ? "Net dollars bought (+) or sold (−) by takers on Binance spot, for the " + total + " crypto and token trackers with enough history. Data up to " + fmtDay(newest) + ". Bitcoin is gold. Tap a bar for details."
+      : (state.flowAll ? "All " + total : "Top risers and fallers of " + total) + " trackers with enough history. Prices up to " + fmtDay(newest) + ". Bitcoin is gold. Tap a bar for its name.");
   }
 
   // ---------- Tabs and picker ----------
@@ -794,7 +795,7 @@
     const i = I();
     document.querySelectorAll(".tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.asset === state.tab)));
     setText("assetTitle", i.title);
-    document.title = i.title + " | QSEW Foundation"; // browser tab shows what is being tracked
+    if (state.section === "tracker") document.title = i.title + " | QSEW Foundation"; // browser tab shows what is being tracked
     setText("subtitle", i.type === "binance" ? "The current " + i.name + " price, updated every 30 seconds."
       : "The latest " + i.name + " price, updated once a " + (i.weekly ? "week" : "day") + " from official data.");
     setText("sourceNote", i.source);
@@ -807,12 +808,25 @@
     renderPrice();
     if (i.candles.length) { renderAll(); renderChart(); }
     load(curKey());
-    if (state.view === "corr") renderCorr(); // the chosen view carries over from tracker to tracker
+  }
+
+  // ---------- Sections: Liquidity | Asset tracker ----------
+
+  function setSection(section) {
+    state.section = section === "tracker" ? "tracker" : "liquidity";
+    const liq = state.section === "liquidity";
+    $("liquidityView").hidden = !liq;
+    $("trackerView").hidden = liq;
+    $("secLiquidity").setAttribute("aria-selected", String(liq));
+    $("secTracker").setAttribute("aria-selected", String(!liq));
+    if (liq) { document.title = "Follow the money | QSEW Foundation"; renderFlow(); }
+    else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
   function openFromHash(hash) {
     const h = String(hash || "").replace(/^#/, "");
+    const wantTracker = h !== "" && h !== "liquidity" && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
     if (hasOwn(TABS, h)) { state.tab = h; }
     else if (hasOwn(INSTRUMENTS, h)) {
       const tab = Object.keys(TABS).find(k => TABS[k].items.includes(h));
@@ -820,7 +834,14 @@
     } else { state.tab = "btc"; }
     fillPicker(state.tab);
     show();
+    setSection(wantTracker ? "tracker" : "liquidity");
   }
+
+  document.querySelectorAll(".sections [role=tab]").forEach(b => b.addEventListener("click", () => {
+    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#liquidity");
+    setSection(b.dataset.section);
+  }));
+  document.querySelectorAll("#flowPanel .views [role=tab]").forEach(b => b.addEventListener("click", () => { state.flowMode = b.dataset.mode === "price" ? "price" : "flow"; renderFlow(); }));
 
   document.querySelectorAll(".tabs [role=tab]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.asset === state.tab) return;
@@ -844,8 +865,8 @@
     renderChart();
   }));
 
-  document.querySelectorAll(".views [role=tab]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
-  document.querySelectorAll("#corrControls button").forEach(b => b.addEventListener("click", () => { state.corrDays = Number(b.dataset.days); renderCorr(); }));
+  document.querySelectorAll("#flowControls button").forEach(b => b.addEventListener("click", () => { state.flowDays = Number(b.dataset.days); renderFlow(); }));
+  $("flowAll").addEventListener("click", () => { state.flowAll = !state.flowAll; renderFlow(); });
 
   openFromHash(location.hash);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs

@@ -39,9 +39,18 @@ Every tab shows, in this order: the current price, then the price history chart,
 
 Any currency with no official rate, or none in the last 10 days, is removed from the FX list automatically.
 
-## Correlation view
+## Sections
 
-Every tracker has a **Price | Correlation** switch under its price. The correlation view lists every tracker with its price change over 30 days, 90 days or 1 year (biggest risers first) and how closely it moved with the tracker being viewed. Correlation is the Pearson correlation of day-to-day log price changes on days both have a real price; it needs at least 15 such days and a history covering the whole period. Price change is a sign of where money has been moving, not a measure of actual money flows.
+The site has two top-level sections: **Liquidity** (the landing page) and **Asset tracker** (the tracker tabs). Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#liquidity` or no link opens Liquidity.
+
+## Follow the money graph (Liquidity)
+
+One bar chart over 30 days, 90 days or 1 year, with two measures:
+
+- **Money flow**: for the Binance trackers only. Net taker flow in USDT per day is `2 × taker buy quote volume − quote volume` (kline fields 10 and 7), summed over the period. It is one exchange's spot market, not the whole market.
+- **Price change**: for every tracker, the price change over the period, biggest risers and fallers first.
+
+Trackers without history covering the whole period are left out.
 
 ## Oil tabs (WTI, BRENT)
 
