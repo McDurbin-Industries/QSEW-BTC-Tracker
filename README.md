@@ -1,8 +1,10 @@
 # QSEW Tracker
 
-A simple web page with six tabs: **BTC** (Bitcoin), **NVDAB** (NVIDIA token), **ANTB** (Anthropic token), **WTI** and **BRENT** (crude oil), and **FX** (world currencies and major crypto). Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
+A simple web page with eight tabs that all use the same layout: **BTC** (Bitcoin), **NVDAB** (NVIDIA token), **ANTB** (Anthropic token), **WTI** and **BRENT** (crude oil), **GAS** (US gasoline), **FX** (world currencies, chosen from a list) and **CRYPTO** (ETH, BNB, XRP, SOL, chosen from a list).
 
-The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda`, `#antb`, `#wti`, `#brent` or `#fx` at the end of the address.
+Every tab shows: the latest price, change since the previous close, previous close, change over 7 days, 30 days and 1 year, highest and lowest in the last year, the chart, price levels, and past price moves. Currencies are shown as the value of 1 unit in US dollars, so a rising line means the currency got stronger, the same as every other tab.
+
+The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda`, `#antb`, `#wti`, `#brent`, `#gas`, `#fx` or `#crypto` at the end of the address, or to one choice with `#fx-JPY` or `#crypto-SOL`.
 
 ## What the page shows
 
@@ -35,11 +37,19 @@ Daily crude oil closing prices and the weekly US average regular gasoline price,
 
 ## FX tab
 
-Official daily reference rates against the US dollar for the IMF SDR basket, G7, BRICS, G20 emerging economies and the home currencies of the financial centres the owner chose. Rates come from Frankfurter (`https://api.frankfurter.dev/v2`), which combines central-bank reference rates; attribution is shown on the page. Major crypto (BTC, ETH, BNB, XRP, SOL) is live from Binance.
+Official reference rates for the IMF SDR basket, G7, BRICS, G20 emerging economies and the home currencies of the financial centres the owner chose, from Frankfurter (`https://api.frankfurter.dev/v2`), which combines central-bank reference rates. History goes back as far as each currency's data does. Some currencies (for example the Iranian rial) may have no daily rate; the page says so.
+
+### Government crypto holdings
+
+Each currency's note includes its government's crypto holdings, but only where a government body has stated a figure itself (currently the United Kingdom and Kazakhstan). Tracker estimates are left out because they disagree with each other. Currencies with no official figure show nothing about holdings. The text lives in `HOLDINGS` in `dashboard.js` and is updated by hand, with the date checked.
+
+## CRYPTO tab
+
+The four largest cryptocurrencies by market value after Bitcoin, not counting stablecoins: ETH, BNB, XRP and SOL. Live from Binance.
 
 ## Publishing
 
-`.github/workflows/pages.yml` publishes the site to GitHub Pages on every change to `main` and once a day. In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**.
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every change to `main` and once a day. It stamps each build's id onto the script and style links (`?v=`), so browsers never mix an old script with a new page. In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**.
 
 ## Run locally
 
