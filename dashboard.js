@@ -112,7 +112,8 @@
   for (const i of Object.values(INSTRUMENTS)) Object.assign(i, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false, loaded: false });
 
   const $ = id => document.getElementById(id);
-  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false };
+  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false };
+  const FX_FRESH_DAYS = 10; // a currency whose newest official rate is older than this counts as having no price
   const curKey = () => TABS[state.tab].selected;
   const I = () => INSTRUMENTS[curKey()];
 
@@ -309,7 +310,7 @@
         if (r?.base !== "USD" || r?.quote !== i.code || rate === null || !Number.isFinite(dayMs(r?.date))) continue; // skip anything malformed
         points.push([r.date, 1 / rate]); // value of 1 unit in US dollars, so "up" means the currency got stronger, like every other tab
       }
-      if (points.length < 2) throw new Error("No daily rate");
+      if (points.length < 2) { removeItems("fx", [key]); return; } // the feed answered but has no price: take it off the list
       applySeries(i, parseSeries(points));
       if (key === curKey()) { renderPrice(); renderAll(); renderChart(); }
     } catch {
@@ -319,11 +320,43 @@
     }
   }
 
+  // Take trackers with no price off a tab's list. Never empties a list completely.
+  function removeItems(tab, keys) {
+    const t = TABS[tab], left = t.items.filter(k => !keys.includes(k));
+    if (!keys.length || left.length === t.items.length || left.length === 0) return;
+    const changed = !left.includes(t.selected);
+    t.items = left;
+    if (changed) t.selected = left[0];
+    if (state.tab !== tab) return;
+    fillPicker(tab);
+    if (changed) show();
+  }
+
+  // One request for the newest rate of every listed currency. Any currency with no rate, or only an old one, is removed.
+  async function checkCurrencies() {
+    if (state.fxChecked || state.fxCheckBusy) return;
+    state.fxCheckBusy = true;
+    try {
+      const codes = TABS.fx.items.map(k => INSTRUMENTS[k].code);
+      const rows = await getJSON(FRANKFURTER + "/rates?base=USD&quotes=" + codes.join(","));
+      if (!Array.isArray(rows)) throw new Error("Unexpected data");
+      const have = new Set();
+      for (const r of rows) {
+        const age = (Date.now() - dayMs(r?.date)) / DAY_MS;
+        if (r?.base === "USD" && typeof r?.quote === "string" && toNum(r?.rate) !== null && age <= FX_FRESH_DAYS) have.add(r.quote);
+      }
+      if (have.size === 0) throw new Error("Feed problem"); // nothing at all means the feed is down, not that every currency vanished
+      state.fxChecked = true;
+      removeItems("fx", TABS.fx.items.filter(k => !have.has(INSTRUMENTS[k].code)));
+    } catch { /* leave the list as it is and try again next time the tab opens */ }
+    finally { state.fxCheckBusy = false; }
+  }
+
   function load(key) {
     const i = INSTRUMENTS[key];
     if (i.type === "binance") { refreshPrice(key); refreshHistory(key); }
     else if (i.type === "eia") loadOil(key);
-    else if (i.type === "fx") loadFx(key);
+    else if (i.type === "fx") { checkCurrencies(); loadFx(key); }
   }
 
   // ---------- Price card and summary cards (the same for every tab) ----------
@@ -520,7 +553,7 @@
         const text = l.short + " " + money(l.price);
         const w = ctx.measureText(text).width + 8;
         ctx.setLineDash([]);
-        ctx.fillStyle = "rgba(8,13,24,.85)";
+        ctx.fillStyle = "rgba(10,21,18,.85)";
         ctx.fillRect(area.right - w, py - 8, w, 16);
         ctx.fillStyle = colors[l.kind];
         ctx.fillText(text, area.right - w + 4, py);
@@ -579,7 +612,7 @@
     const shortView = spanDays <= 90;
     const narrow = window.innerWidth < 650;
     if (state.chart) state.chart.destroy(); // the scale type can change, so rebuild
-    const unit = i.unit || "", grid = "#243249", tick = "#a8b5c8";
+    const unit = i.unit || "", grid = "#27463b", tick = "#b3c4ba";
     state.chart = new window.Chart($("priceChart"), {
       type: "line",
       data: {
@@ -640,6 +673,7 @@
     setText("sourceNote", i.source);
     $("assetNotice").hidden = !i.notice;
     $("assetNotice").textContent = i.notice || "";
+    $("about").open = false; // descriptions start collapsed on every tracker
     state.levels = [];
     if (state.chart) { state.chart.destroy(); state.chart = null; }
     clearSections();
