@@ -85,8 +85,7 @@ footer p+p{margin-top:8px}
 @media(max-width:650px){.shell{padding:10px 14px 14px}.panel{padding:16px}.chart-wrap{height:380px}table{font-size:13px}th,td{padding:8px 6px;white-space:normal}}
 @media(prefers-reduced-motion:reduce){.lights i{animation:none}}
 
-/* Price / Correlation switch inside each tracker */
-.views{display:inline-flex;gap:0;margin-bottom:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.views button{border:none;border-radius:0;background:var(--panel);font-weight:700;padding:9px 18px}
-.views button[aria-selected=true]{background:var(--pine);color:#fff}
-#corrBody tr.self td{color:var(--accent);font-weight:700}
+/* Follow the money graph (BTC page) */
+.flow-wrap{position:relative;height:330px;margin:12px 0 6px}
+.flow-wrap.all{height:920px}
+.flow-foot{margin:8px 0 4px}

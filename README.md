@@ -39,9 +39,9 @@ Every tab shows, in this order: the current price, then the price history chart,
 
 Any currency with no official rate, or none in the last 10 days, is removed from the FX list automatically.
 
-## Correlation view
+## Follow the money graph
 
-Every tracker has a **Price | Correlation** switch under its price. The correlation view lists every tracker with its price change over 30 days, 90 days or 1 year (biggest risers first) and how closely it moved with the tracker being viewed. Correlation is the Pearson correlation of day-to-day log price changes on days both have a real price; it needs at least 15 such days and a history covering the whole period. Price change is a sign of where money has been moving, not a measure of actual money flows.
+The BTC page opens with one bar chart: each tracker's price change over 30 days, 90 days or 1 year, with the biggest risers and fallers shown (or all, on request). Bitcoin's bar is gold. Trackers without history covering the whole period are left out. Price change is a sign of where money has been moving, not a measure of actual money flows.
 
 ## Oil tabs (WTI, BRENT)
 
