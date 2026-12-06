@@ -20,10 +20,17 @@
       <div>
         <p class="eyebrow">QSEW Foundation</p>
         <h1>QSEW BTC Tracker</h1>
-        <p class="muted">The current Bitcoin price, updated every 30 seconds.</p>
+        <p class="muted" id="subtitle">The current Bitcoin price, updated every 30 seconds.</p>
       </div>
       <p id="status" class="pill" role="status">Loading…</p>
     </header>
+
+    <nav class="tabs" role="tablist" aria-label="Choose what to track">
+      <button type="button" role="tab" id="tab-btc" data-asset="btc" aria-selected="true">Bitcoin</button>
+      <button type="button" role="tab" id="tab-nvda" data-asset="nvda" aria-selected="false">NVIDIA (token)</button>
+    </nav>
+
+    <p class="notice" id="assetNotice" hidden></p>
 
     <section class="panel price-panel" aria-labelledby="priceLabel">
       <h2 id="priceLabel" class="label">Bitcoin price now</h2>
@@ -38,8 +45,8 @@
       <div class="stat"><h3 class="label">Change over 7 days</h3><p class="value" id="change7d">—</p></div>
       <div class="stat"><h3 class="label">Change over 30 days</h3><p class="value" id="change30d">—</p></div>
       <div class="stat"><h3 class="label">Change over 1 year</h3><p class="value" id="change1y">—</p></div>
-      <div class="stat"><h3 class="label">Highest in last year</h3><p class="value" id="high1y">—</p><p class="muted small" id="fromHigh1y"></p></div>
-      <div class="stat"><h3 class="label">Lowest in last year</h3><p class="value" id="low1y">—</p><p class="muted small" id="fromLow1y"></p></div>
+      <div class="stat"><h3 class="label" id="high1yLabel">Highest in last year</h3><p class="value" id="high1y">—</p><p class="muted small" id="fromHigh1y"></p></div>
+      <div class="stat"><h3 class="label" id="low1yLabel">Lowest in last year</h3><p class="value" id="low1y">—</p><p class="muted small" id="fromLow1y"></p></div>
     </section>
 
     <section class="panel" aria-labelledby="chartTitle">
@@ -85,7 +92,8 @@
     </section>
 
     <footer>
-      <p>Prices come from Binance public market data (BTC/USDT). USDT is a digital token designed to stay worth about one US dollar, so these prices are close to, but not exactly, US dollar prices.</p>
+      <p id="sourceNote">Prices come from Binance public market data (BTC/USDT).</p>
+      <p>Prices are in USDT, a digital token designed to stay worth about one US dollar, so they are close to, but not exactly, US dollar prices.</p>
       <p>This page is for general information only. It is not financial advice.</p>
       <p>© 2026 QSEW Foundation. All rights reserved.</p>
     </footer>

@@ -1,6 +1,8 @@
 # QSEW BTC Tracker
 
-A simple web page that shows the current Bitcoin price, a few basic price numbers, and a chart of daily closing prices.
+A simple web page with two tabs, **Bitcoin** and **NVIDIA (token)**. Each shows the current price, a few basic price numbers, a chart of daily closing prices, price levels, and past price moves.
+
+The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". Link straight to a tab with `#btc` or `#nvda` at the end of the address.
 
 ## What the page shows
 
@@ -12,13 +14,13 @@ A simple web page that shows the current Bitcoin price, a few basic price number
 - Price levels to watch, drawn on the chart and listed in a table:
   - Monthly pivot points (classic formula, from last calendar month's high, low and close): P = (H + L + C) / 3, R1 = 2P − L, S1 = 2P − H, R2 = P + (H − L), S2 = P − (H − L).
   - The nearest turning point above and below today's price. A turning point is a daily high (or low) that was the highest (or lowest) price for 30 days before and after it.
-- What past price moves would mean from today: every 7-, 30- and 90-day price change since August 2017, applied to today's price. Shows the range that held 8 in 10 past results, the middle result, and how often the price rose.
+- What past price moves would mean from today: every past 7-, 30- and 90-day price change, applied to today's price. Shows the range that held 8 in 10 past results, the middle result, and how often the price rose. A row only shows once history holds at least 20 separate periods of that length.
 
 None of these are predictions.
 
 ## Where the numbers come from
 
-Every number comes from Binance public market data for BTC/USDT:
+Every number comes from Binance public market data for BTC/USDT and NVDAB/USDT:
 
 - Current price and 24-hour numbers: `https://data-api.binance.vision/api/v3/ticker/24hr`
 - Daily prices: `https://data-api.binance.vision/api/v3/klines` (one price per day, days run midnight to midnight UTC; history starts 17 August 2017)

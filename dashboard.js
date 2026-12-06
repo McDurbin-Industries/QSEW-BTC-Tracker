@@ -3,21 +3,37 @@
 
   // Public market-data host. Read-only: no account, keys, or trading.
   const API = "https://data-api.binance.vision/api/v3";
-  const SYMBOL = "BTCUSDT";
-  const FIRST_DAY_MS = Date.UTC(2017, 7, 17); // first day of Binance BTC/USDT history
   const DAY_MS = 86_400_000;
+  const HISTORY_START_MS = Date.UTC(2017, 7, 17); // ask from here; Binance returns each pair from its first trading day
   const PRICE_EVERY_MS = 30_000;
   const HISTORY_EVERY_MS = 5 * 60_000;
   const TIMEOUT_MS = 10_000;
   const SWING_WINDOW = 30;            // a turning point is the highest/lowest price within 30 days on each side
-  const RANGE_DAYS = [7, 30, 90];     // horizons for the "past results" range table
+  const RANGE_DAYS = [7, 30, 90];     // horizons for the "past results" table
+  const MIN_SEPARATE_PERIODS = 20;    // only show a horizon if history holds at least 20 non-overlapping periods of it
   const LOW_PCT = 0.10, HIGH_PCT = 0.90; // 8 in 10 past periods ended between these
 
-  const $ = id => document.getElementById(id);
-  const state = { price: null, candles: [], days: 365, chart: null, levels: [], priceBusy: false, historyBusy: false };
+  const ASSETS = {
+    btc: {
+      symbol: "BTCUSDT", name: "Bitcoin", short: "Bitcoin",
+      source: "Prices come from Binance public market data (BTC/USDT).",
+      notice: null
+    },
+    nvda: {
+      symbol: "NVDABUSDT", name: "NVIDIA (token)", short: "NVIDIA token",
+      source: "Prices come from Binance public market data (NVDAB/USDT).",
+      notice: "This is the price of NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price, especially when the stock market is closed. It started trading in June 2026, so there is less history than for Bitcoin."
+    }
+  };
+  for (const a of Object.values(ASSETS)) Object.assign(a, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false });
 
-  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-  const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const $ = id => document.getElementById(id);
+  const state = { active: "btc", chart: null, levels: [] };
+  const A = () => ASSETS[state.active];
+
+  const usd0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = v => (Math.abs(v) >= 1000 ? usd0 : usd2).format(v); // cents matter for a $200 share, not a $90,000 coin
   const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const monthFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   const shortMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -57,29 +73,40 @@
 
   // ---------- Live price ----------
 
-  async function refreshPrice() {
-    if (state.priceBusy) return; // never stack requests
-    state.priceBusy = true;
+  async function refreshPrice(key = state.active) {
+    const a = ASSETS[key];
+    if (a.priceBusy) return; // never stack requests
+    a.priceBusy = true;
     try {
-      const d = await getJSON("/ticker/24hr?symbol=" + SYMBOL);
+      const d = await getJSON("/ticker/24hr?symbol=" + a.symbol);
       const price = toNum(d.lastPrice), high = toNum(d.highPrice), low = toNum(d.lowPrice);
       const change = Number(d.priceChangePercent);
       if (price === null || high === null || low === null || !Number.isFinite(change)) throw new Error("Unexpected data");
-      state.price = price;
-      setText("price", usdCents.format(price));
-      setText("change24h", pct(change) + " in the last 24 hours", toneOf(change));
-      setText("high24h", usd.format(high));
-      setText("low24h", usd.format(low));
-      setText("updatedAt", "Last updated " + new Date().toLocaleTimeString());
-      setStatus(true, "Live");
-      renderAll();
+      Object.assign(a, { price, high24: high, low24: low, change24: change, updated: new Date() });
+      if (key === state.active) { renderPrice(); renderAll(); } // ignore answers for a tab no longer showing
     } catch {
+      if (key !== state.active) return;
       setStatus(false, "Price unavailable");
-      if (state.price === null) setText("price", "Unavailable"); // never leave "Loading…" up forever
+      if (a.price === null) setText("price", "Unavailable"); // never leave "Loading…" up forever
       setText("change24h", "We couldn't reach the price feed. Trying again in 30 seconds.");
     } finally {
-      state.priceBusy = false;
+      a.priceBusy = false;
     }
+  }
+
+  function renderPrice() {
+    const a = A();
+    if (a.price === null) {
+      setText("price", "Loading…"); setText("change24h", ""); setText("updatedAt", "");
+      setText("high24h", "—"); setText("low24h", "—"); setStatus(true, "Loading…");
+      return;
+    }
+    setText("price", usd2.format(a.price));
+    setText("change24h", pct(a.change24) + " in the last 24 hours", toneOf(a.change24));
+    setText("high24h", money(a.high24));
+    setText("low24h", money(a.low24));
+    setText("updatedAt", "Last updated " + a.updated.toLocaleTimeString());
+    setStatus(true, "Live");
   }
 
   // ---------- Daily history ----------
@@ -98,13 +125,13 @@
   function mergeCandles(base, extra) {
     const byDay = new Map(base.map(c => [c.t, c]));
     for (const c of extra) byDay.set(c.t, c);
-    return [...byDay.values()].sort((a, b) => a.t - b.t);
+    return [...byDay.values()].sort((x, y) => x.t - y.t);
   }
 
-  async function loadFullHistory() {
-    let all = [], start = FIRST_DAY_MS;
+  async function loadFullHistory(symbol) {
+    let all = [], start = HISTORY_START_MS;
     for (let page = 0; page < 10; page++) { // 10 pages x 1000 days is far more than exists; stops runaway loops
-      const batch = parseCandles(await getJSON("/klines?symbol=" + SYMBOL + "&interval=1d&limit=1000&startTime=" + start));
+      const batch = parseCandles(await getJSON("/klines?symbol=" + symbol + "&interval=1d&limit=1000&startTime=" + start));
       all = mergeCandles(all, batch);
       if (batch.length < 1000) break;
       start = batch[batch.length - 1].t + DAY_MS;
@@ -112,32 +139,32 @@
     return all;
   }
 
-  async function refreshHistory() {
-    if (state.historyBusy) return;
-    state.historyBusy = true;
+  async function refreshHistory(key = state.active) {
+    const a = ASSETS[key];
+    if (a.historyBusy) return;
+    a.historyBusy = true;
     try {
-      const fresh = state.candles.length
-        ? parseCandles(await getJSON("/klines?symbol=" + SYMBOL + "&interval=1d&limit=3"))
-        : await loadFullHistory();
-      const merged = mergeCandles(state.candles, fresh);
-      if (merged.length < 400) throw new Error("Not enough data");
-      state.candles = merged;
-      renderAll();
-      renderChart();
+      const fresh = a.candles.length
+        ? parseCandles(await getJSON("/klines?symbol=" + a.symbol + "&interval=1d&limit=3"))
+        : await loadFullHistory(a.symbol);
+      const merged = mergeCandles(a.candles, fresh);
+      if (merged.length < 2) throw new Error("Not enough data");
+      a.candles = merged;
+      if (key === state.active) { renderAll(); renderChart(); }
     } catch {
-      $("chartNote").textContent = "Price history is unavailable right now. Trying again in 5 minutes.";
+      if (key === state.active) $("chartNote").textContent = "Price history is unavailable right now. Trying again in 5 minutes.";
     } finally {
-      state.historyBusy = false;
+      a.historyBusy = false;
     }
   }
 
   // ---------- Calculations (all from daily spot prices) ----------
 
-  const completed = () => state.candles.slice(0, -1); // drop today's unfinished candle
+  const completed = () => A().candles.slice(0, -1); // drop today's unfinished candle
 
   function closeDaysAgo(n) {
-    const i = state.candles.length - 1 - n;
-    return i >= 0 ? state.candles[i].close : null;
+    const c = A().candles, i = c.length - 1 - n;
+    return i >= 0 ? c[i].close : null;
   }
 
   // Classic pivot points from last calendar month (UTC): P=(H+L+C)/3, R1=2P−L, S1=2P−H, R2=P+(H−L), S2=P−(H−L).
@@ -167,7 +194,7 @@
       if (isHigh && c[i].high > price && (above === null || c[i].high < above.price)) above = { price: c[i].high, t: c[i].t };
       if (isLow && c[i].low < price && (below === null || c[i].low > below.price)) below = { price: c[i].low, t: c[i].t };
     }
-    return { above, below };
+    return { above, below, enough: c.length > 2 * w };
   }
 
   function quantile(sorted, q) {
@@ -175,51 +202,56 @@
     return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
   }
 
-  // Every past N-day stretch since 2017: how much did the price change? Apply those changes to today's price.
+  // Every past N-day stretch: how much did the price change? Apply those changes to today's price.
   function pastRange(price, n) {
-    const c = completed(), ratios = [];
+    const c = completed();
+    if (Math.floor(c.length / n) < MIN_SEPARATE_PERIODS) return null; // too little history to say anything useful
+    const ratios = [];
     for (let i = 0; i + n < c.length; i++) ratios.push(c[i + n].close / c[i].close);
-    if (ratios.length < 100) return null;
-    ratios.sort((a, b) => a - b);
+    ratios.sort((x, y) => x - y);
     const up = ratios.filter(r => r > 1).length / ratios.length;
-    return { low: price * quantile(ratios, LOW_PCT), mid: price * quantile(ratios, 0.5), high: price * quantile(ratios, HIGH_PCT), up, count: ratios.length };
+    return { low: price * quantile(ratios, LOW_PCT), mid: price * quantile(ratios, 0.5), high: price * quantile(ratios, HIGH_PCT), up };
   }
 
   // ---------- Rendering ----------
 
   function renderAll() {
-    const p = state.price, c = state.candles;
-    if (p === null || c.length < 400) return;
-    renderStats(p);
-    renderLevels(p);
-    renderRanges(p);
+    const a = A();
+    if (a.price === null || a.candles.length < 2) return;
+    renderStats(a.price);
+    renderLevels(a.price);
+    renderRanges(a.price);
     if (state.chart) state.chart.update("none"); // redraw level lines at the new price
   }
 
   function renderStats(p) {
     for (const [id, n] of [["change7d", 7], ["change30d", 30], ["change1y", 365]]) {
       const then = closeDaysAgo(n);
-      if (then === null) { setText(id, "Not enough data"); continue; }
+      if (then === null) { setText(id, "Not enough history yet"); continue; }
       const ch = (p - then) / then * 100;
       setText(id, pct(ch), toneOf(ch));
     }
-    const year = state.candles.slice(-365);
+    const c = A().candles, year = c.slice(-365);
+    const fullYear = c.length >= 365;
+    const since = fullYear ? "" : " (since " + dayFmt.format(new Date(c[0].t)) + ")";
+    setText("high1yLabel", fullYear ? "Highest in last year" : "Highest so far");
+    setText("low1yLabel", fullYear ? "Lowest in last year" : "Lowest so far");
     const high = Math.max(p, ...year.map(x => x.high));
     const low = Math.min(p, ...year.map(x => x.low));
-    setText("high1y", usd.format(high));
-    setText("low1y", usd.format(low));
-    setText("fromHigh1y", pct((p - high) / high * 100) + " from there to now");
-    setText("fromLow1y", pct((p - low) / low * 100) + " from there to now");
+    setText("high1y", money(high));
+    setText("low1y", money(low));
+    setText("fromHigh1y", pct((p - high) / high * 100) + " from there to now" + since);
+    setText("fromLow1y", pct((p - low) / low * 100) + " from there to now" + since);
   }
 
-  function addRow(tbody, cells, tone) {
+  function addRow(tbody, cells) {
     const tr = document.createElement("tr");
-    cells.forEach((text, i) => {
+    for (const text of cells) {
       const td = document.createElement("td");
       td.textContent = text;
-      if (i === cells.length - 1 && tone) td.className = tone;
+      if (cells.length === 1) td.colSpan = 5;
       tr.appendChild(td);
-    });
+    }
     tbody.appendChild(tr);
   }
 
@@ -239,40 +271,39 @@
     const tp = nearestTurningPoints(p);
     if (tp.above) levels.push({ name: "Last peak above", short: "Peak", price: tp.above.price, kind: "res", basis: "Turning point, " + dayFmt.format(new Date(tp.above.t)) });
     if (tp.below) levels.push({ name: "Last low below", short: "Low", price: tp.below.price, kind: "sup", basis: "Turning point, " + dayFmt.format(new Date(tp.below.t)) });
-    if (!tp.below) levels.push({ name: "Last low below", short: null, price: null, kind: "sup", basis: "None: the price is below every turning-point low since 2017" });
+    if (tp.enough && !tp.above) levels.push({ name: "Last peak above", price: null, basis: "None: the price is above every turning-point peak so far" });
+    if (tp.enough && !tp.below) levels.push({ name: "Last low below", price: null, basis: "None: the price is below every turning-point low so far" });
+    if (!tp.enough) levels.push({ name: "Turning points", price: null, basis: "Not enough history yet (needs about 2 months)" });
 
-    levels.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
+    levels.sort((x, y) => (y.price ?? -Infinity) - (x.price ?? -Infinity));
     state.levels = levels.filter(l => l.price !== null);
 
     const tbody = $("levelsBody");
     tbody.replaceChildren();
     for (const l of levels) {
       if (l.price === null) { addRow(tbody, [l.name, "—", l.basis, "—"]); continue; }
-      const dist = (l.price - p) / p * 100;
-      addRow(tbody, [l.name, usd.format(l.price), l.basis, pct(dist)]); // no colour: red/green here is kept for resistance/support
+      addRow(tbody, [l.name, money(l.price), l.basis, pct((l.price - p) / p * 100)]); // no colour: red/green here is kept for resistance/support
     }
   }
 
   function renderRanges(p) {
     const tbody = $("rangeBody");
     tbody.replaceChildren();
-    let count = 0;
     for (const n of RANGE_DAYS) {
       const r = pastRange(p, n);
-      if (!r) { addRow(tbody, [n + " days", "—", "—", "—", "—"]); continue; }
-      count = r.count;
-      addRow(tbody, [n + " days", usd.format(r.low), usd.format(r.mid), usd.format(r.high), Math.round(r.up * 100) + "%"]);
+      if (!r) { addRow(tbody, [n + " days", "Not enough history yet", "—", "—", "—"]); continue; }
+      addRow(tbody, [n + " days", money(r.low), money(r.mid), money(r.high), Math.round(r.up * 100) + "%"]);
     }
-    const first = state.candles[0];
-    $("rangeNote").textContent = "Based on every 7-, 30- and 90-day stretch since " + dayFmt.format(new Date(first.t)) +
-      " (about " + count.toLocaleString("en-US") + " stretches each), applied to today's price. Overlapping stretches share days, so they are not independent. The past does not guarantee the future.";
+    $("rangeNote").textContent = "Based on every past 7-, 30- and 90-day stretch since " + dayFmt.format(new Date(A().candles[0].t)) +
+      ", applied to today's price. A row only shows once there are at least " + MIN_SEPARATE_PERIODS + " separate periods of that length. " +
+      "Overlapping stretches share days, so they are not independent. The past does not guarantee the future.";
   }
 
   // Draws the support/resistance lines and their labels across the chart.
   const levelLines = {
     id: "levelLines",
     afterDatasetsDraw(chart) {
-      const { ctx, chartArea: a, scales: { y } } = chart;
+      const { ctx, chartArea: area, scales: { y } } = chart;
       const colors = { res: "#ff647c", sup: "#3dd598", pivot: "#a8b5c8" };
       ctx.save();
       ctx.font = "600 11px system-ui, -apple-system, sans-serif";
@@ -284,23 +315,23 @@
         ctx.strokeStyle = colors[l.kind];
         ctx.setLineDash(l.short === "Peak" || l.short === "Low" ? [2, 3] : [6, 4]);
         ctx.lineWidth = 1.25;
-        ctx.beginPath(); ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(area.left, py); ctx.lineTo(area.right, py); ctx.stroke();
         if (py - lastLabelY < 14) continue; // skip a label that would overlap the one above it
         lastLabelY = py;
-        const text = l.short + " " + usd.format(l.price);
+        const text = l.short + " " + money(l.price);
         const w = ctx.measureText(text).width + 8;
         ctx.setLineDash([]);
         ctx.fillStyle = "rgba(8,13,24,.85)";
-        ctx.fillRect(a.right - w, py - 8, w, 16);
+        ctx.fillRect(area.right - w, py - 8, w, 16);
         ctx.fillStyle = colors[l.kind];
-        ctx.fillText(text, a.right - w + 4, py);
+        ctx.fillText(text, area.right - w + 4, py);
       }
-      // Today's price line
-      if (state.price !== null && state.price >= y.min && state.price <= y.max) {
-        const py = y.getPixelForValue(state.price);
+      const price = A().price; // today's price line
+      if (price !== null && price >= y.min && price <= y.max) {
+        const py = y.getPixelForValue(price);
         ctx.setLineDash([]);
         ctx.strokeStyle = "#7ca8ff"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(a.left, py); ctx.lineTo(a.right, py); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(area.left, py); ctx.lineTo(area.right, py); ctx.stroke();
       }
       ctx.restore();
     }
@@ -312,23 +343,40 @@
     afterDatasetsDraw(chart) {
       const act = chart.tooltip?.getActiveElements?.();
       if (!act || !act.length) return;
-      const { ctx, chartArea: a } = chart, x = act[0].element.x;
+      const { ctx, chartArea: area } = chart, x = act[0].element.x;
       ctx.save();
       ctx.strokeStyle = "rgba(232,238,248,.35)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
       ctx.restore();
     }
   };
 
+  const daysOf = b => (b.dataset.days === "all" ? "all" : Number(b.dataset.days));
+
+  // Grey out views longer than the history we have, and fall back to "All" if the chosen one is too long.
+  function updateRangeButtons() {
+    const a = A(), available = a.candles.length - 1, buttons = [...document.querySelectorAll("#rangeControls button")];
+    for (const b of buttons) b.disabled = daysOf(b) !== "all" && daysOf(b) > available;
+    if (!buttons.some(b => !b.disabled && daysOf(b) === a.days)) a.days = "all";
+    for (const b of buttons) {
+      const on = daysOf(b) === a.days;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+  }
+
   function renderChart() {
-    if (!state.candles.length) return;
+    const a = A();
+    if (!a.candles.length) return;
     if (!window.Chart) {
       $("chartNote").textContent = "The chart couldn't load. The numbers on this page are still current.";
       return;
     }
-    const pts = state.days === "all" ? state.candles : state.candles.slice(-(state.days + 1));
-    const useLog = state.days === "all" || state.days > 365; // equal steps for equal % moves on long views
-    const shortView = state.days !== "all" && state.days <= 90;
+    updateRangeButtons();
+    const pts = a.days === "all" ? a.candles : a.candles.slice(-(a.days + 1));
+    const spanDays = pts.length - 1;
+    const useLog = spanDays > 365; // equal steps for equal % moves on long views
+    const shortView = spanDays <= 90;
     const narrow = window.innerWidth < 650;
     if (state.chart) state.chart.destroy(); // the scale type can change, so rebuild
     const grid = "#243249", tick = "#a8b5c8";
@@ -345,29 +393,59 @@
         interaction: { mode: "index", intersect: false },
         plugins: {
           legend: { display: false },
-          tooltip: { displayColors: false, titleFont: { size: 13 }, bodyFont: { size: 15, weight: "bold" }, padding: 10, callbacks: { title: items => dayFmt.format(new Date(Number(items[0].label))), label: ctx => "Close " + usd.format(ctx.parsed.y) } }
+          tooltip: { displayColors: false, titleFont: { size: 13 }, bodyFont: { size: 15, weight: "bold" }, padding: 10, callbacks: { title: items => dayFmt.format(new Date(Number(items[0].label))), label: ctx => "Close " + money(ctx.parsed.y) } }
         },
         scales: {
           x: { ticks: { color: tick, maxTicksLimit: narrow ? 4 : 6, maxRotation: 0, autoSkipPadding: 12, font: { size: 12 }, callback(v) { return axisLabel(Number(this.getLabelForValue(v)), shortView); } }, grid: { color: grid } },
-          y: { type: useLog ? "logarithmic" : "linear", position: "left", ticks: { color: tick, maxTicksLimit: 7, font: { size: 12 }, callback: v => usd.format(v) }, grid: { color: grid } }
+          y: { type: useLog ? "logarithmic" : "linear", position: "left", ticks: { color: tick, maxTicksLimit: 7, font: { size: 12 }, callback: v => money(v) }, grid: { color: grid } }
         }
       }
     });
     $("chartNote").textContent = (useLog ? "Long views use a log scale: each step up the side is the same percentage change. " : "") +
-      "The last point is today and changes until the day ends (midnight UTC).";
+      "History starts " + dayFmt.format(new Date(a.candles[0].t)) + ". The last point is today and changes until the day ends (midnight UTC).";
   }
 
+  // ---------- Tabs ----------
+
+  function clearSections() {
+    for (const id of ["levelsBody", "rangeBody"]) { const tb = $(id); tb.replaceChildren(); addRow(tb, ["Loading…"]); }
+    for (const id of ["change7d", "change30d", "change1y", "high1y", "low1y"]) setText(id, "—");
+    for (const id of ["fromHigh1y", "fromLow1y", "pivotNote", "rangeNote"]) setText(id, "");
+    $("chartNote").textContent = "Loading price history…";
+  }
+
+  function showAsset(key) {
+    if (!Object.hasOwn(ASSETS, key)) key = "btc"; // only known tabs; ignore anything else in the link
+    state.active = key;
+    const a = A();
+    document.querySelectorAll(".tabs [role=tab]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.asset === key)));
+    setText("subtitle", "The current " + a.short + " price, updated every 30 seconds.");
+    setText("priceLabel", a.name + " price now");
+    setText("sourceNote", a.source);
+    $("assetNotice").hidden = !a.notice;
+    $("assetNotice").textContent = a.notice || "";
+    state.levels = [];
+    if (state.chart) { state.chart.destroy(); state.chart = null; }
+    clearSections();
+    renderPrice();
+    if (a.candles.length) { renderAll(); renderChart(); }
+    refreshPrice(key);
+    refreshHistory(key);
+  }
+
+  document.querySelectorAll(".tabs [role=tab]").forEach(t => t.addEventListener("click", () => {
+    if (t.dataset.asset === state.active) return;
+    history.replaceState(null, "", "#" + t.dataset.asset); // shareable link to this tab
+    showAsset(t.dataset.asset);
+  }));
+
   document.querySelectorAll("#rangeControls button").forEach(btn => btn.addEventListener("click", () => {
-    document.querySelectorAll("#rangeControls button").forEach(b => {
-      b.classList.toggle("active", b === btn);
-      b.setAttribute("aria-pressed", String(b === btn));
-    });
-    state.days = btn.dataset.days === "all" ? "all" : Number(btn.dataset.days);
+    if (btn.disabled) return;
+    A().days = daysOf(btn);
     renderChart();
   }));
 
-  refreshPrice();
-  refreshHistory();
-  setInterval(refreshPrice, PRICE_EVERY_MS);
-  setInterval(refreshHistory, HISTORY_EVERY_MS);
+  showAsset(location.hash.slice(1));
+  setInterval(() => refreshPrice(), PRICE_EVERY_MS);
+  setInterval(() => refreshHistory(), HISTORY_EVERY_MS);
 })();
