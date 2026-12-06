@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#080d18" />
-  <meta name="description" content="The current Bitcoin price, updated every 30 seconds." />
-  <!-- Only allow this site's own files, the chart library, and the price feed. Blocks injected scripts. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://data-api.binance.vision; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+  <meta name="description" content="Bitcoin, tokenized stocks, oil and world currency prices from public data." />
+  <!-- Only allow this site's own files, the chart library, and the price feeds. Blocks injected scripts. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>Bitcoin (BTC) | QSEW Foundation</title>
   <link rel="stylesheet" href="./styles.css" />
@@ -28,10 +28,15 @@
     <nav class="tabs" role="tablist" aria-label="Choose what to track">
       <button type="button" role="tab" id="tab-btc" data-asset="btc" aria-selected="true">BTC</button>
       <button type="button" role="tab" id="tab-nvda" data-asset="nvda" aria-selected="false">NVDAB</button>
+      <button type="button" role="tab" id="tab-antb" data-asset="antb" aria-selected="false">ANTB</button>
+      <button type="button" role="tab" id="tab-wti" data-asset="wti" aria-selected="false">WTI</button>
+      <button type="button" role="tab" id="tab-brent" data-asset="brent" aria-selected="false">BRENT</button>
+      <button type="button" role="tab" id="tab-fx" data-asset="fx" aria-selected="false">FX</button>
     </nav>
 
     <p class="notice" id="assetNotice" hidden></p>
 
+    <div id="assetView">
     <section class="panel price-panel" aria-labelledby="priceLabel">
       <h2 id="priceLabel" class="label">Bitcoin price now</h2>
       <p class="big-price" id="price">Loading…</p>
@@ -40,8 +45,8 @@
     </section>
 
     <section class="stats-grid" aria-label="Price summary">
-      <div class="stat"><h3 class="label">Highest in last 24 hours</h3><p class="value" id="high24h">—</p></div>
-      <div class="stat"><h3 class="label">Lowest in last 24 hours</h3><p class="value" id="low24h">—</p></div>
+      <div class="stat"><h3 class="label" id="high24Label">Highest in last 24 hours</h3><p class="value" id="high24h">—</p><p class="muted small" id="high24Note"></p></div>
+      <div class="stat"><h3 class="label" id="low24Label">Lowest in last 24 hours</h3><p class="value" id="low24h">—</p><p class="muted small" id="low24Note"></p></div>
       <div class="stat"><h3 class="label">Change over 7 days</h3><p class="value" id="change7d">—</p></div>
       <div class="stat"><h3 class="label">Change over 30 days</h3><p class="value" id="change30d">—</p></div>
       <div class="stat"><h3 class="label">Change over 1 year</h3><p class="value" id="change1y">—</p></div>
@@ -91,9 +96,44 @@
       <p class="muted small" id="rangeNote"></p>
     </section>
 
+    </div>
+
+    <div id="fxView" hidden>
+      <section class="panel" aria-labelledby="fxTitle">
+        <h2 id="fxTitle">Currencies against the US dollar</h2>
+        <p class="muted small explain">"1 US dollar buys" is how much of each currency one dollar gets. "Change vs dollar" is how much the currency gained (+) or lost (−) against the dollar. Tap a row to see its chart.</p>
+        <div class="table-wrap">
+          <table class="fx-table">
+            <thead><tr><th scope="col">Currency</th><th scope="col">1 US dollar buys</th><th scope="col">1 day</th><th scope="col">30 days</th><th scope="col">1 year</th><th scope="col">Rate date</th></tr></thead>
+            <tbody id="fxBody"><tr><td colspan="6">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="fxNote">Official reference rates from central banks, combined by Frankfurter (frankfurter.dev). They update once a day on business days. In countries with currency controls, the rate people actually pay can be very different.</p>
+        <p class="muted small">Groups: <b>SDR</b> = IMF reserve basket · <b>G7</b> · <b>BRICS</b> · <b>G20-EM</b> = G20 emerging economies · <b>Hub</b> = home of a major or rising financial centre (city shown).</p>
+      </section>
+
+      <section class="panel" aria-labelledby="fxChartTitle">
+        <h2 id="fxChartTitle">Euro: 1 US dollar buys, last year</h2>
+        <div class="chart-wrap short"><canvas id="fxChart" aria-label="Chart of the selected currency against the US dollar"></canvas></div>
+        <p class="muted small">Line going up = the dollar buys more of this currency (the currency got weaker).</p>
+      </section>
+
+      <section class="panel" aria-labelledby="cryptoTitle">
+        <h2 id="cryptoTitle">Major crypto</h2>
+        <p class="muted small explain">The five largest cryptocurrencies by market value, not counting stablecoins. Live prices from Binance (in USDT).</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Coin</th><th scope="col">Price</th><th scope="col">24 hours</th></tr></thead>
+            <tbody id="cryptoBody"><tr><td colspan="3">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="cryptoNote"></p>
+      </section>
+    </div>
+
     <footer>
       <p id="sourceNote">Prices come from Binance public market data (BTC/USDT).</p>
-      <p>Prices are in USDT, a digital token designed to stay worth about one US dollar, so they are close to, but not exactly, US dollar prices.</p>
+      <p id="usdtNote">Prices are in USDT, a digital token designed to stay worth about one US dollar, so they are close to, but not exactly, US dollar prices.</p>
       <p>This page is for general information only. It is not financial advice.</p>
       <p>© 2026 QSEW Foundation. All rights reserved.</p>
     </footer>

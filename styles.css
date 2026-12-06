@@ -14,7 +14,8 @@ p{margin:0}
 .pill{padding:6px 12px;border-radius:30px;font-size:12px;font-weight:700;border:1px solid var(--line);white-space:nowrap}
 .pill.ok{color:var(--up);border-color:#2a6b52}
 .pill.warn{color:var(--warn);border-color:#80632d}
-.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:0 0 auto}
 .tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:15px;font-weight:700;padding:10px 6px}
 .tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
 .notice{background:#1d2738;border:1px solid #3a4c6b;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px}
@@ -45,3 +46,10 @@ th{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;le
 footer{padding:12px 4px 24px;color:var(--muted);font-size:12px}
 footer p+p{margin-top:8px}
 @media(max-width:650px){.shell{padding:14px}.topbar{flex-direction:column}.chart-wrap{height:380px}table{font-size:13px}th,td{padding:8px 6px;white-space:normal}}
+.chart-wrap.short{height:320px}
+.fx-table tbody tr{cursor:pointer}
+.fx-table tbody tr:hover,.fx-table tbody tr.selected{background:#172337}
+.fx-table td:first-child{white-space:normal;min-width:150px}
+.fx-table td:first-child b{display:block}
+.tags{margin-top:4px}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin:1px 3px 1px 0;white-space:nowrap}
