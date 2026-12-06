@@ -112,7 +112,7 @@
   for (const i of Object.values(INSTRUMENTS)) Object.assign(i, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false, loaded: false });
 
   const $ = id => document.getElementById(id);
-  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, flowDays: 90, flow: null, flowBusy: false, flowFailed: false, flowAll: false, flowChart: null };
+  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, section: "liquidity", flowMode: "flow", flowDays: 90, flow: null, flowBusy: false, flowFailed: false, flowAll: false, flowChart: null };
   const FX_FRESH_DAYS = 10; // a currency whose newest official rate is older than this counts as having no price
   const curKey = () => TABS[state.tab].selected;
   const I = () => INSTRUMENTS[curKey()];
@@ -204,7 +204,10 @@
     return rows.map(r => {
       const t = Number(r?.[0]), high = toNum(r?.[2]), low = toNum(r?.[3]), close = toNum(r?.[4]);
       if (!Number.isFinite(t) || high === null || low === null || close === null) throw new Error("Unexpected data");
-      return { t, high, low, close };
+      // Field 7 = dollars (USDT) traded that day; field 10 = the part bought by takers ("buy now" orders). The rest was sold by takers.
+      const quote = Number(r?.[7]), takerBuy = Number(r?.[10]);
+      const ok = Number.isFinite(quote) && Number.isFinite(takerBuy) && quote >= 0 && takerBuy >= 0 && takerBuy <= quote * 1.000001;
+      return { t, high, low, close, net: ok ? 2 * takerBuy - quote : null };
     });
   }
 
@@ -652,7 +655,7 @@
         if (i.type !== "binance") continue;
         jobs.push((async () => {
           const c = i.candles.length ? i.candles : parseCandles(await getJSON(BINANCE + "/klines?symbol=" + i.symbol + "&interval=1d&limit=400"));
-          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close }))); // drop today's unfinished day
+          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); // drop today's unfinished day
         })());
       }
       jobs.push((async () => {
@@ -679,7 +682,7 @@
       if (out.size === 0) throw new Error("No data");
       state.flow = out;
     } catch { state.flow = null; state.flowFailed = true; }
-    finally { state.flowBusy = false; if (state.tab === "btc") renderFlow(); }
+    finally { state.flowBusy = false; renderFlow(); }
   }
 
   // Price change from the last price on or before the start of the period to the newest price.
@@ -691,13 +694,25 @@
     return (last.v - start.v) / start.v * 100;
   }
 
+  // Net taker flow in dollars over the period. Needs a net figure for every day and history covering the whole period.
+  function periodFlow(points, since) {
+    if (!points.length || points[0].t > since + DAY_MS) return null;
+    let sum = 0;
+    for (const p of points) { if (p.t <= since) continue; if (p.net === null || p.net === undefined) return null; sum += p.net; }
+    return sum;
+  }
+  const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+  const flowMoney = v => (v > 0 ? "+" : v < 0 ? "−" : "") + usdCompact.format(Math.abs(v));
+
   const FLOW_TOP = 6; // biggest risers and biggest fallers shown before "Show all"
   const shortName = key => { const i = INSTRUMENTS[key]; return i.code || (i.symbol ? i.symbol.replace("USDT", "") : key.toUpperCase()); };
 
   function renderFlow() {
-    const panel = $("flowPanel");
-    panel.hidden = state.tab !== "btc";
-    if (panel.hidden) return;
+    if (state.section !== "liquidity") return; // a hidden chart can't size itself; it is drawn when the section opens
+    const flowMode = state.flowMode === "flow";
+    $("modeFlow").setAttribute("aria-selected", String(flowMode));
+    $("modePrice").setAttribute("aria-selected", String(!flowMode));
+    $("flowAll").hidden = flowMode; // money flow only has a handful of bars
     document.querySelectorAll("#flowControls button").forEach(b => {
       const on = Number(b.dataset.days) === state.flowDays;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
@@ -713,17 +728,20 @@
     let rows = [];
     for (const tab of Object.values(TABS)) for (const key of tab.items) {
       const pts = state.flow.get(key);
-      const change = pts && pts.length > 1 ? periodChange(pts, since) : null;
+      if (flowMode && INSTRUMENTS[key].type !== "binance") continue; // real flow data only exists for the Binance trackers
+      const change = !pts || pts.length < 2 ? null : flowMode ? periodFlow(pts, since) : periodChange(pts, since);
       if (change !== null) rows.push({ key, change }); // no history for the whole period: leave it out
     }
     rows.sort((x, y) => y.change - x.change);
     const total = rows.length;
-    if (!state.flowAll && rows.length > FLOW_TOP * 2) {
+    if (!flowMode && !state.flowAll && rows.length > FLOW_TOP * 2) {
       const pick = new Set([...rows.slice(0, FLOW_TOP), ...rows.slice(-FLOW_TOP)].map(r => r.key));
       pick.add("btc"); // Bitcoin always shows on its own page
       rows = rows.filter(r => pick.has(r.key));
     }
-    $("flowWrap").classList.toggle("all", state.flowAll);
+    if (!rows.length) { if (state.flowChart) { state.flowChart.destroy(); state.flowChart = null; } setText("flowNote", "No tracker has enough data for this period right now."); return; }
+    const fmt = flowMode ? flowMoney : pct;
+    $("flowWrap").classList.toggle("all", !flowMode && state.flowAll);
     $("flowAll").textContent = state.flowAll ? "Show fewer" : "Show all trackers";
     $("flowAll").setAttribute("aria-pressed", String(state.flowAll));
     if (state.flowChart) state.flowChart.destroy();
@@ -737,15 +755,17 @@
         indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: false,
         plugins: {
           legend: { display: false },
-          tooltip: { displayColors: false, callbacks: { title: items => INSTRUMENTS[rows[items[0].dataIndex].key].title, label: ctx => pct(ctx.parsed.x) + " over " + (state.flowDays === 365 ? "1 year" : state.flowDays + " days") } }
+          tooltip: { displayColors: false, callbacks: { title: items => INSTRUMENTS[rows[items[0].dataIndex].key].title, label: ctx => fmt(ctx.parsed.x) + (flowMode ? " net buying over " : " over ") + (state.flowDays === 365 ? "1 year" : state.flowDays + " days") } }
         },
         scales: {
-          x: { ticks: { color: "#b3c4ba", maxTicksLimit: 6, callback: v => pct(Number(v)).replace(".0%", "%") }, grid: { color: "#27463b" } },
+          x: { ticks: { color: "#b3c4ba", maxTicksLimit: 6, callback: v => flowMode ? flowMoney(Number(v)) : pct(Number(v)).replace(".0%", "%") }, grid: { color: "#27463b" } },
           y: { ticks: { color: "#f3f6f1", autoSkip: false, font: { size: 12, weight: "bold" } }, grid: { display: false } }
         }
       }
     });
-    setText("flowNote", (state.flowAll ? "All " + total : "Top risers and fallers of " + total) + " trackers with enough history. Prices up to " + fmtDay(newest) + ". Tap a bar for its name.");
+    setText("flowNote", flowMode
+      ? "Net dollars bought (+) or sold (−) by takers on Binance spot, for the " + total + " crypto and token trackers with enough history. Data up to " + fmtDay(newest) + ". Bitcoin is gold. Tap a bar for details."
+      : (state.flowAll ? "All " + total : "Top risers and fallers of " + total) + " trackers with enough history. Prices up to " + fmtDay(newest) + ". Bitcoin is gold. Tap a bar for its name.");
   }
 
   // ---------- Tabs and picker ----------
@@ -775,7 +795,7 @@
     const i = I();
     document.querySelectorAll(".tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.asset === state.tab)));
     setText("assetTitle", i.title);
-    document.title = i.title + " | QSEW Foundation"; // browser tab shows what is being tracked
+    if (state.section === "tracker") document.title = i.title + " | QSEW Foundation"; // browser tab shows what is being tracked
     setText("subtitle", i.type === "binance" ? "The current " + i.name + " price, updated every 30 seconds."
       : "The latest " + i.name + " price, updated once a " + (i.weekly ? "week" : "day") + " from official data.");
     setText("sourceNote", i.source);
@@ -788,12 +808,25 @@
     renderPrice();
     if (i.candles.length) { renderAll(); renderChart(); }
     load(curKey());
-    renderFlow(); // shows on the BTC page only
+  }
+
+  // ---------- Sections: Liquidity | Asset tracker ----------
+
+  function setSection(section) {
+    state.section = section === "tracker" ? "tracker" : "liquidity";
+    const liq = state.section === "liquidity";
+    $("liquidityView").hidden = !liq;
+    $("trackerView").hidden = liq;
+    $("secLiquidity").setAttribute("aria-selected", String(liq));
+    $("secTracker").setAttribute("aria-selected", String(!liq));
+    if (liq) { document.title = "Follow the money | QSEW Foundation"; renderFlow(); }
+    else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
   function openFromHash(hash) {
     const h = String(hash || "").replace(/^#/, "");
+    const wantTracker = h !== "" && h !== "liquidity" && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
     if (hasOwn(TABS, h)) { state.tab = h; }
     else if (hasOwn(INSTRUMENTS, h)) {
       const tab = Object.keys(TABS).find(k => TABS[k].items.includes(h));
@@ -801,7 +834,14 @@
     } else { state.tab = "btc"; }
     fillPicker(state.tab);
     show();
+    setSection(wantTracker ? "tracker" : "liquidity");
   }
+
+  document.querySelectorAll(".sections [role=tab]").forEach(b => b.addEventListener("click", () => {
+    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#liquidity");
+    setSection(b.dataset.section);
+  }));
+  document.querySelectorAll("#flowPanel .views [role=tab]").forEach(b => b.addEventListener("click", () => { state.flowMode = b.dataset.mode === "price" ? "price" : "flow"; renderFlow(); }));
 
   document.querySelectorAll(".tabs [role=tab]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.asset === state.tab) return;
