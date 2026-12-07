@@ -931,7 +931,7 @@
     refreshPrice(state.liq); refreshHistory(state.liq); // loads the coin's full history the first time
   }
 
-  // ---------- Doomsday countdown (Arcade page): Bitcoin's total value against gold's ----------
+  // ---------- Arcade page: mint countdown, and Bitcoin's total value against gold's ----------
   // Satire with real arithmetic. Sources and estimates:
   //  - Gold above ground: 224,200 tonnes (World Gold Council estimate, end of Q3 2026). Updated by hand.
   //  - Gold price: PAXG on Binance, a token backed by one troy ounce of gold, so it tracks the gold price closely.
@@ -941,18 +941,18 @@
   const btcSupply = () => Math.min(SUPPLY_AT_HALVING + BTC_PER_DAY * Math.max(0, (Date.now() - HALVING_MS) / DAY_MS), SUPPLY_NEXT_HALVING);
   const usdBig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
 
-  // The countdown target, chosen by the site's owner: May 18, 2027 at 3:15 PM New York time.
-  // New York is on daylight time (UTC−4) in May, so that is 19:15 UTC.
-  const DOOM_TARGET_MS = Date.UTC(2027, 4, 18, 19, 15, 0);
+  // The countdown target, given by the site's owner: the Roots Rhinos mint start, March 19, 2027 at 8:00 AM New York time.
+  // New York is on daylight time (UTC−4) from March 14, 2027, so that is 12:00 UTC.
+  const MINT_TARGET_MS = Date.UTC(2027, 2, 19, 12, 0, 0);
   const pad2 = n => String(n).padStart(2, "0");
   function renderTimer() {
     if (state.section !== "arcade") return;
-    const left = DOOM_TARGET_MS - Date.now();
-    if (left <= 0) { setText("doomTimer", "00 : 00 : 00 : 00"); setText("doomTarget", "The countdown to May 18, 2027, 3:15 PM Eastern has ended."); return; }
+    const left = MINT_TARGET_MS - Date.now();
+    if (left <= 0) { setText("doomTimer", "00 : 00 : 00 : 00"); setText("doomTarget", "The Roots Rhinos mint start time (March 19, 2027, 8:00 AM Eastern) has passed."); return; }
     const s = Math.floor(left / 1000);
     setText("doomTimer", Math.floor(s / 86400) + " : " + pad2(Math.floor(s % 86400 / 3600)) + " : " + pad2(Math.floor(s % 3600 / 60)) + " : " + pad2(s % 60));
-    const local = new Date(DOOM_TARGET_MS).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
-    setText("doomTarget", "Counting down to May 18, 2027, 3:15 PM Eastern (New York). In your time zone: " + local + ".");
+    const local = new Date(MINT_TARGET_MS).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    setText("doomTarget", "Counting down to the start of the Roots Rhinos mint: March 19, 2027, 8:00 AM Eastern (New York). In your time zone: " + local + ".");
   }
 
   async function refreshDoom() {
