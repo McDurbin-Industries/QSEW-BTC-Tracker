@@ -52,7 +52,7 @@ The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. The
 A third section, **Arcade** (`#arcade`), with two things:
 
 - **Doomsday countdown**: satire, clearly labelled. A timer counts down to May 18, 2027 at 3:15 PM New York time (19:15 UTC; `DOOM_TARGET_MS` in `dashboard.js`), a date chosen by the owner, not a prediction. Under it, with real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
-- **Stack Sats**: a small catching game in `arcade.js`. It reads no prices and sends nothing; the best score is kept on the device. All artwork is drawn in code.
+- **Stack Sats**: a small catching game in `arcade.js`. It reads no prices and sends nothing; a top-10 high score table with three-letter names is kept on the device (browser storage), not shared between visitors. All artwork is drawn in code.
 
 ## Follow the money graph (Liquidity)
 
