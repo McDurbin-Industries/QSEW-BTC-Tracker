@@ -112,7 +112,7 @@
   for (const i of Object.values(INSTRUMENTS)) Object.assign(i, { price: null, candles: [], days: 365, priceBusy: false, historyBusy: false, loaded: false });
 
   const $ = id => document.getElementById(id);
-  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, section: "liquidity", flowMode: "flow", flowDays: 90, flow: null, flowBusy: false, flowFailed: false, flowAll: false, flowChart: null };
+  const state = { tab: "btc", chart: null, levels: [], oil: null, oilBusy: false, fxChecked: false, fxCheckBusy: false, section: "liquidity", liq: "money", projChart: null, flowMode: "flow", flowDays: 90, flow: null, flowBusy: false, flowFailed: false, flowAll: false, flowChart: null };
   const FX_FRESH_DAYS = 10; // a currency whose newest official rate is older than this counts as having no price
   const curKey = () => TABS[state.tab].selected;
   const I = () => INSTRUMENTS[curKey()];
@@ -191,8 +191,10 @@
       if (price === null) throw new Error("Unexpected data");
       Object.assign(i, { price, updated: new Date() });
       if (key === curKey()) { renderPrice(); renderAll(); }
+      if (key === state.liq) renderProjection();
     } catch {
       showLoadError(key, "We couldn't reach the price feed. Trying again in 30 seconds.");
+      if (key === state.liq && i.price === null) { i.projFailed = true; renderProjection(); } // never leave "Loading…" up forever
     } finally {
       i.priceBusy = false;
     }
@@ -244,7 +246,9 @@
       const prev = merged[merged.length - 2];
       Object.assign(i, { prevClose: prev.close, prevDate: prev.t });
       if (key === curKey()) { renderPrice(); renderAll(); renderChart(); }
+      if (key === state.liq) renderProjection();
     } catch {
+      if (key === state.liq && !i.candles.length) { i.projFailed = true; renderProjection(); }
       if (key === curKey()) $("chartNote").textContent = "Price history is unavailable right now. Trying again in 5 minutes.";
     } finally {
       i.historyBusy = false;
@@ -708,7 +712,7 @@
   const shortName = key => { const i = INSTRUMENTS[key]; return i.code || (i.symbol ? i.symbol.replace("USDT", "") : key.toUpperCase()); };
 
   function renderFlow() {
-    if (state.section !== "liquidity") return; // a hidden chart can't size itself; it is drawn when the section opens
+    if (state.section !== "liquidity" || state.liq !== "money") return; // a hidden chart can't size itself; it is drawn when shown
     const flowMode = state.flowMode === "flow";
     $("modeFlow").setAttribute("aria-selected", String(flowMode));
     $("modePrice").setAttribute("aria-selected", String(!flowMode));
@@ -793,7 +797,7 @@
 
   function show() {
     const i = I();
-    document.querySelectorAll(".tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.asset === state.tab)));
+    document.querySelectorAll("#trackerView .tabs [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.asset === state.tab)));
     setText("assetTitle", i.title);
     if (state.section === "tracker") document.title = i.title + " | QSEW Foundation"; // browser tab shows what is being tracked
     setText("subtitle", i.type === "binance" ? "The current " + i.name + " price, updated every 30 seconds."
@@ -810,6 +814,105 @@
     load(curKey());
   }
 
+  // ---------- Projections (Liquidity section) ----------
+  // Not a model: for each number of days ahead, take every past stretch of that length in the coin's own history,
+  // and apply the 10th, 50th and 90th percentile of those changes to today's price.
+
+  const PROJ_DAYS = 90, PROJ_STEP = 3, PROJ_BACK = 90;
+
+  function projectionQuantiles(closes, n) {
+    const ratios = [];
+    for (let k = 0; k + n < closes.length; k++) ratios.push(closes[k + n] / closes[k]);
+    if (Math.floor(closes.length / n) < MIN_SEPARATE_PERIODS || ratios.length < 2) return null; // too little history to say anything useful
+    ratios.sort((x, y) => x - y);
+    return { low: quantile(ratios, LOW_PCT), mid: quantile(ratios, 0.5), high: quantile(ratios, HIGH_PCT), up: ratios.filter(r => r > 1).length / ratios.length };
+  }
+
+  function renderProjection() {
+    if (state.section !== "liquidity" || state.liq === "money") return;
+    const key = state.liq, i = INSTRUMENTS[key];
+    const coin = i.symbol.replace("USDT", "");
+    setText("projTitle", i.name + " (" + coin + "): where past moves would put the price");
+    const tb = $("projBody");
+    const fail = msg => {
+      if (state.projChart) { state.projChart.destroy(); state.projChart = null; }
+      tb.replaceChildren(); addRow(tb, [msg]);
+      setText("projNote", "");
+    };
+    if (i.price === null || i.candles.length < 2) {
+      const el = $("projStatus"); el.textContent = i.projFailed ? "Unavailable" : "Loading…"; el.className = "pill " + (i.projFailed ? "warn" : "ok");
+      setText("projPrice", i.projFailed ? "Unavailable" : "Loading…"); setText("projSub", "");
+      fail(i.projFailed ? "Price history is unavailable right now." : "Loading…");
+      return;
+    }
+    const st = $("projStatus"); st.textContent = "Live"; st.className = "pill ok";
+    setText("projPrice", money(i.price));
+    setText("projSub", i.name + " price now · last updated " + i.updated.toLocaleTimeString());
+
+    const done = i.candles.slice(0, -1); // finished days only
+    const closes = done.map(c => c.close);
+    const lastT = i.candles[i.candles.length - 1].t; // today
+    // Table: the same three horizons as the tracker pages.
+    tb.replaceChildren();
+    for (const n of RANGE_DAYS) {
+      const q = projectionQuantiles(closes, n);
+      if (!q) { addRow(tb, [n + " days", "Not enough history yet", "—", "—", "—"]); continue; }
+      addRow(tb, [n + " days", money(i.price * q.low), money(i.price * q.mid), money(i.price * q.high), Math.round(q.up * 100) + "%"]);
+    }
+    // Chart: last 90 days, then the band and typical path for the next 90.
+    const past = i.candles.slice(-(PROJ_BACK + 1)).map((c, k, arr) => ({ t: c.t, v: k === arr.length - 1 ? i.price : c.close }));
+    const future = [];
+    for (let n = PROJ_STEP; n <= PROJ_DAYS; n += PROJ_STEP) {
+      const q = projectionQuantiles(closes, n);
+      if (!q) break;
+      future.push({ t: lastT + n * DAY_MS, low: i.price * q.low, mid: i.price * q.mid, high: i.price * q.high });
+    }
+    setText("projNote", "Based on " + closes.length.toLocaleString("en-US") + " days of " + coin + " prices on Binance since " + fmtDay(done[0].t) + ". Not a prediction and not financial advice.");
+    if (!window.Chart) return;
+    if (!future.length) { if (state.projChart) { state.projChart.destroy(); state.projChart = null; } return; }
+    const labels = [...past.map(p => p.t), ...future.map(f => f.t)];
+    const pad = past.length - 1, blanks = n => Array(n).fill(null);
+    const fromNow = sel => [...blanks(pad), i.price, ...future.map(sel)]; // every future line starts at today's price
+    if (state.projChart) state.projChart.destroy();
+    const narrow = window.innerWidth < 650, grid = "#27463b", tick = "#b3c4ba";
+    state.projChart = new window.Chart($("projChart"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Price so far", data: [...past.map(p => p.v), ...blanks(future.length)], borderColor: "#7ca8ff", borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, tension: 0 },
+          { label: "High end", data: fromNow(f => f.high), borderColor: "rgba(143,183,163,.7)", borderWidth: 1, pointRadius: 0, tension: 0.2, fill: "+1", backgroundColor: "rgba(143,183,163,.16)" },
+          { label: "Low end", data: fromNow(f => f.low), borderColor: "rgba(143,183,163,.7)", borderWidth: 1, pointRadius: 0, tension: 0.2 },
+          { label: "Typical", data: fromNow(f => f.mid), borderColor: "#f2c14e", borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.2 }
+        ]
+      },
+      plugins: [crosshair],
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { displayColors: false, filter: item => item.parsed.y !== null, callbacks: { title: items => fmtDay(Number(items[0].label)), label: ctx => ctx.dataset.label + ": " + money(ctx.parsed.y) } }
+        },
+        scales: {
+          x: { ticks: { color: tick, maxTicksLimit: narrow ? 4 : 6, maxRotation: 0, autoSkipPadding: 12, font: { size: 12 }, callback(v) { return axisLabel(Number(this.getLabelForValue(v)), false); } }, grid: { color: grid } },
+          y: { ticks: { color: tick, maxTicksLimit: 7, font: { size: 12 }, callback: v => money(v) }, grid: { color: grid } }
+        }
+      }
+    });
+  }
+
+  function setLiq(view) {
+    state.liq = view === "money" || (hasOwn(INSTRUMENTS, view) && INSTRUMENTS[view].type === "binance") ? view : "money";
+    const money_ = state.liq === "money";
+    document.querySelectorAll("#liqTabs [role=tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.liq === state.liq)));
+    $("flowPanel").hidden = !money_;
+    $("projPanel").hidden = money_;
+    if (money_) { renderFlow(); return; }
+    renderProjection();
+    refreshPrice(state.liq); refreshHistory(state.liq); // loads the coin's full history the first time
+  }
+
   // ---------- Sections: Liquidity | Asset tracker ----------
 
   function setSection(section) {
@@ -819,7 +922,7 @@
     $("trackerView").hidden = liq;
     $("secLiquidity").setAttribute("aria-selected", String(liq));
     $("secTracker").setAttribute("aria-selected", String(!liq));
-    if (liq) { document.title = "Follow the money | QSEW Foundation"; renderFlow(); }
+    if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
     else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
@@ -841,9 +944,10 @@
     history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#liquidity");
     setSection(b.dataset.section);
   }));
+  document.querySelectorAll("#liqTabs [role=tab]").forEach(b => b.addEventListener("click", () => setLiq(b.dataset.liq)));
   document.querySelectorAll("#flowPanel .views [role=tab]").forEach(b => b.addEventListener("click", () => { state.flowMode = b.dataset.mode === "price" ? "price" : "flow"; renderFlow(); }));
 
-  document.querySelectorAll(".tabs [role=tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#trackerView .tabs [role=tab]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.asset === state.tab) return;
     state.tab = b.dataset.asset;
     history.replaceState(null, "", "#" + state.tab); // shareable link to this tab
@@ -869,6 +973,7 @@
   $("flowAll").addEventListener("click", () => { state.flowAll = !state.flowAll; renderFlow(); });
 
   openFromHash(location.hash);
+  setInterval(() => { if (state.section === "liquidity" && state.liq !== "money") refreshPrice(state.liq); }, PRICE_EVERY_MS);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs
   setInterval(() => refreshHistory(), HISTORY_EVERY_MS);
 })();
