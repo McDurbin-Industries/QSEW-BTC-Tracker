@@ -58,7 +58,7 @@
 
   // Tap or click anywhere for a puff of snow (not on buttons, so controls stay predictable).
   document.addEventListener("pointerdown", e => {
-    if (!on || (e.target.closest && e.target.closest("button, select, summary, a, .lights"))) return;
+    if (!on || (e.target.closest && e.target.closest("button, select, summary, a, .lights, #game"))) return;
     const room = MAX - flakes.length;
     for (let i = 0; i < Math.min(14, room); i++) flakes.push(flake(e.clientX, e.clientY, true));
   }, { passive: true });
