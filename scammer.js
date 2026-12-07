@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const canvas = $("game2"), startBtn = $("game2Start");
+  const canvas = $("game2"), startBtn = $("game2Start"), pauseBtn = $("game2Pause");
   if (!canvas || !startBtn || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
   const H = 420, COLS = 3, ROWS = 3, LIVES = 3;
@@ -12,6 +12,7 @@
   let W = 320, state = "idle", score = 0, lives = LIVES, elapsed = 0, spawnIn = 0, last = 0, raf = 0;
   const picture = src => { const i = new Image(); i.decoding = "async"; i.src = src; i.onload = () => { if (state !== "playing") draw(); }; return i; };
   const ART = { scam: picture("./img/preserved-wooly.webp"), honest: picture("./img/sumatran.webp") };
+  let paused = false; // true while the player has pressed Pause: nobody pops up and taps do nothing
   let cells = []; // one slot per window: null, or { kind, left, total, pitch, hit }
 
   const board = window.QSEWScores.create({ key: "qsew-scores-scammer", game: "scammer", note: "score2Note", form: "score2Form", input: "score2Name", save: "score2Save", label: "score2FormLabel", body: "score2Body", onChange: () => hud() });
@@ -26,7 +27,7 @@
     W = Math.max(240, Math.round(canvas.clientWidth || 320));
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (state !== "playing") draw();
+    if (state !== "playing" || paused) draw();
   }
   const cellBox = k => { const cw = W / COLS, ch = H / ROWS; return { x: (k % COLS) * cw, y: Math.floor(k / COLS) * ch, w: cw, h: ch }; };
 
@@ -69,6 +70,17 @@
     for (let k = 0; k < COLS * ROWS; k++) drawWindow(cellBox(k), state === "idle" ? null : cells[k]);
     if (state === "idle") message(["Catch the Scammer", "Tap the skeleton rhinos (+10).", "Leave the brown rhinos alone."]);
     if (state === "over") message(["Game over", "Score " + score, "Tap Play again"]);
+    if (state === "playing" && paused) { ctx.fillStyle = "#0d1c17"; ctx.fillRect(0, 0, W, H); message(["Paused", "Press Resume to carry on."]); } // the windows are covered, so pausing gives no extra time to look
+  }
+  function setPaused(on) {
+    paused = on && state === "playing";
+    if (pauseBtn) {
+      pauseBtn.disabled = state !== "playing";
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      pauseBtn.setAttribute("aria-pressed", String(paused));
+    }
+    if (paused) { stopLoop(); draw(); }
+    else if (state === "playing" && !raf && canvas.offsetParent && !document.hidden) { last = 0; raf = requestAnimationFrame(step); }
   }
 
   function loseLife() { lives -= 1; }
@@ -91,17 +103,17 @@
   function start() {
     board.cancel();
     resize(); score = 0; lives = LIVES; elapsed = 0; spawnIn = 0.5; cells = Array(COLS * ROWS).fill(null);
-    state = "playing"; hud(); startBtn.textContent = "Restart";
+    state = "playing"; setPaused(false); hud(); startBtn.textContent = "Restart";
     stopLoop(); last = 0; raf = requestAnimationFrame(step);
   }
   function end() {
-    state = "over"; stopLoop(); hud(); draw();
+    state = "over"; stopLoop(); setPaused(false); hud(); draw();
     startBtn.textContent = "Play again";
     board.offer(score);
   }
 
   canvas.addEventListener("pointerdown", e => {
-    if (state !== "playing") return;
+    if (state !== "playing" || paused) return;
     const rect = canvas.getBoundingClientRect();
     const col = Math.floor((e.clientX - rect.left) / (rect.width / COLS)), row = Math.floor((e.clientY - rect.top) / (rect.height / ROWS));
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
@@ -112,8 +124,9 @@
     hud();
   });
   startBtn.addEventListener("click", start);
+  if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
   window.addEventListener("resize", resize);
-  const resume = () => { resize(); if (state === "playing" && !raf && canvas.offsetParent && !document.hidden) { last = 0; raf = requestAnimationFrame(step); } };
+  const resume = () => { resize(); if (state === "playing" && !paused && !raf && canvas.offsetParent && !document.hidden) { last = 0; raf = requestAnimationFrame(step); } };
   document.addEventListener("visibilitychange", resume);
   document.addEventListener("qsew:section", resume);
 

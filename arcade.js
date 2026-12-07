@@ -5,7 +5,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const canvas = $("game"), startBtn = $("gameStart");
+  const canvas = $("game"), startBtn = $("gameStart"), pauseBtn = $("gamePause");
   if (!canvas || !startBtn || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
   const KEY = "qsew-arcade-best";
@@ -16,6 +16,7 @@
   let W = 320, best = 0, state = "idle"; // idle | playing | over
   let score, lives, items, wallet, spawnIn, elapsed, last = 0, raf = 0, flash = 0;
   const keys = { left: false, right: false };
+  let paused = false;   // true while the player has pressed Pause: nothing moves and nothing can be caught
 
   // The droppers. "p" is how far across the top a rhino is (0 = left edge, 1 = right edge), "dir" is which way it is heading,
   // and "cross" is how many seconds one trip across takes. Each has its own speed and start so they do not move as a pack.
@@ -46,7 +47,7 @@
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (wallet) wallet.x = Math.min(Math.max(wallet.x, wallet.w / 2), W - wallet.w / 2);
-    if (state !== "playing") draw();
+    if (state !== "playing" || paused) draw();
   }
 
   function reset() {
@@ -122,6 +123,17 @@
     for (const it of items) (it.kind === "btc" ? drawCoin : it.kind === "gold" ? drawGold : drawOil)(it.x, it.y, it.r);
     drawWallet();
     if (state === "over") message(["Game over", "Score " + score + (score >= best && score > 0 ? " · new best!" : ""), "Tap Play again"]);
+    if (state === "playing" && paused) message(["Paused", "Press Resume to carry on."]);
+  }
+  function setPaused(on) {
+    paused = on && state === "playing";
+    if (pauseBtn) {
+      pauseBtn.disabled = state !== "playing";
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      pauseBtn.setAttribute("aria-pressed", String(paused));
+    }
+    if (paused) { stopLoop(); keys.left = keys.right = false; draw(); }
+    else if (state === "playing" && !raf && canvas.offsetParent && !document.hidden) { last = 0; raf = requestAnimationFrame(step); }
   }
 
   function step(t) {
@@ -153,12 +165,12 @@
   function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
   function start() {
     board.cancel(); // starting again skips an unsaved score
-    resize(); reset(); state = "playing"; hud();
+    resize(); reset(); state = "playing"; setPaused(false); hud();
     startBtn.textContent = "Restart";
     stopLoop(); last = 0; raf = requestAnimationFrame(step);
   }
   function end() {
-    state = "over"; stopLoop();
+    state = "over"; stopLoop(); setPaused(false);
     if (score > best) { best = score; saveBest(); }
     hud(); draw();
     startBtn.textContent = "Play again";
@@ -167,23 +179,24 @@
 
   // ----- controls -----
   function pointerTo(e) {
-    if (state !== "playing") return;
+    if (state !== "playing" || paused) return;
     const rect = canvas.getBoundingClientRect();
     wallet.x = Math.min(Math.max(e.clientX - rect.left, wallet.w / 2), W - wallet.w / 2);
   }
   canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture?.(e.pointerId); pointerTo(e); });
   canvas.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") pointerTo(e); });
   document.addEventListener("keydown", e => {
-    if (state !== "playing" || !canvas.offsetParent) return;
+    if (state !== "playing" || paused || !canvas.offsetParent) return;
     if (e.key === "ArrowLeft") { keys.left = true; e.preventDefault(); }
     if (e.key === "ArrowRight") { keys.right = true; e.preventDefault(); }
   });
   document.addEventListener("keyup", e => { if (e.key === "ArrowLeft") keys.left = false; if (e.key === "ArrowRight") keys.right = false; });
   startBtn.addEventListener("click", start);
+  if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
   window.addEventListener("resize", resize);
   // Resume after the page or section comes back, and size the canvas once it is actually on screen.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && state === "playing" && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
-  document.addEventListener("qsew:section", () => { resize(); if (state === "playing" && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state === "playing" && !paused && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
+  document.addEventListener("qsew:section", () => { resize(); if (state === "playing" && !paused && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
 
   hud(); resize();
 })();

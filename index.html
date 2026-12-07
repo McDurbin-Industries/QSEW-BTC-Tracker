@@ -135,7 +135,10 @@
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
         <div class="section-head">
           <h2 id="gameTitle">Stack Sats</h2>
-          <button type="button" id="gameStart" class="active">Play</button>
+          <div class="controls">
+            <button type="button" id="gamePause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="gameStart" class="active">Play</button>
+          </div>
         </div>
         <p class="muted small">Three rhinos slide across the top. One drops Rhino Buck (RB) coins, one drops gold bars and one drops oil barrels. Catch the Rhino Bucks (+10). Gold bars and oil barrels cost a life. Drag your finger, or use the arrow keys.</p>
         <p class="game-hud">Score <b id="gameScore">0</b> · Lives <b id="gameLives">—</b> · Best <b id="gameBest">0</b></p>
@@ -159,7 +162,10 @@
       <section class="panel" id="gameScammer" aria-labelledby="game2Title" hidden>
         <div class="section-head">
           <h2 id="game2Title">Catch the Scammer</h2>
-          <button type="button" id="game2Start" class="active">Play</button>
+          <div class="controls">
+            <button type="button" id="game2Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game2Start" class="active">Play</button>
+          </div>
         </div>
         <p class="muted small">Tap the scammers, the skeleton rhinos called Preserved Wooly, before they slip away (+10). Tapping an honest brown Sumatran rhino, or letting a scammer escape, costs a life.</p>
         <p class="game-hud">Score <b id="game2Score">0</b> · Lives <b id="game2Lives">—</b> · Best <b id="game2Best">0</b></p>
@@ -226,7 +232,10 @@
       <section class="panel" id="gameRugscan" aria-labelledby="game4Title" hidden>
         <div class="section-head">
           <h2 id="game4Title">Rugscanner Pro</h2>
-          <button type="button" id="game4Start" class="active">Play</button>
+          <div class="controls">
+            <button type="button" id="game4Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game4Start" class="active">Play</button>
+          </div>
         </div>
         <p class="muted small">Like Minesweeper. The board hides 10 Ruggers and 5 Scanners. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
         <p class="game-hud">Ruggers hit <b id="game4Hits">—</b> · Scanners used <b id="game4Used">—</b> · Time bonus <b id="game4Time">—</b> · Best <b id="game4Best">0</b></p>
