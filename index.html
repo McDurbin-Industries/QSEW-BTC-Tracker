@@ -184,7 +184,7 @@
           <button type="button" id="game3Start" class="active">Play</button>
         </div>
         <p class="muted small">Played with fake money called Rhino Bucks (RB). A coin is flipped every beat. While you are IN, heads grows your RB and tails shrinks it. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
-        <p class="game-hud">Rhino Bucks <b id="game3Rb">10</b> · Position <b id="game3Pos">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
+        <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Position <b id="game3Pos">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
         <canvas id="game3" class="game-canvas" role="img" aria-label="Bar chart of your Rhino Bucks after each coin flip"></canvas>
         <div class="game-buttons">
           <button type="button" id="game3In" aria-pressed="false" disabled>In</button>
@@ -199,8 +199,8 @@
             <li>The coin is fair: 50/50 every beat. A beat is a little under one second.</li>
             <li>The swing starts at 10% of your RB and grows by 2% each cycle, up to 40%.</li>
             <li>The 2x option doubles the swing, for wins and for losses.</li>
-            <li>A cycle is 5 beats. Sit OUT for a whole cycle and you lose 10 RB.</li>
-            <li>You start with 10 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
+            <li>A cycle is 5 beats. Sit OUT for a whole cycle and you lose 1 RB.</li>
+            <li>You start with 100 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
           </ul>
         </details>
         <form class="score-form" id="score3Form" hidden autocomplete="off">

@@ -5,10 +5,10 @@
 // Rules:
 //  - Every beat a fair coin is flipped. While you are IN, heads adds to your RB and tails takes away. While OUT, nothing changes.
 //  - The swing starts at 10% of your RB and grows by 2% each cycle, up to 40%. The 2x option doubles it, both ways.
-//  - A cycle is 5 beats. Sit OUT for a whole cycle and you lose 10 RB.
+//  - A cycle is 5 beats. Sit OUT for a whole cycle and you lose 1 RB.
 //  - Reach 0 RB and you are liquidated: the game ends with no score.
 //  - "Exit liquidity" ends the game and keeps your RB as the score.
-//  - You start with 10 RB, minus 1 for each spot on the shared top 10 that was won on this device. Hold all 10 and you cannot play.
+//  - You start with 100 RB, minus 1 for each spot on the shared top 10 that was won on this device. Hold all 10 and you cannot play.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -16,7 +16,7 @@
   if (!canvas || !startBtn || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
   const inBtn = $("game3In"), outBtn = $("game3Out"), x2Btn = $("game3X2"), exitBtn = $("game3Exit");
-  const H = 220, BEAT_MS = 900, CYCLE_BEATS = 5, START_RB = 10, SIT_OUT_COST = 10, MAX_RB = 1000000;
+  const H = 220, BEAT_MS = 900, CYCLE_BEATS = 5, START_RB = 100, SIT_OUT_COST = 1, BLOCK_SPOTS = 10, MAX_RB = 1000000;
   const SWING_START = 0.10, SWING_STEP = 0.02, SWING_MAX = 0.40, KEEP = 48;
   let W = 320, state = "idle", rb = 0, isIn = true, x2 = false, beat = 0, cycle = 1, wasInThisCycle = false, timer = 0;
   let bars = []; // recent beats: { v: RB after the beat, kind: "up" | "down" | "out" | "fee" }
@@ -27,7 +27,8 @@
     try { return (crypto.getRandomValues(new Uint8Array(1))[0] & 1) === 1; } catch { return Math.random() < 0.5; }
   };
   const swing = () => Math.min(SWING_START + SWING_STEP * (cycle - 1), SWING_MAX) * (x2 ? 2 : 1);
-  const startRb = () => START_RB - Math.min(board.spots(), START_RB);
+  const blocked = () => board.spots() >= BLOCK_SPOTS;
+  const startRb = () => START_RB - Math.min(board.spots(), BLOCK_SPOTS);
   const say = text => { $("game3Status").textContent = text; };
 
   function hud() {
@@ -43,9 +44,9 @@
     x2Btn.setAttribute("aria-pressed", String(playing && x2)); x2Btn.classList.toggle("active", playing && x2);
     x2Btn.textContent = x2 && playing ? "2x option: ON" : "2x option: off";
     if (!playing) {
-      startBtn.disabled = start <= 0;
-      if (start <= 0) say("This device holds all 10 spots on the table, so it cannot play until someone beats one of them.");
-      else if (state === "idle") say("You start with " + start + " RB" + (start < START_RB ? " (10, minus 1 for each top 10 spot won on this device)." : "."));
+      startBtn.disabled = blocked();
+      if (blocked()) say("This device holds all 10 spots on the table, so it cannot play until someone beats one of them.");
+      else if (state === "idle") say("You start with " + start + " RB" + (start < START_RB ? " (" + START_RB + ", minus 1 for each top 10 spot won on this device)." : "."));
     }
   }
   function resize() {
@@ -99,7 +100,7 @@
   }
   function start() {
     const s = startRb();
-    if (s <= 0) { hud(); return; }
+    if (blocked()) { hud(); return; }
     board.cancel();
     rb = s; isIn = true; x2 = false; beat = 0; cycle = 1; wasInThisCycle = false; bars = []; push("out");
     state = "playing"; startBtn.textContent = "Restart";
