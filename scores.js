@@ -12,9 +12,10 @@
   const REMOTE_KEY = "sb_publishable_ggRQMmR9Mxbi1BGGwx6Ulw_V9lHolxM";
   const TIMEOUT_MS = 8000;
   const NAME_RE = /^[A-Z]{3}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const okScore = s => Number.isInteger(s) && s > 0 && s <= 1000000;
+  const DEFAULT_MAX_SCORE = 1000000;   // a game can ask for a higher limit (see "max" below); the database checks the same limits
+  const okScoreUpTo = max => s => Number.isInteger(s) && s > 0 && s <= max;
   // Anything read back (from storage or the network) is checked strictly, so a bad entry can never be shown or break the table.
-  const valid = e => e && typeof e.n === "string" && NAME_RE.test(e.n) && okScore(e.s) && typeof e.d === "string" && DATE_RE.test(e.d);
+  const validWith = okScore => e => e && typeof e.n === "string" && NAME_RE.test(e.n) && okScore(e.s) && typeof e.d === "string" && DATE_RE.test(e.d);
   const rank = (a, b) => b.s - a.s || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 
   async function call(path, options) {
@@ -25,15 +26,17 @@
       return await res.json();
     } finally { clearTimeout(timer); }
   }
-  async function fetchShared(game) {
+  async function fetchShared(game, valid) {
     const rows = await call("/rest/v1/arcade_scores?select=name,score,created_at&game=eq." + encodeURIComponent(game) + "&order=score.desc,created_at.asc&limit=" + MAX);
     if (!Array.isArray(rows)) throw new Error("Unexpected reply");
     return rows.map(r => ({ n: r && r.name, s: r && r.score, d: r && typeof r.created_at === "string" ? r.created_at.slice(0, 10) : "" })).filter(valid).slice(0, MAX);
   }
   const sendShared = (game, n, s) => call("/rest/v1/rpc/submit_score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_game: game, p_name: n, p_score: s }) });
 
-  function create({ key, game, form, input, save, label, body, note, onChange }) {
+  function create({ key, game, form, input, save, label, body, note, onChange, max }) {
     const $ = id => document.getElementById(id);
+    const okScore = okScoreUpTo(Number.isInteger(max) && max > 0 ? max : DEFAULT_MAX_SCORE), valid = validWith(okScore);
+    const bigScores = Number.isInteger(max) && max > DEFAULT_MAX_SCORE;   // such a game shows its scores with commas, so seven digits stay readable
     const formEl = $(form), inputEl = $(input), saveEl = $(save), labelEl = $(label), bodyEl = $(body), noteEl = $(note);
     let mine = [], shared = null, latest = null, pending = 0, busy = false; // shared = null until the online table has answered
 
@@ -62,7 +65,7 @@
       list.forEach((e, k) => {
         const tr = document.createElement("tr");
         if (latest && e.n === latest.n && e.s === latest.s) tr.className = "latest";
-        for (const text of [String(k + 1), e.n, String(e.s), e.d]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); } // text only, never HTML
+        for (const text of [String(k + 1), e.n, bigScores ? e.s.toLocaleString("en-US") : String(e.s), e.d]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); } // text only, never HTML
         bodyEl.appendChild(tr);
       });
     }
@@ -71,12 +74,12 @@
     async function refresh(sync) {
       if (busy) return; busy = true;
       try {
-        shared = await fetchShared(game);
+        shared = await fetchShared(game, valid);
         if (sync) {
           const missing = mine.filter(e => fits(shared, e.s) && !shared.some(g => g.n === e.n && g.s === e.s));
           if (missing.length) {
             for (const e of missing) { try { await sendShared(game, e.n, e.s); } catch { /* try again on a later visit */ } }
-            shared = await fetchShared(game);
+            shared = await fetchShared(game, valid);
           }
         }
       } catch { /* network or service problem: keep whatever we had */ }
