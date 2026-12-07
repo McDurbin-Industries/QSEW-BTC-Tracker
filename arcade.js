@@ -1,5 +1,5 @@
 // Arcade mini-game: "Stack Sats". Catch falling Bitcoin, dodge gold bars and oil barrels.
-// Self-contained and for fun only: it reads no prices and sends nothing anywhere. All artwork is drawn here from simple shapes.
+// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js). All artwork is drawn here from simple shapes.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -19,7 +19,7 @@
 
   // High score table (shared code in scores.js). Keeps this game's own top 10.
   const board = window.QSEWScores.create({
-    key: SCORES_KEY, form: "scoreForm", input: "scoreName", save: "scoreSave", label: "scoreFormLabel", body: "scoreBody",
+    key: SCORES_KEY, game: "stack", note: "scoreNote", form: "scoreForm", input: "scoreName", save: "scoreSave", label: "scoreFormLabel", body: "scoreBody",
     onChange: top => { best = Math.max(best, top); saveBest(); hud(); }
   });
   best = Math.max(best, board.best());

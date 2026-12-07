@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a1512" />
   <meta name="description" content="Bitcoin, tokenized stocks, oil and world currency prices from public data." />
   <!-- Only allow this site's own files, the chart library, and the price feeds. Blocks injected scripts. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev https://dkvvbdijmhjkdlnoubwg.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>Bitcoin (BTC) | QSEW Foundation</title>
   <link rel="stylesheet" href="./styles.css?v=__BUILD__" />
@@ -17,6 +17,7 @@
   <script src="./scores.js?v=__BUILD__" defer></script>
   <script src="./arcade.js?v=__BUILD__" defer></script>
   <script src="./scammer.js?v=__BUILD__" defer></script>
+  <script src="./inout.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
 </head>
 <body>
@@ -126,6 +127,7 @@
       <nav class="tabs" id="gamePick" role="tablist" aria-label="Choose a game">
         <button type="button" role="tab" data-game="gameStack" aria-selected="true">Stack Sats</button>
         <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
+        <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
       </nav>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
@@ -148,7 +150,8 @@
             <tbody id="scoreBody"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
           </table>
         </div>
-        <p class="muted small">High scores are saved on this device only. Just for fun: not a prediction, and not financial advice.</p>
+        <p class="muted small" id="scoreNote">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Just for fun: not a prediction, and not financial advice.</p>
       </section>
 
       <section class="panel" id="gameScammer" aria-labelledby="game2Title" hidden>
@@ -171,7 +174,49 @@
             <tbody id="score2Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
           </table>
         </div>
-        <p class="muted small">High scores are saved on this device only. The characters are made up. Real scammers don't wear masks: never send money or wallet words to anyone promising to multiply it.</p>
+        <p class="muted small" id="score2Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. The characters are made up. Real scammers don't wear masks: never send money or wallet words to anyone promising to multiply it.</p>
+      </section>
+
+      <section class="panel" id="gameInout" aria-labelledby="game3Title" hidden>
+        <div class="section-head">
+          <h2 id="game3Title">Exit Liquidity</h2>
+          <button type="button" id="game3Start" class="active">Play</button>
+        </div>
+        <p class="muted small">Played with fake money called Rhino Bucks (RB). A coin is flipped every beat. While you are IN, heads grows your RB and tails shrinks it. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
+        <p class="game-hud">Rhino Bucks <b id="game3Rb">10</b> · Position <b id="game3Pos">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
+        <canvas id="game3" class="game-canvas" role="img" aria-label="Bar chart of your Rhino Bucks after each coin flip"></canvas>
+        <div class="game-buttons">
+          <button type="button" id="game3In" aria-pressed="false" disabled>In</button>
+          <button type="button" id="game3Out" aria-pressed="false" disabled>Out</button>
+          <button type="button" id="game3X2" aria-pressed="false" disabled>2x option: off</button>
+          <button type="button" id="game3Exit" disabled>Exit liquidity</button>
+        </div>
+        <p class="small" id="game3Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>The coin is fair: 50/50 every beat. A beat is a little under one second.</li>
+            <li>The swing starts at 10% of your RB and grows by 2% each cycle, up to 40%.</li>
+            <li>The 2x option doubles the swing, for wins and for losses.</li>
+            <li>A cycle is 5 beats. Sit OUT for a whole cycle and you lose 10 RB.</li>
+            <li>You start with 10 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score3Form" hidden autocomplete="off">
+          <label for="score3Name" id="score3FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score3Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score3FormLabel" />
+          <button type="submit" id="score3Save" class="active" disabled>Save</button>
+        </form>
+        <h3 class="label score-title">High scores</h3>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">RB</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score3Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score3Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game of chance for fun: not trading advice, and not financial advice.</p>
       </section>
     </div>
 
