@@ -303,13 +303,15 @@
             <button type="button" id="game5Start" class="active">Play</button>
           </div>
         </div>
-        <p class="muted small">The rhino runs by itself. Tap just before a wall or a tree to bash through it (+10). Watch out for water: keep tapping to stay afloat until you are across (+10). Tap the game, or press the space bar.</p>
-        <p class="game-hud">Score <b id="game5Score">0</b> · Best <b id="game5Best">0</b></p>
-        <canvas id="game5" class="game-canvas" aria-label="Arcade game: a rhino runs to the right. Tap to bash through walls and trees, and keep tapping in water to stay afloat"></canvas>
+        <p class="muted small">The rhino runs by itself. Tap just before a wall to bash through it (+10). Hit a wall without bashing and the horn breaks; hit a second one and the game is over. Trees are just scenery: the rhino runs behind them. Watch out for water: keep tapping to stay afloat until you are across (+10). Tap the game, or press the space bar.</p>
+        <p class="game-hud">Score <b id="game5Score">0</b> · Horn <b id="game5Horn">—</b> · Best <b id="game5Best">0</b></p>
+        <canvas id="game5" class="game-canvas" aria-label="Arcade game: a rhino runs to the right. Tap to bash through walls, and keep tapping in water to stay afloat"></canvas>
         <details>
           <summary>Read more: the rules</summary>
           <ul class="muted small">
-            <li>Run into a wall or a tree without bashing and the game is over.</li>
+            <li>The first wall you hit without bashing breaks the horn. The wall falls, but you get no points. The second one ends the game.</li>
+            <li>A broken horn can still bash.</li>
+            <li>Trees cannot be bashed. They give no points and do no harm.</li>
             <li>A bash lasts a moment. Then the rhino needs a moment to catch its breath before it can bash again, so tapping non-stop does not work on land.</li>
             <li>In water the rhino slowly sinks. Every tap pushes it back up. The bar above it shows how close it is to sinking. Sink and the game is over.</li>
             <li>The rhino gets faster the longer you last.</li>

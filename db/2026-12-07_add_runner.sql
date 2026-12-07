@@ -2,7 +2,7 @@
 -- Only the list of accepted game names changes. Rhino Run follows the same score rules as Stack Sats and
 -- Catch the Scammer: a positive whole number up to 1,000,000 that is a multiple of 10.
 -- Rules for the four existing games are unchanged.
--- STATUS: written 2026-12-07. NOT applied yet. It needs the owner's approval, then it is run once on the Supabase project.
+-- STATUS: applied to the Supabase project on 2026-12-07 with the owner's approval. Kept here as a record. The publish job does not run it.
 begin;
 
 alter table public.arcade_scores drop constraint arcade_scores_game_check;
