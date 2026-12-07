@@ -80,7 +80,7 @@
           }
         }
       } catch { /* network or service problem: keep whatever we had */ }
-      busy = false; render();
+      busy = false; render(); if (onChange) onChange(best());
     }
 
     const clean = () => inputEl.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
@@ -99,6 +99,8 @@
     load(); render(); refresh(true);
     return {
       best,
+      // How many places on the shared table hold a score that was saved on this device (0 if the shared table is not loaded).
+      spots: () => (shared === null ? 0 : shared.filter(g => mine.some(e => e.n === g.n && e.s === g.s)).length),
       // Call when a game ends: asks for three letters if the score makes a table.
       offer(s) {
         if (!qualifies(s)) return false;
