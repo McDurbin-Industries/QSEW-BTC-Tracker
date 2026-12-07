@@ -107,7 +107,7 @@ Open `localhost:8000` in your browser.
 - `festive.js` — seasonal snow, lights and countdown (safe to delete)
 - `arcade.js` — the Stack Sats mini-game
 - `scammer.js` — the Catch the Scammer mini-game (tap scammers that pop up; made-up characters)
-- `inout.js` — the Exit Liquidity mini-game: a fair coin-flip game played with fake points called Rhino Bucks (RB). The rules are at the top of the file and behind "Read more" on the page
+- `inout.js` — the Exit Liquidity mini-game: a game played with fake points called Rhino Bucks (RB): a made-up price rises or dips on a fair coin flip each beat, and the player chooses when to be in, out, or to exit. The rules are at the top of the file and behind "Read more" on the page
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
 - `gamepick.js` — switches between the games
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
