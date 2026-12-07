@@ -4,9 +4,12 @@
 //
 // Rules:
 //  - There is a made-up price. Every beat a fair coin is flipped: heads the price rises, tails it dips. It moves whether you are in or out.
+//  - You start the game not in: nothing happens to your RB until you tap In.
 //  - While you are IN, your RB rise and dip with the price. While OUT, your RB stay the same.
 //  - The size of each move starts at 10% and grows by 2% each cycle, up to 40%. The 2x option doubles the effect on your RB, both ways.
-//  - A cycle is 5 beats. Sit OUT for a whole cycle and you lose 1 RB.
+//  - A cycle is 5 beats. Once you have tapped Out for the first time, sitting OUT for a whole cycle costs 1 RB.
+//    Waiting at the start, before your first Out, costs nothing. A cycle you were in for, even one beat, never costs the 1 RB.
+//  - Tapping Out also switches the 2x option off.
 //  - Reach 0 RB and you are liquidated: the game ends with no score.
 //  - "Exit liquidity" ends the game and keeps your RB as the score.
 //  - You start with 100 RB, minus 1 for each spot on the shared top 10 that was won on this device. Hold all 10 and you cannot play.
@@ -19,7 +22,9 @@
   const inBtn = $("game3In"), outBtn = $("game3Out"), x2Btn = $("game3X2"), exitBtn = $("game3Exit");
   const H = 220, BEAT_MS = 900, CYCLE_BEATS = 5, START_RB = 100, SIT_OUT_COST = 1, BLOCK_SPOTS = 10, MAX_RB = 1000000;
   const SWING_START = 0.10, SWING_STEP = 0.02, SWING_MAX = 0.40, KEEP = 48;
-  let W = 320, state = "idle", rb = 0, isIn = true, x2 = false, beat = 0, cycle = 1, wasInThisCycle = false, timer = 0;
+  let W = 320, state = "idle", rb = 0, isIn = false, x2 = false, beat = 0, cycle = 1, timer = 0;
+  let hasGoneOut = false;   // true after the first tap on Out. The sit-out cost only applies from then on.
+  let sittingOut = false;   // true while the player has been out for the whole of the current cycle (only counted once hasGoneOut is true)
   let price = 1, pts = []; // recent beats: { p: price after the beat, held: was the player in for that move }
 
   const board = window.QSEWScores.create({ key: "qsew-scores-inout", game: "inout", note: "score3Note", form: "score3Form", input: "score3Name", save: "score3Save", label: "score3FormLabel", body: "score3Body", onChange: () => hud() });
@@ -37,14 +42,15 @@
   function hud() {
     const playing = state === "playing", start = startRb();
     $("game3Rb").textContent = playing || state === "over" ? String(rb) : String(start);
-    $("game3Pos").textContent = playing ? (isIn ? "IN" : "OUT") : "—";
+    $("game3Pos").textContent = playing ? (isIn ? "IN" : hasGoneOut ? "OUT" : "not in yet") : "—";
     $("game3Price").textContent = state === "idle" ? "—" : fmtPrice(price);
     $("game3Swing").textContent = playing ? "±" + Math.round(swing() * 100) + "%" : "—";
     $("game3Cycle").textContent = playing ? cycle + " (beat " + (beat % CYCLE_BEATS + 1) + " of " + CYCLE_BEATS + ")" : "—";
     $("game3Best").textContent = String(board.best());
     inBtn.disabled = outBtn.disabled = x2Btn.disabled = exitBtn.disabled = !playing;
     inBtn.setAttribute("aria-pressed", String(playing && isIn)); inBtn.classList.toggle("active", playing && isIn);
-    outBtn.setAttribute("aria-pressed", String(playing && !isIn)); outBtn.classList.toggle("active", playing && !isIn);
+    const out = playing && !isIn && hasGoneOut;   // at the start the player is neither in nor out
+    outBtn.setAttribute("aria-pressed", String(out)); outBtn.classList.toggle("active", out);
     x2Btn.setAttribute("aria-pressed", String(playing && x2)); x2Btn.classList.toggle("active", playing && x2);
     x2Btn.textContent = x2 && playing ? "2x option: ON" : "2x option: off";
     if (!playing) {
@@ -99,16 +105,16 @@
     price = Math.max(price * (up ? 1 + pct : 1 - pct), 1e-9);
     let fee = false;
     if (isIn) {
-      wasInThisCycle = true;
+      sittingOut = false;   // in for this beat, so this cycle can never cost the sit-out RB
       const move = Math.max(1, Math.round(rb * swing()));
       if (up) { rb = Math.min(rb + move, MAX_RB); say("Price up " + pctText + ": +" + move + " RB."); }
       else { rb -= move; say("Price down " + pctText + ": −" + move + " RB."); }
-    } else say("Price " + (up ? "up " : "down ") + pctText + ". You are out, so your RB stay the same.");
+    } else say("Price " + (up ? "up " : "down ") + pctText + (hasGoneOut ? ". You are out, so your RB stay the same." : ". You are not in yet, so your RB stay the same."));
     push(isIn);
     beat += 1;
     if (rb > 0 && beat % CYCLE_BEATS === 0) { // a cycle just ended
-      if (!wasInThisCycle) { rb -= SIT_OUT_COST; fee = true; say("You sat out a whole cycle: −" + SIT_OUT_COST + " RB."); }
-      cycle += 1; wasInThisCycle = false;
+      if (sittingOut && !isIn) { rb -= SIT_OUT_COST; fee = true; say("You sat out a whole cycle: −" + SIT_OUT_COST + " RB."); }
+      cycle += 1; sittingOut = hasGoneOut && !isIn;   // the new cycle only counts as sat out if the player is already out as it begins
     }
     if (rb <= 0) { rb = 0; end(false, fee); return; }
     hud(); draw();
@@ -117,9 +123,9 @@
     const s = startRb();
     if (blocked()) { hud(); return; }
     board.cancel();
-    rb = s; isIn = true; x2 = false; beat = 0; cycle = 1; wasInThisCycle = false; price = 1; pts = []; push(false);
+    rb = s; isIn = false; x2 = false; hasGoneOut = false; sittingOut = false; beat = 0; cycle = 1; price = 1; pts = []; push(false);
     state = "playing"; startBtn.textContent = "Restart";
-    say("You are in with " + rb + " RB. The price moves every beat.");
+    say("You have " + rb + " RB and you are not in yet. Tap In to join. The price moves every beat.");
     clearInterval(timer); timer = setInterval(tick, BEAT_MS);
     resize(); hud();
   }
@@ -133,7 +139,14 @@
 
   startBtn.addEventListener("click", start);
   inBtn.addEventListener("click", () => { if (state === "playing") { isIn = true; say("You are in."); hud(); } });
-  outBtn.addEventListener("click", () => { if (state === "playing") { isIn = false; say("You are out. Sit out a whole cycle and it costs " + SIT_OUT_COST + " RB."); hud(); } });
+  outBtn.addEventListener("click", () => {
+    if (state !== "playing") return;
+    const hadX2 = x2;
+    isIn = false; hasGoneOut = true; x2 = false;   // going out also switches the 2x option off
+    if (beat % CYCLE_BEATS === 0) sittingOut = true;   // out before the cycle's first beat: this cycle can count as sat out
+    say("You are out" + (hadX2 ? " and the 2x option is off" : "") + ". Sit out a whole cycle and it costs " + SIT_OUT_COST + " RB.");
+    hud();
+  });
   x2Btn.addEventListener("click", () => { if (state === "playing") { x2 = !x2; say(x2 ? "2x option on: wins and losses are doubled." : "2x option off."); hud(); } });
   exitBtn.addEventListener("click", () => { if (state === "playing") end(true); });
   window.addEventListener("resize", resize);

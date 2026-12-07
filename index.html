@@ -185,7 +185,7 @@
           <h2 id="game3Title">Exit Liquidity</h2>
           <button type="button" id="game3Start" class="active">Play</button>
         </div>
-        <p class="muted small">Played with fake money called Rhino Bucks (RB). A made-up price rises and dips every beat. While you are IN, your RB rise and dip with it. While you are OUT, they stay the same. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
+        <p class="muted small">Played with fake money called Rhino Bucks (RB). A made-up price rises and dips every beat. You start not in: tap In to join. While you are IN, your RB rise and dip with it. While you are OUT, they stay the same. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
         <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Price <b id="game3Price">—</b> · Position <b id="game3Pos">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
         <canvas id="game3" class="game-canvas" role="img" aria-label="Line chart of the made-up price rising and dipping"></canvas>
         <div class="game-buttons">
@@ -202,7 +202,8 @@
             <li>Each move starts at 10% and grows by 2% each cycle, up to 40%. While you are IN, your RB move by the same percent.</li>
             <li>The 2x option doubles the effect on your RB, for rises and for dips.</li>
             <li>On the chart, thick green and red pieces are moves you were in for. Thin grey pieces are moves you sat out.</li>
-            <li>A cycle is 5 beats. Sit OUT for a whole cycle and you lose 1 RB.</li>
+            <li>A cycle is 5 beats. After your first tap on Out, sitting OUT for a whole cycle costs 1 RB. Waiting at the start costs nothing, and a cycle you were in for never costs the 1 RB.</li>
+            <li>Tapping Out also switches the 2x option off.</li>
             <li>You start with 100 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
           </ul>
         </details>
