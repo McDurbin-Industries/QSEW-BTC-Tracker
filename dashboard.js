@@ -4,6 +4,7 @@
   // Public data sources. Read-only: no accounts, keys, or trading.
   const BINANCE = "https://data-api.binance.vision/api/v3";
   const FRANKFURTER = "https://api.frankfurter.dev/v2";
+  const TOKEN_FILE = "./data/token_history.json"; // optional: older tokenized-stock prices fetched daily from CoinGecko
   const OIL_FILE = "./data/oil.json"; // written once a day by the site's GitHub job from EIA (US government) files
   const DAY_MS = 86_400_000;
   const HISTORY_START_MS = Date.UTC(2017, 7, 17); // ask from here; Binance returns each pair from its first trading day
@@ -27,7 +28,7 @@
     btc: { type: "binance", symbol: "BTCUSDT", title: "Bitcoin (BTC)", name: "Bitcoin", source: BINANCE_SOURCE("BTC/USDT"), notice: null },
     nvda: {
       type: "binance", symbol: "NVDABUSDT", title: "NVIDIA token (NVDAB)", name: "NVIDIA token", source: BINANCE_SOURCE("NVDAB/USDT"),
-      notice: "This is the price of NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price, especially when the stock market is closed. It started trading in June 2026, so there is less history than for Bitcoin."
+      notice: "This is the price of NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price, especially when the stock market is closed. It started trading in June 2026. Where available, prices from before then come from NVDAx, a different NVIDIA token, using one daily price from CoinGecko; they are shown for history only and can differ slightly."
     },
     antb: {
       type: "binance", symbol: "ANTBUSDT", title: "Anthropic token (ANTB)", name: "Anthropic token", source: BINANCE_SOURCE("ANTB/USDT"),
@@ -231,6 +232,17 @@
     return all;
   }
 
+  // Older daily prices for a token that Binance listed only recently. Optional: any problem just means no older history.
+  const OLDER_HISTORY = { nvda: "nvda" }; // tracker key -> key in the token history file
+  async function olderCandles(key, before) {
+    try {
+      const d = await getJSON(TOKEN_FILE);
+      return parseSeries(d?.tokens?.[OLDER_HISTORY[key]]?.points)
+        .filter(p => p.t < before && p.v > 0)
+        .map(p => ({ t: p.t, high: p.v, low: p.v, close: p.v, net: null, older: true })); // one price a day: no highs, lows or flow
+    } catch { return []; }
+  }
+
   async function refreshHistory(key = curKey()) {
     const i = INSTRUMENTS[key];
     if (i.type !== "binance" || i.historyBusy) return;
@@ -239,8 +251,9 @@
       const fresh = i.candles.length
         ? parseCandles(await getJSON(BINANCE + "/klines?symbol=" + i.symbol + "&interval=1d&limit=3"))
         : await loadFullHistory(i.symbol);
-      const merged = mergeCandles(i.candles, fresh);
+      let merged = mergeCandles(i.candles, fresh);
       if (merged.length < 2) throw new Error("Not enough data");
+      if (!i.olderTried && hasOwn(OLDER_HISTORY, key)) { i.olderTried = true; merged = mergeCandles(await olderCandles(key, merged[0].t), merged); }
       i.candles = merged;
       // Previous close = the close of the last finished day (the newest candle is today, still changing).
       const prev = merged[merged.length - 2];
@@ -659,7 +672,7 @@
         if (i.type !== "binance") continue;
         jobs.push((async () => {
           const c = i.candles.length ? i.candles : parseCandles(await getJSON(BINANCE + "/klines?symbol=" + i.symbol + "&interval=1d&limit=400"));
-          out.set(key, c.slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); // drop today's unfinished day
+          out.set(key, c.slice(0, -1).filter(x => !x.older).map(x => ({ t: x.t, v: x.close, net: x.net }))); // drop today's unfinished day
         })());
       }
       jobs.push((async () => {
