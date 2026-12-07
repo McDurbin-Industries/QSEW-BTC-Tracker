@@ -95,9 +95,12 @@
     <div id="arcadeView" hidden>
       <section class="panel doom" aria-labelledby="doomTitle">
         <p class="satire-tag">Satire · the numbers are real</p>
-        <h2 id="doomTitle">Doomsday countdown (for gold)</h2>
-        <p class="muted small">Counting down to the day Bitcoin is worth more than all the gold ever dug up, and somebody announces it now backs the dollar.</p>
-        <p class="big-price" id="doomGap">Loading…</p>
+        <h2 id="doomTitle">Doomsday countdown</h2>
+        <p class="muted small" id="doomTarget"></p>
+        <p class="doom-timer" id="doomTimer" role="timer" aria-live="off">—</p>
+        <div class="doom-units" aria-hidden="true"><span>days</span><span>hours</span><span>minutes</span><span>seconds</span></div>
+        <h3 class="label doom-sub">Meanwhile: Bitcoin versus gold</h3>
+        <p class="doom-gap" id="doomGap">Loading…</p>
         <p class="muted" id="doomLine"></p>
         <div class="doom-bar" role="img" aria-label="Progress of Bitcoin's total value toward gold's total value"><i id="doomFill"></i></div>
         <p class="muted small" id="doomBarNote"></p>
@@ -108,7 +111,7 @@
         </div>
         <details class="inline-more">
           <summary>Where these numbers come from <span class="more">Read more</span><span class="less">Show less</span></summary>
-          <p class="muted small">This is a joke with real arithmetic. Nothing backs the US dollar except the US government, and nobody has announced otherwise. The countdown can go up as well as down.</p>
+          <p class="muted small">This is a joke with real arithmetic. Nothing backs the US dollar except the US government, and nobody has announced otherwise. The timer counts down to a date the site's owner chose; it is not a prediction that anything will happen then. The Bitcoin-versus-gold gap can go up as well as down.</p>
           <p class="muted small" id="doomSources"></p>
         </details>
       </section>

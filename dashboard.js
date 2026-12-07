@@ -937,6 +937,20 @@
   const btcSupply = () => Math.min(SUPPLY_AT_HALVING + BTC_PER_DAY * Math.max(0, (Date.now() - HALVING_MS) / DAY_MS), SUPPLY_NEXT_HALVING);
   const usdBig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
 
+  // The countdown target, chosen by the site's owner: May 18, 2027 at 3:15 PM New York time.
+  // New York is on daylight time (UTC−4) in May, so that is 19:15 UTC.
+  const DOOM_TARGET_MS = Date.UTC(2027, 4, 18, 19, 15, 0);
+  const pad2 = n => String(n).padStart(2, "0");
+  function renderTimer() {
+    if (state.section !== "arcade") return;
+    const left = DOOM_TARGET_MS - Date.now();
+    if (left <= 0) { setText("doomTimer", "00 : 00 : 00 : 00"); setText("doomTarget", "The countdown to May 18, 2027, 3:15 PM Eastern has ended."); return; }
+    const s = Math.floor(left / 1000);
+    setText("doomTimer", Math.floor(s / 86400) + " : " + pad2(Math.floor(s % 86400 / 3600)) + " : " + pad2(Math.floor(s % 3600 / 60)) + " : " + pad2(s % 60));
+    const local = new Date(DOOM_TARGET_MS).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    setText("doomTarget", "Counting down to May 18, 2027, 3:15 PM Eastern (New York). In your time zone: " + local + ".");
+  }
+
   async function refreshDoom() {
     if (state.section !== "arcade" || state.doomBusy) return;
     state.doomBusy = true;
@@ -992,7 +1006,7 @@
     $("secArcade").setAttribute("aria-selected", String(arcade));
     document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause
     if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
-    else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderDoom(); refreshDoom(); refreshPrice("btc"); }
+    else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderTimer(); renderDoom(); refreshDoom(); refreshPrice("btc"); }
     else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
@@ -1044,6 +1058,7 @@
 
   openFromHash(location.hash);
   setInterval(() => { if (state.section === "liquidity" && state.liq !== "money") refreshPrice(state.liq); }, PRICE_EVERY_MS);
+  setInterval(renderTimer, 1000); // only does anything while the Arcade page is showing
   setInterval(() => { if (state.section === "arcade") { refreshDoom(); refreshPrice("btc"); } }, PRICE_EVERY_MS);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs
   setInterval(() => refreshHistory(), HISTORY_EVERY_MS);
