@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a1512" />
   <meta name="description" content="Bitcoin, tokenized stocks, oil and world currency prices from public data." />
   <!-- Only allow this site's own files, the chart library, and the price feeds. Blocks injected scripts. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://data-api.binance.vision https://api.frankfurter.dev https://dkvvbdijmhjkdlnoubwg.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>Bitcoin (BTC) | QSEW Foundation</title>
   <link rel="stylesheet" href="./styles.css?v=__BUILD__" />
@@ -144,7 +144,8 @@
             <tbody id="scoreBody"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
           </table>
         </div>
-        <p class="muted small">High scores are saved on this device only. Just for fun: not a prediction, and not financial advice.</p>
+        <p class="muted small" id="scoreNote">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Just for fun: not a prediction, and not financial advice.</p>
       </section>
 
       <section class="panel" id="gameScammer" aria-labelledby="game2Title" hidden>
@@ -167,7 +168,8 @@
             <tbody id="score2Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
           </table>
         </div>
-        <p class="muted small">High scores are saved on this device only. The characters are made up. Real scammers don't wear masks: never send money or wallet words to anyone promising to multiply it.</p>
+        <p class="muted small" id="score2Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. The characters are made up. Real scammers don't wear masks: never send money or wallet words to anyone promising to multiply it.</p>
       </section>
     </div>
 

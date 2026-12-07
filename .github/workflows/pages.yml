@@ -43,6 +43,10 @@ jobs:
       - name: Fetch older NVIDIA token history (CoinGecko, optional)
         continue-on-error: true   # if CoinGecko is unreachable the site still publishes, just without the older history
         run: python scripts/fetch_tokens.py _site/data
+      - name: Read the shared high score table once (keeps the free database from being paused for inactivity)
+        continue-on-error: true   # the site publishes even if the database is unreachable
+        run: |
+          curl --fail --silent --show-error --max-time 20 --output /dev/null -H "apikey: sb_publishable_ggRQMmR9Mxbi1BGGwx6Ulw_V9lHolxM" "https://dkvvbdijmhjkdlnoubwg.supabase.co/rest/v1/arcade_scores?select=score&limit=1"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site

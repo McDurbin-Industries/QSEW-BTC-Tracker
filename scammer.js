@@ -1,5 +1,5 @@
 // Arcade mini-game: "Catch the Scammer". Tap the scammers before they get away; leave the honest people alone.
-// Self-contained and for fun only: it reads no prices and sends nothing anywhere. All artwork is drawn here from simple shapes,
+// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js). All artwork is drawn here from simple shapes,
 // and the characters are made up: they are not based on any real person.
 (() => {
   "use strict";
@@ -12,7 +12,7 @@
   let W = 320, state = "idle", score = 0, lives = LIVES, elapsed = 0, spawnIn = 0, last = 0, raf = 0;
   let cells = []; // one slot per window: null, or { kind, left, total, pitch, hit }
 
-  const board = window.QSEWScores.create({ key: "qsew-scores-scammer", form: "score2Form", input: "score2Name", save: "score2Save", label: "score2FormLabel", body: "score2Body", onChange: () => hud() });
+  const board = window.QSEWScores.create({ key: "qsew-scores-scammer", game: "scammer", note: "score2Note", form: "score2Form", input: "score2Name", save: "score2Save", label: "score2FormLabel", body: "score2Body", onChange: () => hud() });
 
   function hud() {
     $("game2Score").textContent = String(score);

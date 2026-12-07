@@ -106,7 +106,7 @@ Open `localhost:8000` in your browser.
 - `festive.js` — seasonal snow, lights and countdown (safe to delete)
 - `arcade.js` — the Stack Sats mini-game
 - `scammer.js` — the Catch the Scammer mini-game (tap scammers that pop up; made-up characters)
-- `scores.js` — the shared high score table, one top 10 per game, kept on the device; storage is isolated in `load()`/`store()` so a shared online table can replace it
+- `scores.js` — the high score tables, one top 5 per game. Each device keeps its own scores in browser storage; a shared top 5 for all players lives in a Supabase database (see "Shared high scores" below)
 - `gamepick.js` — switches between the games
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
@@ -114,3 +114,13 @@ Open `localhost:8000` in your browser.
 ## Ownership
 
 © 2026 QSEW Foundation. All rights reserved. See `LICENSE`.
+
+## Shared high scores
+
+The top 5 scores per game from all players are kept in a Supabase database (project "QSEW Asset Tracker", free plan), table `public.arcade_scores`.
+
+- The site uses the project's address and its **publishable key**. Both are public by design and are in `scores.js`. The secret key is never used and must never be put in this repo.
+- The table has Row Level Security on. Visitors can only read it. New scores go through one database function, `public.submit_score(game, name, score)`, which checks the game name, that the name is exactly three capital letters and not on a blocked list, that the score is a positive multiple of 10 up to 1,000,000, and then keeps only the top 5 for that game.
+- When a player saves a name, only the game, the three letters and the score are sent. On each visit, a device also offers any of its own saved scores that would make the top 5.
+- If the database cannot be reached, the tables show the scores saved on the device instead.
+- Limits: a score is whatever the browser sends, so a determined person can submit a fake one. Free Supabase projects are paused after about a week of low activity; the daily publish job reads the table once to count as activity, which Supabase says usually helps but does not guarantee. A paused project is resumed from the Supabase dashboard.
