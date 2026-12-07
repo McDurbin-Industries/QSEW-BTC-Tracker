@@ -1,11 +1,11 @@
-// High score tables for the arcade games: one table per game, top 5, three-letter names.
+// High score tables for the arcade games: one table per game, top 10, three-letter names.
 // Two places hold scores:
 //  1. This device (browser storage): the player's own record. It works with no network.
-//  2. A shared online table (a Supabase database): the top 5 from all players, shown to everyone.
+//  2. A shared online table (a Supabase database): the top 10 from all players, shown to everyone.
 // When a name is saved, three things are sent to the shared table: the game, the three letters and the score. Nothing else.
 (() => {
   "use strict";
-  const MAX = 5;
+  const MAX = 10;
   // The shared table. This address and key are public by design: the key can only read the table and call one
   // checked "submit a score" function. The database itself refuses everything else (Row Level Security).
   const REMOTE_URL = "https://dkvvbdijmhjkdlnoubwg.supabase.co";
@@ -47,13 +47,13 @@
     function store() { try { localStorage.setItem(key, JSON.stringify(mine)); } catch { /* storage may be blocked: the table still works until the page closes */ } }
     const best = () => (mine.length ? mine[0].s : 0);
     const fits = (list, s) => list.length < MAX || s > list[list.length - 1].s;
-    // A score earns a name if it makes this device's top 5 or the shared top 5.
+    // A score earns a name if it makes this device's top 10 or the shared top 10.
     const qualifies = s => okScore(s) && (fits(mine, s) || (shared !== null && fits(shared, s)));
 
     function render() {
       const list = shared !== null ? shared : mine;
       bodyEl.replaceChildren();
-      if (noteEl) noteEl.textContent = shared !== null ? "Top 5 from all players. Your own best scores are also kept on this device." : "The shared table could not be reached, so this shows scores saved on this device.";
+      if (noteEl) noteEl.textContent = shared !== null ? "Top 10 from all players. Your own best scores are also kept on this device." : "The shared table could not be reached, so this shows scores saved on this device.";
       if (!list.length) {
         const tr = document.createElement("tr"), td = document.createElement("td");
         td.colSpan = 4; td.textContent = "No scores yet. Be the first."; tr.appendChild(td); bodyEl.appendChild(tr);
@@ -67,7 +67,7 @@
       });
     }
 
-    // Reads the shared table, then offers it any score on this device that would make the top 5 and is not there yet.
+    // Reads the shared table, then offers it any score on this device that would make the top 10 and is not there yet.
     async function refresh(sync) {
       if (busy) return; busy = true;
       try {
