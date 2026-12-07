@@ -19,6 +19,7 @@
   <script src="./scammer.js?v=__BUILD__" defer></script>
   <script src="./inout.js?v=__BUILD__" defer></script>
   <script src="./rugscan.js?v=__BUILD__" defer></script>
+  <script src="./runner.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
 </head>
 <body>
@@ -130,6 +131,7 @@
         <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
         <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
         <button type="button" role="tab" data-game="gameRugscan" aria-selected="false">Rugscanner Pro</button>
+        <button type="button" role="tab" data-game="gameRunner" aria-selected="false">Rhino Run</button>
       </nav>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
@@ -276,6 +278,46 @@
           </table>
         </div>
         <p class="muted small" id="score4Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameRunner" aria-labelledby="game5Title" hidden>
+        <div class="section-head">
+          <h2 id="game5Title">Rhino Run</h2>
+          <div class="controls">
+            <button type="button" id="game5Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game5Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino runs by itself. Tap just before a wall or a tree to bash through it (+10). Watch out for water: keep tapping to stay afloat until you are across (+10). Tap the game, or press the space bar.</p>
+        <p class="game-hud">Score <b id="game5Score">0</b> · Best <b id="game5Best">0</b></p>
+        <canvas id="game5" class="game-canvas" aria-label="Arcade game: a rhino runs to the right. Tap to bash through walls and trees, and keep tapping in water to stay afloat"></canvas>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Run into a wall or a tree without bashing and the game is over.</li>
+            <li>A bash lasts a moment. Then the rhino needs a moment to catch its breath before it can bash again, so tapping non-stop does not work on land.</li>
+            <li>In water the rhino slowly sinks. Every tap pushes it back up. The bar above it shows how close it is to sinking. Sink and the game is over.</li>
+            <li>The rhino gets faster the longer you last.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score5Form" hidden autocomplete="off">
+          <label for="score5Name" id="score5FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score5Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score5FormLabel" />
+          <button type="submit" id="score5Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameRunnerScores" aria-labelledby="score5Title" hidden>
+        <h2 id="score5Title">Rhino Run high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score5Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score5Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
     </div>

@@ -116,6 +116,7 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .pause-btn{font-weight:700;color:var(--text);border-color:var(--accent)}
 .pause-btn[aria-pressed=true]{background:var(--accent);color:#0a1512}
 #game3{height:220px;touch-action:auto}
+#game5{height:260px;max-width:640px;margin-inline:auto} /* not wider than this, so a big screen does not show what is coming much earlier than a phone */
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 #game3Exit{flex-basis:100%}
@@ -134,8 +135,8 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 
 @media(max-width:650px){
   /* Game picker: on phones the three game names share the width, so none runs off the screen */
-  #gamePick{gap:4px}
-  #gamePick button{flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.25;font-size:14px;padding:10px 4px}
+  #gamePick{gap:4px;flex-wrap:wrap;overflow-x:visible}
+  #gamePick button{flex:1 1 30%;min-width:0;white-space:normal;text-align:center;line-height:1.25;font-size:14px;padding:10px 4px}
   /* Bitcoin versus gold: one short row per number (name left, number right) instead of three tall boxes */
   .doom-grid{gap:8px}
   .doom-grid .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
