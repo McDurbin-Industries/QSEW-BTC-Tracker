@@ -14,7 +14,10 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
   <script src="./dashboard.js?v=__BUILD__" defer></script>
   <script src="./festive.js?v=__BUILD__" defer></script>
+  <script src="./scores.js?v=__BUILD__" defer></script>
   <script src="./arcade.js?v=__BUILD__" defer></script>
+  <script src="./scammer.js?v=__BUILD__" defer></script>
+  <script src="./gamepick.js?v=__BUILD__" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -116,7 +119,12 @@
         </details>
       </section>
 
-      <section class="panel" aria-labelledby="gameTitle">
+      <nav class="tabs" id="gamePick" role="tablist" aria-label="Choose a game">
+        <button type="button" role="tab" data-game="gameStack" aria-selected="true">Stack Sats</button>
+        <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
+      </nav>
+
+      <section class="panel" id="gameStack" aria-labelledby="gameTitle">
         <div class="section-head">
           <h2 id="gameTitle">Stack Sats</h2>
           <button type="button" id="gameStart" class="active">Play</button>
@@ -138,6 +146,29 @@
         </div>
         <p class="muted small">High scores are saved on this device only. Just for fun: not a prediction, and not financial advice.</p>
       </section>
+
+      <section class="panel" id="gameScammer" aria-labelledby="game2Title" hidden>
+        <div class="section-head">
+          <h2 id="game2Title">Catch the Scammer</h2>
+          <button type="button" id="game2Start" class="active">Play</button>
+        </div>
+        <p class="muted small">Tap the masked scammers before they slip away (+10). Tapping an honest person, or letting a scammer escape, costs a life.</p>
+        <p class="game-hud">Score <b id="game2Score">0</b> · Lives <b id="game2Lives">—</b> · Best <b id="game2Best">0</b></p>
+        <canvas id="game2" class="game-canvas" aria-label="Arcade game: tap the scammers that pop up in the windows and avoid the honest people"></canvas>
+        <form class="score-form" id="score2Form" hidden autocomplete="off">
+          <label for="score2Name" id="score2FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score2Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score2FormLabel" />
+          <button type="submit" id="score2Save" class="active" disabled>Save</button>
+        </form>
+        <h3 class="label score-title">High scores</h3>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score2Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small">High scores are saved on this device only. The characters are made up. Real scammers don't wear masks: never send money or wallet words to anyone promising to multiply it.</p>
+      </section>
     </div>
 
     <div id="trackerView" hidden>
@@ -148,6 +179,7 @@
       <button type="button" role="tab" id="tab-wti" data-asset="wti" aria-selected="false">WTI</button>
       <button type="button" role="tab" id="tab-brent" data-asset="brent" aria-selected="false">BRENT</button>
       <button type="button" role="tab" id="tab-gas" data-asset="gas" aria-selected="false">GAS</button>
+      <button type="button" role="tab" id="tab-gold" data-asset="gold" aria-selected="false">GOLD</button>
       <button type="button" role="tab" id="tab-fx" data-asset="fx" aria-selected="false">FX</button>
       <button type="button" role="tab" id="tab-crypto" data-asset="crypto" aria-selected="false">CRYPTO</button>
     </nav>
