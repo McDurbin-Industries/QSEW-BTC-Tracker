@@ -240,8 +240,24 @@
             <button type="button" id="game4Start" class="active">Play</button>
           </div>
         </div>
-        <p class="muted small">Like Minesweeper. The board hides 10 Ruggers and 5 Scanners. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <p class="muted small">Like Minesweeper. Press Play, choose how many Ruggers (3 to 10) and Scanners (1 to 5) the board hides, then press Start game. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
         <p class="game-hud">Ruggers hit <b id="game4Hits">—</b> · Scanners used <b id="game4Used">—</b> · Time bonus <b id="game4Time">—</b> · Best <b id="game4Best">0</b></p>
+        <div class="setup" id="game4Setup" role="group" aria-label="Set up your game" hidden>
+          <div class="setup-row">
+            <span class="setup-name" id="game4RugLabel">Ruggers <span class="muted small">(3 to 10)</span></span>
+            <button type="button" data-pick="rug" data-step="-1" aria-label="Fewer Ruggers">−</button>
+            <b class="setup-num" id="game4Pick-rug" role="status" aria-labelledby="game4RugLabel">10</b>
+            <button type="button" data-pick="rug" data-step="1" aria-label="More Ruggers">+</button>
+          </div>
+          <div class="setup-row">
+            <span class="setup-name" id="game4ScanLabel">Scanners <span class="muted small">(1 to 5)</span></span>
+            <button type="button" data-pick="scan" data-step="-1" aria-label="Fewer Scanners">−</button>
+            <b class="setup-num" id="game4Pick-scan" role="status" aria-labelledby="game4ScanLabel">5</b>
+            <button type="button" data-pick="scan" data-step="1" aria-label="More Scanners">+</button>
+          </div>
+          <p class="muted small">More Ruggers make a harder board with more points to earn. More Scanners give more chances to double your score.</p>
+          <button type="button" id="game4Go" class="active">Start game</button>
+        </div>
         <canvas id="game4" class="game-canvas" aria-label="Arcade game: a grid of covered tiles. Uncover the plain tiles and avoid the hidden Ruggers"></canvas>
         <div class="game-buttons">
           <button type="button" id="game4Mode" aria-pressed="false">Tap does: uncover</button>
@@ -253,9 +269,10 @@
             <li>Your first tap is always safe. The clock starts on that tap.</li>
             <li>A blank tile has no Ruggers touching it, so the tiles around it open by themselves. Scanners stay covered when that happens.</li>
             <li>Press "Tap does: uncover" to switch to placing flags. Flags are notes for you. They do not change the score.</li>
-            <li>You only score if you win.</li>
+            <li>You only score if you win. Whatever numbers you choose, uncovering 3 Ruggers loses.</li>
+            <li>Fewer Ruggers is easier, but there are fewer +10s to earn. Fewer Scanners means fewer doublings to earn.</li>
             <li>+10 for each Rugger you never hit. −10 for each Rugger you hit. −5 for each Scanner you used.</li>
-            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32.</li>
+            <li>That total is doubled once for each Scanner you did not use. With 5 Scanners, all unused is ×32.</li>
             <li>Then it is multiplied by the time bonus. It starts at ×600 and drops by 1 every second, down to ×1.</li>
           </ul>
         </details>

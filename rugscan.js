@@ -3,7 +3,8 @@
 // The two characters are Roots Rhinos artwork from the site's owner, in img/. They are made up, not based on any real person.
 //
 // THE RULES
-//  - The board hides 10 Ruggers (the mines) and 5 Scanners. A Rugger and a Scanner never share a tile. Every other tile is a plain tile.
+//  - Before each game the player chooses how many Ruggers (the mines; 3 to 10) and how many Scanners (1 to 5) the board hides.
+//    The choice is remembered on the device. A Rugger and a Scanner never share a tile. Every other tile is a plain tile.
 //  - Uncover a plain tile and it shows how many Ruggers touch it (blank means none, and its neighbours open by themselves, as in Minesweeper).
 //  - Uncover a Scanner and it safely reveals one Rugger that was still hidden, picked at random.
 //  - Uncover a Rugger yourself and that is a hit. Three hits and the game is lost.
@@ -17,14 +18,24 @@
 //  - −5 for each Scanner used
 //  - then doubled once for each Scanner NOT used (5 unused = ×32)
 //  - then multiplied by the time bonus: it starts at ×600 on the first tap and drops by 1 every second, down to ×1.
-//  Highest possible: (10 × 10) × 32 × 600 = 1,920,000.
+//  Highest possible, with 10 Ruggers and 5 Scanners: (10 × 10) × 32 × 600 = 1,920,000.
+//  Fewer Ruggers means fewer +10s, and fewer Scanners means fewer doublings, so the highest scores need the full 10 and 5.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
   const canvas = $("game4"), startBtn = $("game4Start"), pauseBtn = $("game4Pause"), modeBtn = $("game4Mode"), statusEl = $("game4Status");
-  if (!canvas || !startBtn || !modeBtn || !statusEl || !window.QSEWScores) return;
+  if (!canvas || !startBtn || !modeBtn || !statusEl || !$("game4Setup") || !$("game4Go") || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
-  const RUGGERS = 10, SCANNERS = 5, MAX_HITS = 3;
+  const MIN_RUGGERS = 3, MAX_RUGGERS = 10, MIN_SCANNERS = 1, MAX_SCANNERS = 5, MAX_HITS = 3;
+  const SETUP_KEY = "qsew-rugscan-setup";
+  let RUGGERS = MAX_RUGGERS, SCANNERS = MAX_SCANNERS;   // this game's numbers, chosen on the setup step
+  const setupEl = $("game4Setup"), goBtn = $("game4Go");
+  const pick = { rug: RUGGERS, scan: SCANNERS };         // what the setup step currently shows
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v)) || lo));
+  try {   // the last choice made on this device, checked before use
+    const saved = JSON.parse(localStorage.getItem(SETUP_KEY) || "null");
+    if (saved && typeof saved === "object") { pick.rug = clamp(saved.rug, MIN_RUGGERS, MAX_RUGGERS); pick.scan = clamp(saved.scan, MIN_SCANNERS, MAX_SCANNERS); }
+  } catch { /* storage may be blocked: the defaults are used */ }
   const MAX_COLS = 11, MIN_COLS = 7, ROWS = 11, MIN_CELL = 28;   // squares scale to the device; never more than 11 per row or 11 rows
   const TIME_START = 600;
   const MAX_SCORE = 2_000_000;                                    // the database allows up to this for this game
@@ -41,9 +52,10 @@
   const say = text => { statusEl.textContent = text; };
   const timeBonus = () => Math.max(1, TIME_START - Math.floor(elapsed));
   function hud() {
-    $("game4Hits").textContent = state === "idle" ? "—" : hits + "/" + MAX_HITS;
-    $("game4Used").textContent = state === "idle" ? "—" : used + "/" + SCANNERS;
-    $("game4Time").textContent = state === "idle" ? "—" : "×" + timeBonus();
+    const none = state === "idle" || state === "setup";
+    $("game4Hits").textContent = none ? "—" : hits + "/" + MAX_HITS;
+    $("game4Used").textContent = none ? "—" : used + "/" + SCANNERS;
+    $("game4Time").textContent = none ? "—" : "×" + timeBonus();
     $("game4Best").textContent = board.best().toLocaleString("en-US");
   }
 
@@ -129,13 +141,13 @@
   function fit() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = Math.max(196, Math.round(canvas.clientWidth || 320));
-    if (state === "idle") cols = Math.min(MAX_COLS, Math.max(MIN_COLS, Math.floor(W / MIN_CELL)));   // the board keeps its shape once a game has started
+    if (state === "idle" || state === "setup") cols = Math.min(MAX_COLS, Math.max(MIN_COLS, Math.floor(W / MIN_CELL)));   // the board keeps its shape once a game has started
     cell = W / cols;
     const H = Math.round(cell * ROWS);
     canvas.style.height = H + "px";   // set from script so the page's style rules stay locked down
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!cells.length || (state === "idle" && cells.length !== cols * ROWS)) blank();
+    if (!cells.length || ((state === "idle" || state === "setup") && cells.length !== cols * ROWS)) blank();
     draw();
   }
   function drawArt(img, x, y) {
@@ -173,10 +185,10 @@
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#f3f6f1";
       ["Paused", "The clock is stopped.", "Press Resume to carry on."].forEach((l, k) => { ctx.font = (k === 0 ? "bold 22px" : "14px") + " system-ui, sans-serif"; ctx.fillText(l, W / 2, H / 2 - 24 + k * 28, W - 20); });
     }
-    if (state === "idle") {
+    if (state === "idle" || state === "setup") {
       ctx.fillStyle = "rgba(10,21,18,.74)"; ctx.fillRect(0, 0, W, H);
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#f3f6f1";
-      ["Rugscanner Pro", "Find the safe tiles.", "Don't uncover a Rugger."].forEach((l, k) => { ctx.font = (k === 0 ? "bold 22px" : "14px") + " system-ui, sans-serif"; ctx.fillText(l, W / 2, H / 2 - 24 + k * 28, W - 20); });
+      (state === "setup" ? ["Set up your game", "Choose the numbers above,", "then press Start game."] : ["Rugscanner Pro", "Find the safe tiles.", "Don't uncover a Rugger."]).forEach((l, k) => { ctx.font = (k === 0 ? "bold 22px" : "14px") + " system-ui, sans-serif"; ctx.fillText(l, W / 2, H / 2 - 24 + k * 28, W - 20); });
     }
   }
 
@@ -191,12 +203,33 @@
     lastTick = performance.now();
     draw();
   }
-  function start() {
+  // Step 1: Play (or Restart) opens the setup step. Any game in progress ends there, with no score.
+  function showPick() {
+    for (const [kind, lo, hi] of [["rug", MIN_RUGGERS, MAX_RUGGERS], ["scan", MIN_SCANNERS, MAX_SCANNERS]]) {
+      $("game4Pick-" + kind).textContent = String(pick[kind]);
+      setupEl.querySelector('[data-pick="' + kind + '"][data-step="-1"]').disabled = pick[kind] <= lo;
+      setupEl.querySelector('[data-pick="' + kind + '"][data-step="1"]').disabled = pick[kind] >= hi;
+    }
+  }
+  function openSetup() {
     board.cancel();
+    state = "setup"; setPaused(false);
+    fit(); blank();
+    setupEl.hidden = false; showPick();
+    startBtn.textContent = "Play";
+    say("Choose how many Ruggers and Scanners to hide, then press Start game.");
+    hud(); draw();
+    goBtn.focus({ preventScroll: true });
+  }
+  // Step 2: Start game begins play with the chosen numbers.
+  function start() {
+    RUGGERS = clamp(pick.rug, MIN_RUGGERS, MAX_RUGGERS); SCANNERS = clamp(pick.scan, MIN_SCANNERS, MAX_SCANNERS);
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ rug: RUGGERS, scan: SCANNERS })); } catch { /* ignore */ }
+    setupEl.hidden = true;
     state = "idle"; fit(); blank();
     state = "playing"; hits = 0; used = 0; elapsed = 0; finalScore = 0; lastTick = performance.now();
     startBtn.textContent = "Restart"; setPaused(false);
-    say("Tap any tile to begin. The clock starts on your first tap.");
+    say(RUGGERS + " Ruggers and " + SCANNERS + (SCANNERS === 1 ? " Scanner" : " Scanners") + " are hidden. Tap any tile to begin. The clock starts on your first tap.");
     hud(); draw();
   }
   function setMode(flag) {
@@ -223,7 +256,14 @@
     const k = tileAt(e); if (k < 0) return;
     toggleFlag(k); draw();
   });
-  startBtn.addEventListener("click", start);
+  startBtn.addEventListener("click", openSetup);
+  goBtn.addEventListener("click", start);
+  setupEl.addEventListener("click", e => {
+    const b = e.target.closest("button[data-pick]"); if (!b) return;
+    const kind = b.dataset.pick === "scan" ? "scan" : "rug", lo = kind === "rug" ? MIN_RUGGERS : MIN_SCANNERS, hi = kind === "rug" ? MAX_RUGGERS : MAX_SCANNERS;
+    pick[kind] = clamp(pick[kind] + (b.dataset.step === "1" ? 1 : -1), lo, hi);
+    showPick();
+  });
   modeBtn.addEventListener("click", () => setMode(!flagMode));
   if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
 

@@ -1,6 +1,6 @@
 -- Clears the shared top 10 for Exit Liquidity (game id 'inout'), at the owner's request on 2026-12-07.
 -- Why: the game's rules changed from In/Out to Bet UP / Bet DOWN / Out, so scores earned under the old rules are not a fair comparison.
--- STATUS: to be run once on the Supabase project, right after the new rules are published. The publish job does not run it.
+-- STATUS: run on the Supabase project on 2026-12-07, after the new rules were published. It removed exactly the four rows listed below. Kept here as a record.
 --
 -- Record of the scores this removes (all four rows on the table when this was written):
 --   name  score  saved (UTC)
