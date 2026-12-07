@@ -1,4 +1,4 @@
-// Arcade mini-game: "Stack Sats". Catch falling Solana (SOL) coins, dodge gold bars and oil barrels.
+// Arcade mini-game: "Stack Sats". Catch falling Rhino Buck (RB) coins, dodge gold bars and oil barrels.
 // Three rhinos slide back and forth across the top. Each one drops one kind of thing from wherever it is at that moment.
 // Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js).
 // The coin, gold bar, oil barrel and wallet are drawn here from simple shapes. The three rhinos are Roots Rhinos artwork from the site's owner, in img/.
@@ -23,7 +23,7 @@
   const DROP_Y = DROP_TOP + DROP_H + 6;                              // things start falling from just under the rhinos
   const picture = src => { const i = new Image(); i.decoding = "async"; i.src = src; i.onload = () => { if (state !== "playing") draw(); }; return i; };
   const DROPPERS = {
-    btc:  { art: picture("./img/stack-sol.webp"),  p: 0.5,  dir: 1,  cross: 2.6 },   // purple jacket: drops the SOL coins ("btc" is only the old internal name)
+    btc:  { art: picture("./img/stack-rb.webp"),   p: 0.5,  dir: 1,  cross: 2.6 },   // purple jacket: drops the Rhino Buck coins ("btc" is only the old internal name)
     gold: { art: picture("./img/stack-gold.webp"), p: 0.15, dir: 1,  cross: 4.1 },   // pinstripe suit: drops gold bars
     oil:  { art: picture("./img/stack-oil.webp"),  p: 0.85, dir: -1, cross: 3.3 }    // leather jacket: drops oil barrels
   };
@@ -74,11 +74,14 @@
 
   // ----- drawing: simple original shapes -----
   function drawCoin(x, y, r) {
-    // A plain purple coin marked "SOL". It is not the Solana logo, which is a trademark.
-    ctx.fillStyle = "#6b21a8"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#d8b4fe"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(r * 0.66) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("SOL", x, y + 1);
+    // A Rhino Buck: the site's own made-up points coin, purple fading to green, marked "RB". An original design, not any real coin's logo.
+    const g = ctx.createLinearGradient(x - r, y + r, x + r, y - r);
+    g.addColorStop(0, "#8b3fe0"); g.addColorStop(1, "#1fd6a0");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = "bold " + Math.round(r * 0.9) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,21,18,.55)"; ctx.strokeText("RB", x, y + 1);   // dark edge so the letters read on both colours
+    ctx.fillStyle = "#fff"; ctx.fillText("RB", x, y + 1);
   }
   function drawGold(x, y, r) {
     ctx.fillStyle = "#ffd65a"; ctx.strokeStyle = "#b8901f"; ctx.lineWidth = 2;
@@ -114,7 +117,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#0d1c17"; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "#27463b"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, H - 14); ctx.lineTo(W, H - 14); ctx.stroke();
-    if (state === "idle") { drawDroppers(); message(["Stack Sats", "Catch the SOL coins. Dodge gold and oil.", "Drag, or use the arrow keys."]); return; }
+    if (state === "idle") { drawDroppers(); message(["Stack Sats", "Catch the Rhino Bucks. Dodge gold and oil.", "Drag, or use the arrow keys."]); return; }
     drawDroppers();
     for (const it of items) (it.kind === "btc" ? drawCoin : it.kind === "gold" ? drawGold : drawOil)(it.x, it.y, it.r);
     drawWallet();
