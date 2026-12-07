@@ -1,6 +1,6 @@
-// Arcade mini-game: "Catch the Scammer". Tap the scammers before they get away; leave the honest people alone.
-// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js). All artwork is drawn here from simple shapes,
-// and the characters are made up: they are not based on any real person.
+// Arcade mini-game: "Catch the Scammer". Tap the scammers (Preserved Wooly) before they get away; leave the honest ones (Sumatran) alone.
+// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js).
+// The two characters are Roots Rhinos artwork from the site's owner, in img/. They are made-up characters, not based on any real person.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -10,6 +10,8 @@
   const H = 420, COLS = 3, ROWS = 3, LIVES = 3;
   const PITCHES = ["2x your BTC!", "100x, guaranteed", "Send 1, get 2", "Free airdrop!", "Wallet support", "Act now!"];
   let W = 320, state = "idle", score = 0, lives = LIVES, elapsed = 0, spawnIn = 0, last = 0, raf = 0;
+  const picture = src => { const i = new Image(); i.decoding = "async"; i.src = src; i.onload = () => { if (state !== "playing") draw(); }; return i; };
+  const ART = { scam: picture("./img/preserved-wooly.webp"), honest: picture("./img/sumatran.webp") };
   let cells = []; // one slot per window: null, or { kind, left, total, pitch, hit }
 
   const board = window.QSEWScores.create({ key: "qsew-scores-scammer", game: "scammer", note: "score2Note", form: "score2Form", input: "score2Name", save: "score2Save", label: "score2FormLabel", body: "score2Body", onChange: () => hud() });
@@ -38,31 +40,21 @@
     spawnIn = Math.max(0.3, 0.9 / level) * (0.7 + Math.random() * 0.6);
   }
 
-  // ----- drawing: simple original shapes -----
+  // ----- drawing -----
   function drawWindow(b, c) {
     ctx.fillStyle = "#132720"; ctx.strokeStyle = "#27463b"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.rect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); ctx.fill(); ctx.stroke();
     if (!c) return;
-    const cx = b.x + b.w / 2, cy = b.y + b.h * 0.5, r = Math.min(b.w, b.h) * 0.2;
+    const cx = b.x + b.w / 2;
     const rise = Math.min(1, (c.total - c.left) / 0.12, c.left / 0.12);     // pops up and ducks back down
-    const y = cy + (1 - Math.max(0, rise)) * r * 1.6;
     ctx.save(); ctx.beginPath(); ctx.rect(b.x + 6, b.y + 6, b.w - 12, b.h - 12); ctx.clip();
-    if (c.kind === "scam") {
-      ctx.fillStyle = "#7a1f27"; ctx.beginPath(); ctx.arc(cx, y, r * 1.25, Math.PI, 0); ctx.lineTo(cx + r * 1.25, y + r * 1.2); ctx.lineTo(cx - r * 1.25, y + r * 1.2); ctx.closePath(); ctx.fill(); // hood
-      ctx.fillStyle = "#e9c9a8"; ctx.beginPath(); ctx.arc(cx, y, r * 0.8, 0, Math.PI * 2); ctx.fill();                                             // face
-      ctx.fillStyle = "#16181d"; ctx.fillRect(cx - r * 0.85, y - r * 0.32, r * 1.7, r * 0.42);                                                    // eye mask
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx - r * 0.33, y - r * 0.11, r * 0.09, 0, Math.PI * 2); ctx.arc(cx + r * 0.33, y - r * 0.11, r * 0.09, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#16181d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, y + r * 0.2, r * 0.38, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // grin
-      ctx.fillStyle = "#f2c14e"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(c.pitch, cx, b.y + 18, b.w - 16);
-    } else {
-      ctx.fillStyle = "#2f6fb0"; ctx.beginPath(); ctx.arc(cx, y + r * 1.25, r * 1.1, Math.PI, 0); ctx.closePath(); ctx.fill();                       // shoulders
-      ctx.fillStyle = "#e9c9a8"; ctx.beginPath(); ctx.arc(cx, y, r * 0.8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#16181d"; ctx.beginPath(); ctx.arc(cx - r * 0.3, y - r * 0.12, r * 0.08, 0, Math.PI * 2); ctx.arc(cx + r * 0.3, y - r * 0.12, r * 0.08, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#16181d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, y + r * 0.12, r * 0.36, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-      ctx.fillStyle = "#4ade80"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("✓ just saying hi", cx, b.y + 18, b.w - 16);
-    }
+    const art = ART[c.kind];
+    const ah = Math.min((b.h - 12) * 0.86, (b.w - 12) * 370 / 400), aw = ah * 400 / 370; // the pictures are 400 x 370; fit the whole rhino in the window
+    const top = b.y + b.h - 6 - ah + (1 - Math.max(0, rise)) * ah;          // rises from the bottom of the window
+    if (art.complete && art.naturalWidth) ctx.drawImage(art, cx - aw / 2, top, aw, ah);
+    ctx.fillStyle = "rgba(10,21,18,.78)"; ctx.fillRect(b.x + 6, b.y + 6, b.w - 12, 22);  // dark strip so the words stay readable
+    ctx.fillStyle = c.kind === "scam" ? "#f2c14e" : "#4ade80"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(c.kind === "scam" ? c.pitch : "✓ just saying hi", cx, b.y + 17, b.w - 16);
     ctx.restore();
     if (c.hit) { ctx.fillStyle = c.hit > 0 ? "rgba(74,222,128,.28)" : "rgba(255,107,107,.32)"; ctx.fillRect(b.x + 5, b.y + 5, b.w - 10, b.h - 10); }
   }
@@ -75,7 +67,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#0d1c17"; ctx.fillRect(0, 0, W, H);
     for (let k = 0; k < COLS * ROWS; k++) drawWindow(cellBox(k), state === "idle" ? null : cells[k]);
-    if (state === "idle") message(["Catch the Scammer", "Tap the masked scammers (+10).", "Don't tap honest people. Don't let scammers escape."]);
+    if (state === "idle") message(["Catch the Scammer", "Tap the skeleton rhinos (+10).", "Leave the brown rhinos alone."]);
     if (state === "over") message(["Game over", "Score " + score, "Tap Play again"]);
   }
 
