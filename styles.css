@@ -97,3 +97,7 @@ footer p+p{margin-top:8px}
 .views{display:inline-flex;margin:12px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .views button{border:none;border-radius:0;background:var(--panel2);font-weight:700;padding:8px 14px}
 .views button[aria-selected=true]{background:var(--pine);color:#fff}
+
+/* Projections (Liquidity section) */
+.key.mid{color:var(--accent)}.key.band{color:#8fb7a3}
+#projPanel .section-head{margin-bottom:6px}

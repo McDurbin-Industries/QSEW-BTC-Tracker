@@ -43,6 +43,10 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 The site has two top-level sections: **Liquidity** (the landing page) and **Asset tracker** (the tracker tabs). Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#liquidity` or no link opens Liquidity.
 
+## Projections (Liquidity)
+
+The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. These are not model forecasts: for each number of days ahead (every 3 days up to 90), the page takes every past stretch of that length in the coin's own Binance history and applies the 10th, 50th and 90th percentile of those price changes to the live price. The chart shows the last 90 days, the typical (median) path and the band holding 8 in 10 past results; a table gives 7, 30 and 90 days. Not a prediction and not financial advice.
+
 ## Follow the money graph (Liquidity)
 
 One bar chart over 30 days, 90 days or 1 year, with two measures:
