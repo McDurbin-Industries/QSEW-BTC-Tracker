@@ -102,7 +102,7 @@ footer p+p{margin-top:8px}
 .key.mid{color:var(--accent)}.key.band{color:#8fb7a3}
 #projPanel .section-head{margin-bottom:6px}
 
-footer a{color:var(--accent)}
+a{color:var(--accent)} /* gold links stay readable on the dark background */
 
 /* Arcade page: countdown and mini-game */
 .satire-tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#0a1512;background:var(--accent);border-radius:6px;padding:2px 8px;margin-bottom:8px}
@@ -127,3 +127,13 @@ footer a{color:var(--accent)}
 .score-title{margin:10px 0 4px}
 .score-table td:nth-child(2){font-weight:800;letter-spacing:3px;color:var(--accent)}
 .score-table tr.latest td{background:#1d3a2f}
+
+@media(max-width:650px){
+  /* Game picker: on phones the three game names share the width, so none runs off the screen */
+  #gamePick{gap:4px}
+  #gamePick button{flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.25;font-size:14px;padding:10px 4px}
+  /* Bitcoin versus gold: one short row per number (name left, number right) instead of three tall boxes */
+  .doom-grid{gap:8px}
+  .doom-grid .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
+  .doom-grid .value{margin-top:0;font-size:18px;text-align:right}
+}

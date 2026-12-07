@@ -982,7 +982,7 @@
     const need = goldCap / supply;                  // Bitcoin price at which the two are equal
     if (share >= 100) {
       setText("doomGap", "0.0% to go");
-      setText("doomLine", "It happened: all Bitcoin is worth more than all gold. The dollar is still backed by the US government.");
+      setText("doomLine", "It happened: all Bitcoin is worth more than all gold.");
     } else {
       setText("doomGap", (100 - share).toFixed(1) + "% to go");
       setText("doomLine", "Bitcoin would have to multiply " + (goldCap / btcCap).toFixed(1) + " times to catch gold.");
