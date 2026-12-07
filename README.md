@@ -4,12 +4,12 @@ A simple web page with nine tabs that all use the same layout: **BTC** (Bitcoin)
 
 Every tab shows: the latest price, change since the previous close, previous close, change over 7 days, 30 days and 1 year, highest and lowest in the last year, the chart, price levels, and past price moves. Currencies are shown as the value of 1 unit in US dollars, so a rising line means the currency got stronger, the same as every other tab.
 
-The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda`, `#antb`, `#wti`, `#brent`, `#gas`, `#fx` or `#crypto` at the end of the address, or to one choice with `#fx-JPY` or `#crypto-SOL`.
+The NVIDIA tab shows NVDAB, a token on Binance that tracks NVIDIA shares (NASDAQ: NVDA). It trades around the clock and can differ from the official NVIDIA share price. It started trading in June 2026. Sections that need more history than exists show "Not enough history yet". The ANTB tab shows a token on Binance that tracks Anthropic shares (NASDAQ: ANT), listed November 2026, so most of its sections fill in over the following months. Link straight to a tab with `#btc`, `#nvda`, `#antb`, `#wti`, `#brent`, `#gas`, `#gold`, `#fx` or `#crypto` at the end of the address, or to one choice with `#fx-JPY` or `#crypto-SOL`.
 
 ## What the page shows
 
 - The current Bitcoin price, updated every 30 seconds.
-- The change, highest price and lowest price over the last 24 hours.
+- The change since the previous close.
 - The change over 7 days, 30 days and 1 year.
 - The highest and lowest price in the last year.
 - A chart of the daily closing price: 1 month, 3 months, 1 year, 2 years, 5 years, or all history since August 2017. Views longer than 1 year use a log scale.
@@ -22,12 +22,12 @@ None of these are predictions.
 
 ## Where the numbers come from
 
-Every number comes from Binance public market data for BTC/USDT, NVDAB/USDT and ANTB/USDT:
+The BTC, NVDAB, ANTB, GOLD and CRYPTO tabs use Binance public market data (oil, gas and FX sources are listed in their own sections below):
 
-- Current price and 24-hour numbers: `https://data-api.binance.vision/api/v3/ticker/24hr`
+- Current price: `https://data-api.binance.vision/api/v3/ticker/price`
 - Daily prices: `https://data-api.binance.vision/api/v3/klines` (one price per day, days run midnight to midnight UTC; history starts 17 August 2017)
 
-USDT is a digital token designed to stay worth about one US dollar, so these prices are close to, but not exactly, US dollar prices. The page uses no accounts, passwords or keys.
+USDT is a digital token designed to stay worth about one US dollar, so these prices are close to, but not exactly, US dollar prices. The price feeds need no accounts, passwords or keys.
 
 The page is for general information only. It is not financial advice.
 
@@ -41,7 +41,7 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 ## Sections
 
-The site has two top-level sections: **Liquidity** (the landing page) and **Asset tracker** (the tracker tabs). Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#liquidity` or no link opens Liquidity.
+The site has three top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs) and **Arcade**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade` opens the Arcade; `#liquidity` or no link opens Liquidity.
 
 ## Projections (Liquidity)
 
@@ -49,11 +49,15 @@ The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. The
 
 ## Arcade
 
-A third section, **Arcade** (`#arcade`), with two things:
+The third section, **Arcade** (`#arcade`), has two panels and three games:
 
 - **Roots Rhinos mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a link to @rootsrhinos on X.
 - **Bitcoin versus gold**: satire, clearly labelled. With real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
-- **Stack Sats**: a small catching game in `arcade.js`. It reads no prices and sends nothing; a top-10 high score table with three-letter names is kept on the device (browser storage), not shared between visitors. All artwork is drawn in code.
+- **Stack Sats**: a small catching game in `arcade.js`.
+- **Catch the Scammer**: a tapping game in `scammer.js`.
+- **Exit Liquidity**: a coin-flip game played with fake Rhino Bucks, in `inout.js`.
+
+The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). All artwork is drawn in code.
 
 ## Follow the money graph (Liquidity)
 
@@ -111,6 +115,7 @@ Open `localhost:8000` in your browser.
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
 - `gamepick.js` — switches between the games
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
+- `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
 ## Ownership
