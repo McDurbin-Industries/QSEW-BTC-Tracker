@@ -1,0 +1,12 @@
+-- Clears the shared top 10 for Exit Liquidity (game id 'inout'), at the owner's request on 2026-12-07.
+-- Why: the game's rules changed from In/Out to Bet UP / Bet DOWN / Out, so scores earned under the old rules are not a fair comparison.
+-- STATUS: to be run once on the Supabase project, right after the new rules are published. The publish job does not run it.
+--
+-- Record of the scores this removes (all four rows on the table when this was written):
+--   name  score  saved (UTC)
+--   TCB   176    2026-12-07 12:39
+--   TCB    92    2026-12-07 19:00
+--   TCB    15    2026-12-07 11:51
+--   TCB     3    2026-12-07 15:32
+-- Other games' scores are not touched.
+delete from public.arcade_scores where game = 'inout';

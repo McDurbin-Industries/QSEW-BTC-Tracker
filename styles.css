@@ -118,6 +118,7 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 #game3{height:220px;touch-action:auto}
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+#game3Exit{flex-basis:100%}
 .game-buttons button{flex:1 1 40%;font-size:15px;font-weight:700;padding:12px 10px;color:var(--text)}
 .doom-timer{font-size:clamp(30px,9vw,56px);font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;margin:8px 0 0}
 .doom-units{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px}

@@ -191,25 +191,28 @@
           <h2 id="game3Title">Exit Liquidity</h2>
           <button type="button" id="game3Start" class="active">Play</button>
         </div>
-        <p class="muted small">Played with fake money called Rhino Bucks (RB). A made-up price rises and dips every beat. You start not in: tap In to join. While you are IN, your RB rise and dip with it. While you are OUT, they stay the same. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
-        <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Price <b id="game3Price">—</b> · Position <b id="game3Pos">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
+        <p class="muted small">Played with fake money called Rhino Bucks (RB). A made-up price rises and dips every beat. Bet UP and your RB grow when the price rises and shrink when it dips. Bet DOWN and it is the reverse: your RB grow when the price dips and shrink when it rises. While you are OUT, they stay the same. Press "Exit liquidity" to keep your RB as your score. Hit 0 RB and you are liquidated with no score.</p>
+        <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Price <b id="game3Price">—</b> · Bet <b id="game3Pos">—</b> · This bet <b id="game3Bet">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
         <canvas id="game3" class="game-canvas" role="img" aria-label="Line chart of the made-up price rising and dipping"></canvas>
         <div class="game-buttons">
-          <button type="button" id="game3In" aria-pressed="false" disabled>In</button>
+          <button type="button" id="game3In" aria-pressed="false" disabled>Bet UP ▲</button>
+          <button type="button" id="game3Down" aria-pressed="false" disabled>Bet DOWN ▼</button>
           <button type="button" id="game3Out" aria-pressed="false" disabled>Out</button>
-          <button type="button" id="game3X2" aria-pressed="false" disabled>2x option: off</button>
+          <button type="button" id="game3X2" aria-pressed="false" disabled>2x: off</button>
           <button type="button" id="game3Exit" disabled>Exit liquidity</button>
         </div>
         <p class="small" id="game3Status" role="status" aria-live="polite"></p>
         <details>
           <summary>Read more: the rules</summary>
           <ul class="muted small">
-            <li>The price is made up. Each beat (a little under one second) a fair coin decides: 50/50 it rises or dips. It moves whether you are in or out.</li>
-            <li>Each move starts at 10% and grows by 2% each cycle, up to 40%. While you are IN, your RB move by the same percent.</li>
-            <li>The 2x option doubles the effect on your RB, for rises and for dips.</li>
-            <li>On the chart, thick green and red pieces are moves you were in for. Thin grey pieces are moves you sat out.</li>
-            <li>A cycle is 5 beats. After your first tap on Out, sitting OUT for a whole cycle costs 1 RB. Waiting at the start costs nothing, and a cycle you were in for never costs the 1 RB.</li>
-            <li>Tapping Out also switches the 2x option off.</li>
+            <li>The price is made up. Each beat (a little under one second) a fair coin decides: 50/50 it rises or dips. It moves whatever you do, and no bet can change the odds.</li>
+            <li>You start with no bet on. Nothing happens to your RB until you tap Bet UP or Bet DOWN.</li>
+            <li>Each move starts at 10% and grows by 2% each cycle, up to 40%. With a bet on, your RB move by the same percent: up if you bet the right way, down if you bet the wrong way.</li>
+            <li>2x doubles the effect on your RB, for gains and for losses. A wrong bet at 2x can empty you fast.</li>
+            <li>"This bet" shows what the bet you are holding has gained or lost since you placed it. Changing between UP and DOWN starts a new bet.</li>
+            <li>On the chart, a thick green piece is a move your bet gained on. A thick red piece is a move it lost on. Thin grey pieces are moves with no bet on.</li>
+            <li>A cycle is 5 beats. After your first tap on Out, sitting OUT for a whole cycle costs 1 RB. Waiting at the start costs nothing, and a cycle you had a bet on never costs the 1 RB.</li>
+            <li>Tapping Out also switches 2x off.</li>
             <li>You start with 100 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
           </ul>
         </details>
@@ -226,7 +229,7 @@
           </table>
         </div>
         <p class="muted small" id="score3Note">Loading the shared table…</p>
-        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game of chance for fun: not trading advice, and not financial advice.</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game of chance for fun: not trading advice, and not financial advice. Betting real money on prices, in either direction, can lose it quickly.</p>
       </section>
 
       <section class="panel" id="gameRugscan" aria-labelledby="game4Title" hidden>
