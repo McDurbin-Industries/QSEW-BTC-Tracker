@@ -58,6 +58,8 @@ The third section, **Arcade** (`#arcade`), has two panels and four games:
 - **Exit Liquidity**: a coin-flip game played with fake Rhino Bucks, in `inout.js`.
 - **Rugscanner Pro**: Minesweeper with one addition, in `rugscan.js`. The board (up to 11 tiles per row and 11 rows, scaled to the device) hides 10 Ruggers (the mines) and 5 Scanners; a Rugger and a Scanner never share a tile. Uncovering a Scanner safely reveals one hidden Rugger. Three Ruggers uncovered by the player loses. Uncovering every plain tile wins. Score, on a win only: +10 per Rugger never hit, −10 per Rugger hit, −5 per Scanner used, doubled once per unused Scanner, then multiplied by a time bonus that starts at ×600 and drops by 1 each second (minimum ×1). The highest possible score is 1,920,000. Its high scores are in their own panel below the game. The two characters are Roots Rhinos artwork in `img/`.
 
+Stack Sats, Catch the Scammer and Rugscanner Pro each have a Pause button beside the Play button, above the game. While paused nothing moves, taps do nothing, and in Catch the Scammer and Rugscanner Pro the board is covered so a pause gives no extra time to look. Rugscanner Pro's clock stops while paused.
+
 The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the rhinos in Stack Sats, Catch the Scammer and Rugscanner Pro, all artwork is drawn in code.
 
 ## Follow the money graph (Liquidity)

@@ -21,7 +21,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const canvas = $("game4"), startBtn = $("game4Start"), modeBtn = $("game4Mode"), statusEl = $("game4Status");
+  const canvas = $("game4"), startBtn = $("game4Start"), pauseBtn = $("game4Pause"), modeBtn = $("game4Mode"), statusEl = $("game4Status");
   if (!canvas || !startBtn || !modeBtn || !statusEl || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
   const RUGGERS = 10, SCANNERS = 5, MAX_HITS = 3;
@@ -30,6 +30,7 @@
   const MAX_SCORE = 2_000_000;                                    // the database allows up to this for this game
   const NUM_COLORS = ["", "#7ca8ff", "#4ade80", "#ff6b6b", "#c084fc", "#f2c14e", "#5eead4", "#f3f6f1", "#b3c4ba"];
   let W = 320, cols = MAX_COLS, cell = 29, state = "idle";       // idle | playing | won | lost
+  let paused = false;   // true while the player has pressed Pause: the clock stops and the board is covered
   let cells = [], placed = false, hits = 0, used = 0, elapsed = 0, lastTick = 0, flagMode = false, finalScore = 0;
 
   const picture = src => { const i = new Image(); i.decoding = "async"; i.src = src; i.onload = () => draw(); return i; };
@@ -121,7 +122,7 @@
         hits + " hit (−" + 10 * hits + "), " + used + " Scanners used (−" + 5 * used + "), " + unused + " unused (×" + 2 ** unused + "), time bonus ×" + t + "." + (table ? " That makes the table." : ""));
     } else say("Rugged " + MAX_HITS + " times. Game over, no score.");
     startBtn.textContent = "Play again";
-    hud(); draw();
+    setPaused(false); hud(); draw();
   }
 
   // ----- drawing -----
@@ -167,6 +168,11 @@
         ctx.fillText(String(c.n), x + cell / 2, y + cell / 2 + 1);
       }
     });
+    if (state === "playing" && paused) {   // covered completely, so the stopped clock cannot be used as thinking time
+      ctx.fillStyle = "#0d1c17"; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#f3f6f1";
+      ["Paused", "The clock is stopped.", "Press Resume to carry on."].forEach((l, k) => { ctx.font = (k === 0 ? "bold 22px" : "14px") + " system-ui, sans-serif"; ctx.fillText(l, W / 2, H / 2 - 24 + k * 28, W - 20); });
+    }
     if (state === "idle") {
       ctx.fillStyle = "rgba(10,21,18,.74)"; ctx.fillRect(0, 0, W, H);
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#f3f6f1";
@@ -175,11 +181,21 @@
   }
 
   // ----- controls -----
+  function setPaused(on) {
+    paused = on && state === "playing";
+    if (pauseBtn) {
+      pauseBtn.disabled = state !== "playing";
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      pauseBtn.setAttribute("aria-pressed", String(paused));
+    }
+    lastTick = performance.now();
+    draw();
+  }
   function start() {
     board.cancel();
     state = "idle"; fit(); blank();
     state = "playing"; hits = 0; used = 0; elapsed = 0; finalScore = 0; lastTick = performance.now();
-    startBtn.textContent = "Restart";
+    startBtn.textContent = "Restart"; setPaused(false);
     say("Tap any tile to begin. The clock starts on your first tap.");
     hud(); draw();
   }
@@ -196,24 +212,25 @@
   }
   function toggleFlag(k) { const c = cells[k]; if (!c.open) c.flag = !c.flag; }
   canvas.addEventListener("click", e => {
-    if (state !== "playing") return;
+    if (state !== "playing" || paused) return;
     const k = tileAt(e); if (k < 0) return;
     if (flagMode) toggleFlag(k); else uncover(k);
     hud(); draw();
   });
   canvas.addEventListener("contextmenu", e => {   // right-click on a computer places a flag
     e.preventDefault();
-    if (state !== "playing") return;
+    if (state !== "playing" || paused) return;
     const k = tileAt(e); if (k < 0) return;
     toggleFlag(k); draw();
   });
   startBtn.addEventListener("click", start);
   modeBtn.addEventListener("click", () => setMode(!flagMode));
+  if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
 
   // The clock only runs while the game is on screen and a first tile has been uncovered.
   setInterval(() => {
     const now = performance.now();
-    if (state === "playing" && placed && canvas.offsetParent && !document.hidden) { elapsed += Math.min((now - lastTick) / 1000, 1); hud(); }
+    if (state === "playing" && placed && !paused && canvas.offsetParent && !document.hidden) { elapsed += Math.min((now - lastTick) / 1000, 1); hud(); }
     lastTick = now;
   }, 250);
   window.addEventListener("resize", fit);
