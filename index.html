@@ -18,6 +18,7 @@
   <script src="./arcade.js?v=__BUILD__" defer></script>
   <script src="./scammer.js?v=__BUILD__" defer></script>
   <script src="./inout.js?v=__BUILD__" defer></script>
+  <script src="./rugscan.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
 </head>
 <body>
@@ -128,6 +129,7 @@
         <button type="button" role="tab" data-game="gameStack" aria-selected="true">Stack Sats</button>
         <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
         <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
+        <button type="button" role="tab" data-game="gameRugscan" aria-selected="false">Rugscanner Pro</button>
       </nav>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
@@ -218,6 +220,50 @@
         </div>
         <p class="muted small" id="score3Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game of chance for fun: not trading advice, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameRugscan" aria-labelledby="game4Title" hidden>
+        <div class="section-head">
+          <h2 id="game4Title">Rugscanner Pro</h2>
+          <button type="button" id="game4Start" class="active">Play</button>
+        </div>
+        <p class="muted small">Like Minesweeper. The board hides 10 Ruggers and 5 Scanners. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <p class="game-hud">Ruggers hit <b id="game4Hits">—</b> · Scanners used <b id="game4Used">—</b> · Time bonus <b id="game4Time">—</b> · Best <b id="game4Best">0</b></p>
+        <canvas id="game4" class="game-canvas" aria-label="Arcade game: a grid of covered tiles. Uncover the plain tiles and avoid the hidden Ruggers"></canvas>
+        <div class="game-buttons">
+          <button type="button" id="game4Mode" aria-pressed="false">Tap does: uncover</button>
+        </div>
+        <p class="small" id="game4Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules and the score</summary>
+          <ul class="muted small">
+            <li>Your first tap is always safe. The clock starts on that tap.</li>
+            <li>A blank tile has no Ruggers touching it, so the tiles around it open by themselves. Scanners stay covered when that happens.</li>
+            <li>Press "Tap does: uncover" to switch to placing flags. Flags are notes for you. They do not change the score.</li>
+            <li>You only score if you win.</li>
+            <li>+10 for each Rugger you never hit. −10 for each Rugger you hit. −5 for each Scanner you used.</li>
+            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32.</li>
+            <li>Then it is multiplied by the time bonus. It starts at ×600 and drops by 1 every second, down to ×1.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score4Form" hidden autocomplete="off">
+          <label for="score4Name" id="score4FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score4Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score4FormLabel" />
+          <button type="submit" id="score4Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">A "rug pull" is a scam where the people behind a project take the money and disappear. The characters are made up. This is a game for fun: not a scam checker, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameRugscanScores" aria-labelledby="score4Title" hidden>
+        <h2 id="score4Title">Rugscanner Pro high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score4Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score4Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
     </div>
 

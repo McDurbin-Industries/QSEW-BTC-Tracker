@@ -49,15 +49,16 @@ The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. The
 
 ## Arcade
 
-The third section, **Arcade** (`#arcade`), has two panels and three games:
+The third section, **Arcade** (`#arcade`), has two panels and four games:
 
 - **Roots Rhinos mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a link to @rootsrhinos on X.
 - **Bitcoin versus gold**: satire, clearly labelled. With real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
 - **Stack Sats**: a small catching game in `arcade.js`. Three rhinos slide back and forth across the top and drop things from wherever they are: the one in the purple jacket drops Rhino Buck coins, drawn in code as a purple-to-green coin marked "RB" (catch them; Rhino Bucks are made-up game coins, not money), the one in the pinstripe suit drops gold bars and the one in the leather jacket drops oil barrels (both cost a life). Their pictures are Roots Rhinos artwork in `img/`.
 - **Catch the Scammer**: a tapping game in `scammer.js`. Tap the scammers (Preserved Wooly, the skeleton rhino) and leave the honest ones (Sumatran, the brown rhino) alone. Their pictures are Roots Rhinos artwork in `img/`.
 - **Exit Liquidity**: a coin-flip game played with fake Rhino Bucks, in `inout.js`.
+- **Rugscanner Pro**: Minesweeper with one addition, in `rugscan.js`. The board (up to 11 tiles per row and 11 rows, scaled to the device) hides 10 Ruggers (the mines) and 5 Scanners; a Rugger and a Scanner never share a tile. Uncovering a Scanner safely reveals one hidden Rugger. Three Ruggers uncovered by the player loses. Uncovering every plain tile wins. Score, on a win only: +10 per Rugger never hit, −10 per Rugger hit, −5 per Scanner used, doubled once per unused Scanner, then multiplied by a time bonus that starts at ×600 and drops by 1 each second (minimum ×1). The highest possible score is 1,920,000. Its high scores are in their own panel below the game. The two characters are Roots Rhinos artwork in `img/`.
 
-The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the rhinos in Stack Sats and Catch the Scammer, all artwork is drawn in code.
+The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the rhinos in Stack Sats, Catch the Scammer and Rugscanner Pro, all artwork is drawn in code.
 
 ## Follow the money graph (Liquidity)
 
@@ -114,8 +115,11 @@ Open `localhost:8000` in your browser.
 - `img/stack-rb.webp`, `img/stack-gold.webp`, `img/stack-oil.webp` — the three Stack Sats rhinos (small copies of the Roots Rhinos artwork)
 - `img/preserved-wooly.webp`, `img/sumatran.webp` — the two Catch the Scammer characters (small copies of the Roots Rhinos artwork)
 - `inout.js` — the Exit Liquidity mini-game: a game played with fake points called Rhino Bucks (RB): a made-up price rises or dips on a fair coin flip each beat, and the player chooses when to be in, out, or to exit. The rules are at the top of the file and behind "Read more" on the page
+- `rugscan.js` — the Rugscanner Pro mini-game. The rules and the score are at the top of the file and behind "Read more" on the page
+- `img/scanner.webp`, `img/rugger.webp` — the two Rugscanner Pro characters (small copies of the Roots Rhinos artwork)
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
 - `gamepick.js` — switches between the games
+- `db/2026-12-07_add_rugscan.sql` — the database change that lets the shared high score table accept Rugscanner Pro. It was applied to the Supabase project on 2026-12-07 and is kept as a record; the publish job does not run it
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
@@ -129,7 +133,7 @@ Open `localhost:8000` in your browser.
 The top 10 scores per game from all players are kept in a Supabase database (project "QSEW Asset Tracker", free plan), table `public.arcade_scores`.
 
 - The site uses the project's address and its **publishable key**. Both are public by design and are in `scores.js`. The secret key is never used and must never be put in this repo.
-- The table has Row Level Security on. Visitors can only read it. New scores go through one database function, `public.submit_score(game, name, score)`, which checks the game name, that the name is exactly three capital letters and not on a blocked list, that the score is a positive whole number up to 1,000,000 (a multiple of 10 for Stack Sats and Catch the Scammer), and then keeps only the top 10 for that game.
+- The table has Row Level Security on. Visitors can only read it. New scores go through one database function, `public.submit_score(game, name, score)`, which checks the game name, that the name is exactly three capital letters and not on a blocked list, that the score is a positive whole number up to 1,000,000 (a multiple of 10 for Stack Sats and Catch the Scammer; for Rugscanner Pro, up to 2,000,000 and a multiple of 5), and then keeps only the top 10 for that game.
 - When a player saves a name, only the game, the three letters and the score are sent. On each visit, a device also offers any of its own saved scores that would make the top 10.
 - If the database cannot be reached, the tables show the scores saved on the device instead.
 - Limits: a score is whatever the browser sends, so a determined person can submit a fake one. Free Supabase projects are paused after about a week of low activity; the daily publish job reads the table once to count as activity, which Supabase says usually helps but does not guarantee. A paused project is resumed from the Supabase dashboard.
