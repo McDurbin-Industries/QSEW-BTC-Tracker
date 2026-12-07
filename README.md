@@ -56,6 +56,10 @@ One bar chart over 30 days, 90 days or 1 year, with two measures:
 
 Trackers without history covering the whole period are left out.
 
+## Older NVIDIA token history (optional)
+
+Binance listed its NVIDIA token (NVDAB) in June 2026. To show earlier prices, `scripts/fetch_tokens.py` fetches one daily price for NVDAx, a different NVIDIA token, from CoinGecko's free public API (up to 1 year) and writes `data/token_history.json`. The site puts those days in front of the NVDAB history on the NVDAB tab only, says so in the tab's note, and shows the required "Data provided by CoinGecko" link in the footer. The step is optional: if CoinGecko can't be reached or the coin can't be matched exactly, the site publishes without it. These prices are never used in the money-flow graph.
+
 ## Oil tabs (WTI, BRENT)
 
 Daily crude oil closing prices and the weekly US average regular gasoline price, from the U.S. Energy Information Administration (EIA). EIA data is public domain. `scripts/fetch_oil.py` downloads the EIA files and writes `data/oil.json`; the GitHub workflow runs it once a day and publishes it with the site. If any EIA file is missing, malformed or stale, nothing is published and the previous version stays live.
