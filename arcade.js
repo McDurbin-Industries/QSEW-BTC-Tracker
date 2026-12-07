@@ -9,12 +9,60 @@
   const KEY = "qsew-arcade-best";
   const H = 420;                 // playfield height in CSS pixels
   const LIVES = 3;
+  const SCORES_KEY = "qsew-arcade-scores", MAX_SCORES = 10;
   let W = 320, best = 0, state = "idle"; // idle | playing | over
+  let scores = [], latest = null; // latest = the entry just saved, highlighted in the table
   let score, lives, items, wallet, spawnIn, elapsed, last = 0, raf = 0, flash = 0;
   const keys = { left: false, right: false };
 
   try { best = Math.max(0, Number(localStorage.getItem(KEY)) || 0); } catch { /* storage may be blocked */ }
   function saveBest() { try { localStorage.setItem(KEY, String(best)); } catch { /* ignore */ } }
+
+  // ----- high score table (kept on this device) -----
+  // Anything read back from storage is checked strictly, so a tampered entry can never be shown or break the table.
+  const validEntry = e => e && typeof e.n === "string" && /^[A-Z]{3}$/.test(e.n) && Number.isInteger(e.s) && e.s > 0 && e.s < 1e9 && typeof e.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d);
+  function loadScores() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SCORES_KEY) || "[]");
+      scores = Array.isArray(raw) ? raw.filter(validEntry).map(e => ({ n: e.n, s: e.s, d: e.d })) : [];
+    } catch { scores = []; }
+    scores.sort((a, b) => b.s - a.s); scores = scores.slice(0, MAX_SCORES);
+    if (scores.length) best = Math.max(best, scores[0].s);
+  }
+  function saveScores() { try { localStorage.setItem(SCORES_KEY, JSON.stringify(scores)); } catch { /* storage may be blocked: the table still works until the page closes */ } }
+  const qualifies = s => s > 0 && (scores.length < MAX_SCORES || s > scores[scores.length - 1].s);
+  function renderScores() {
+    const tb = $("scoreBody");
+    tb.replaceChildren();
+    if (!scores.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 4; td.textContent = "No scores yet. Be the first."; tr.appendChild(td); tb.appendChild(tr);
+      return;
+    }
+    scores.forEach((e, k) => {
+      const tr = document.createElement("tr");
+      if (e === latest) tr.className = "latest";
+      for (const text of [String(k + 1), e.n, String(e.s), e.d]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); } // text only, never HTML
+      tb.appendChild(tr);
+    });
+  }
+  const form = $("scoreForm"), nameIn = $("scoreName"), saveBtn = $("scoreSave");
+  let pending = 0; // the score waiting for its three letters
+  const cleanName = () => nameIn.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+  nameIn.addEventListener("input", () => { nameIn.value = cleanName(); saveBtn.disabled = nameIn.value.length !== 3; });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const n = cleanName();
+    if (n.length !== 3 || !qualifies(pending)) return;
+    latest = { n, s: pending, d: new Date().toISOString().slice(0, 10) };
+    scores.push(latest); scores.sort((a, b) => b.s - a.s); scores = scores.slice(0, MAX_SCORES);
+    saveScores(); pending = 0; form.hidden = true;
+    best = Math.max(best, scores[0].s); saveBest(); hud(); renderScores();
+  });
+  function askName(s) {
+    pending = s; nameIn.value = ""; saveBtn.disabled = true; form.hidden = false;
+    $("scoreFormLabel").textContent = (scores.length === 0 || s > scores[0].s ? "New high score! " : "You made the table! ") + "Enter 3 letters:";
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -106,6 +154,7 @@
   }
   function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
   function start() {
+    form.hidden = true; pending = 0; // starting again skips an unsaved score
     resize(); reset(); state = "playing"; hud();
     startBtn.textContent = "Restart";
     stopLoop(); last = 0; raf = requestAnimationFrame(step);
@@ -115,6 +164,7 @@
     if (score > best) { best = score; saveBest(); }
     hud(); draw();
     startBtn.textContent = "Play again";
+    if (qualifies(score)) askName(score);
   }
 
   // ----- controls -----
@@ -137,5 +187,6 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state === "playing" && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
   document.addEventListener("qsew:section", () => { resize(); if (state === "playing" && !raf && canvas.offsetParent) { last = 0; raf = requestAnimationFrame(step); } });
 
+  loadScores(); renderScores();
   hud(); resize();
 })();

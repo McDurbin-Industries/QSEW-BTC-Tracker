@@ -117,3 +117,10 @@ footer a{color:var(--accent)}
 .doom-units{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px}
 .doom-sub{margin-top:6px}
 .doom-gap{font-size:24px;font-weight:800;margin:4px 0}
+.score-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;padding:10px;border:1px solid var(--accent);border-radius:10px;background:#152a23}
+.score-form label{font-weight:700;color:var(--accent);font-size:14px}
+.score-form input{width:84px;text-align:center;text-transform:uppercase;letter-spacing:6px;font:inherit;font-size:20px;font-weight:800;background:#0a1512;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 4px 6px 10px}
+.score-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.score-title{margin:10px 0 4px}
+.score-table td:nth-child(2){font-weight:800;letter-spacing:3px;color:var(--accent)}
+.score-table tr.latest td{background:#1d3a2f}

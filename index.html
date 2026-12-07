@@ -124,7 +124,19 @@
         <p class="muted small">Catch the Bitcoin (+10). Gold bars and oil barrels cost a life. Drag your finger, or use the arrow keys.</p>
         <p class="game-hud">Score <b id="gameScore">0</b> · Lives <b id="gameLives">—</b> · Best <b id="gameBest">0</b></p>
         <canvas id="game" aria-label="Arcade game: catch falling Bitcoin and avoid gold bars and oil barrels"></canvas>
-        <p class="muted small">Just for fun. Not a prediction, and not financial advice.</p>
+        <form class="score-form" id="scoreForm" hidden autocomplete="off">
+          <label for="scoreName" id="scoreFormLabel">New high score! Enter 3 letters:</label>
+          <input id="scoreName" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="scoreFormLabel" />
+          <button type="submit" id="scoreSave" class="active" disabled>Save</button>
+        </form>
+        <h3 class="label score-title">High scores</h3>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="scoreBody"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small">High scores are saved on this device only. Just for fun: not a prediction, and not financial advice.</p>
       </section>
     </div>
 
