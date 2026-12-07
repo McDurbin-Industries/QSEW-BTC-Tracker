@@ -1,5 +1,7 @@
-// Arcade mini-game: "Stack Sats". Catch falling Bitcoin, dodge gold bars and oil barrels.
-// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js). All artwork is drawn here from simple shapes.
+// Arcade mini-game: "Stack Sats". Catch falling Rhino Buck (RB) coins, dodge gold bars and oil barrels.
+// Three rhinos slide back and forth across the top. Each one drops one kind of thing from wherever it is at that moment.
+// Self-contained and for fun only: it reads no prices. The only thing sent anywhere is a saved high score (three letters and the score, see scores.js).
+// The coin, gold bar, oil barrel and wallet are drawn here from simple shapes. The three rhinos are Roots Rhinos artwork from the site's owner, in img/.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -9,10 +11,24 @@
   const KEY = "qsew-arcade-best";
   const H = 420;                 // playfield height in CSS pixels
   const LIVES = 3;
+  const FALL_SCALE = ((H - 44) - (4 + 54 + 6)) / ((H - 44) + 20);  // new fall distance / old fall distance, to the top of the wallet
   const SCORES_KEY = "qsew-arcade-scores", MAX_SCORES = 10;
   let W = 320, best = 0, state = "idle"; // idle | playing | over
   let score, lives, items, wallet, spawnIn, elapsed, last = 0, raf = 0, flash = 0;
   const keys = { left: false, right: false };
+
+  // The droppers. "p" is how far across the top a rhino is (0 = left edge, 1 = right edge), "dir" is which way it is heading,
+  // and "cross" is how many seconds one trip across takes. Each has its own speed and start so they do not move as a pack.
+  const DROP_H = 54, DROP_W = DROP_H * 400 / 370, DROP_TOP = 4;   // the pictures are 400 x 370
+  const DROP_Y = DROP_TOP + DROP_H + 6;                              // things start falling from just under the rhinos
+  const picture = src => { const i = new Image(); i.decoding = "async"; i.src = src; i.onload = () => { if (state !== "playing") draw(); }; return i; };
+  const DROPPERS = {
+    btc:  { art: picture("./img/stack-rb.webp"),   p: 0.5,  dir: 1,  cross: 2.6 },   // purple jacket: drops the Rhino Buck coins ("btc" is only the old internal name)
+    gold: { art: picture("./img/stack-gold.webp"), p: 0.15, dir: 1,  cross: 4.1 },   // pinstripe suit: drops gold bars
+    oil:  { art: picture("./img/stack-oil.webp"),  p: 0.85, dir: -1, cross: 3.3 }    // leather jacket: drops oil barrels
+  };
+  const START = { btc: [0.5, 1], gold: [0.15, 1], oil: [0.85, -1] };
+  const dropperX = d => DROP_W / 2 + d.p * (W - DROP_W);
 
   try { best = Math.max(0, Number(localStorage.getItem(KEY)) || 0); } catch { /* storage may be blocked */ }
   function saveBest() { try { localStorage.setItem(KEY, String(best)); } catch { /* ignore */ } }
@@ -35,6 +51,7 @@
 
   function reset() {
     score = 0; lives = LIVES; items = []; elapsed = 0; spawnIn = 0.6; flash = 0;
+    for (const k in DROPPERS) { DROPPERS[k].p = START[k][0]; DROPPERS[k].dir = START[k][1]; }
     wallet = { x: W / 2, w: 70, h: 26, y: H - 44 };
     hud();
   }
@@ -48,16 +65,23 @@
     const level = 1 + elapsed / 20;                    // gets harder every 20 seconds
     const roll = Math.random();
     const kind = roll < 0.6 ? "btc" : roll < 0.82 ? "gold" : "oil";
-    items.push({ kind, x: 22 + Math.random() * (W - 44), y: -20, r: 16, vy: (95 + Math.random() * 60) * Math.min(level, 3.2), spin: Math.random() * 6 });
+    // The thing falls from where its rhino is right now. It starts lower than before (under the rhino instead of above the screen),
+    // so the speed is scaled down by the same share: the time it takes to reach the wallet is unchanged.
+    const x = Math.min(Math.max(dropperX(DROPPERS[kind]), 22), W - 22);
+    items.push({ kind, x, y: DROP_Y, r: 16, vy: (95 + Math.random() * 60) * Math.min(level, 3.2) * FALL_SCALE, spin: Math.random() * 6 });
     spawnIn = Math.max(0.28, 0.85 / Math.min(level, 3)) * (0.7 + Math.random() * 0.6);
   }
 
   // ----- drawing: simple original shapes -----
   function drawCoin(x, y, r) {
-    ctx.fillStyle = "#f2a900"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#c98700"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(r * 1.15) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("B", x, y + 1);
+    // A Rhino Buck: the site's own made-up points coin, purple fading to green, marked "RB". An original design, not any real coin's logo.
+    const g = ctx.createLinearGradient(x - r, y + r, x + r, y - r);
+    g.addColorStop(0, "#8b3fe0"); g.addColorStop(1, "#1fd6a0");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = "bold " + Math.round(r * 0.9) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,21,18,.55)"; ctx.strokeText("RB", x, y + 1);   // dark edge so the letters read on both colours
+    ctx.fillStyle = "#fff"; ctx.fillText("RB", x, y + 1);
   }
   function drawGold(x, y, r) {
     ctx.fillStyle = "#ffd65a"; ctx.strokeStyle = "#b8901f"; ctx.lineWidth = 2;
@@ -69,6 +93,14 @@
     ctx.beginPath(); ctx.rect(x - r * 0.8, y - r, r * 1.6, r * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = "#8493a5"; ctx.beginPath(); ctx.moveTo(x - r * 0.8, y - r * 0.35); ctx.lineTo(x + r * 0.8, y - r * 0.35); ctx.moveTo(x - r * 0.8, y + r * 0.35); ctx.lineTo(x + r * 0.8, y + r * 0.35); ctx.stroke();
     ctx.fillStyle = "#e8eef8"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("OIL", x, y);
+  }
+  function drawDroppers() {
+    for (const k of ["gold", "oil", "btc"]) {
+      const d = DROPPERS[k];
+      if (!d.art.complete || !d.art.naturalWidth) continue;
+      ctx.save(); ctx.translate(dropperX(d), DROP_TOP); ctx.scale(d.dir, 1);     // the artwork faces right; mirror it when heading left
+      ctx.drawImage(d.art, -DROP_W / 2, 0, DROP_W, DROP_H); ctx.restore();
+    }
   }
   function drawWallet() {
     const { x, y, w, h } = wallet;
@@ -85,7 +117,8 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#0d1c17"; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "#27463b"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, H - 14); ctx.lineTo(W, H - 14); ctx.stroke();
-    if (state === "idle") { message(["Stack Sats", "Catch the Bitcoin. Dodge gold and oil.", "Drag, or use the arrow keys."]); return; }
+    if (state === "idle") { drawDroppers(); message(["Stack Sats", "Catch the Rhino Bucks. Dodge gold and oil.", "Drag, or use the arrow keys."]); return; }
+    drawDroppers();
     for (const it of items) (it.kind === "btc" ? drawCoin : it.kind === "gold" ? drawGold : drawOil)(it.x, it.y, it.r);
     drawWallet();
     if (state === "over") message(["Game over", "Score " + score + (score >= best && score > 0 ? " · new best!" : ""), "Tap Play again"]);
@@ -97,6 +130,11 @@
     elapsed += dt; flash = Math.max(0, flash - dt);
     const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     wallet.x = Math.min(Math.max(wallet.x + move * 360 * dt, wallet.w / 2), W - wallet.w / 2);
+    for (const k in DROPPERS) {                       // slide each rhino and turn it around at the edges
+      const d = DROPPERS[k];
+      d.p += d.dir * dt / d.cross;
+      if (d.p >= 1) { d.p = 1; d.dir = -1; } else if (d.p <= 0) { d.p = 0; d.dir = 1; }
+    }
     spawnIn -= dt; if (spawnIn <= 0) spawn();
     for (const it of items) {
       it.y += it.vy * dt;

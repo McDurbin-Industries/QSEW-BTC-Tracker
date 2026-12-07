@@ -53,11 +53,11 @@ The third section, **Arcade** (`#arcade`), has two panels and three games:
 
 - **Roots Rhinos mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a link to @rootsrhinos on X.
 - **Bitcoin versus gold**: satire, clearly labelled. With real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
-- **Stack Sats**: a small catching game in `arcade.js`.
+- **Stack Sats**: a small catching game in `arcade.js`. Three rhinos slide back and forth across the top and drop things from wherever they are: the one in the purple jacket drops Rhino Buck coins, drawn in code as a purple-to-green coin marked "RB" (catch them; Rhino Bucks are made-up game coins, not money), the one in the pinstripe suit drops gold bars and the one in the leather jacket drops oil barrels (both cost a life). Their pictures are Roots Rhinos artwork in `img/`.
 - **Catch the Scammer**: a tapping game in `scammer.js`. Tap the scammers (Preserved Wooly, the skeleton rhino) and leave the honest ones (Sumatran, the brown rhino) alone. Their pictures are Roots Rhinos artwork in `img/`.
 - **Exit Liquidity**: a coin-flip game played with fake Rhino Bucks, in `inout.js`.
 
-The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the two Catch the Scammer rhinos, all artwork is drawn in code.
+The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the rhinos in Stack Sats and Catch the Scammer, all artwork is drawn in code.
 
 ## Follow the money graph (Liquidity)
 
@@ -111,6 +111,7 @@ Open `localhost:8000` in your browser.
 - `festive.js` — seasonal snow, lights and countdown (safe to delete)
 - `arcade.js` — the Stack Sats mini-game
 - `scammer.js` — the Catch the Scammer mini-game (tap the Preserved Wooly scammers that pop up; leave the Sumatrans alone)
+- `img/stack-rb.webp`, `img/stack-gold.webp`, `img/stack-oil.webp` — the three Stack Sats rhinos (small copies of the Roots Rhinos artwork)
 - `img/preserved-wooly.webp`, `img/sumatran.webp` — the two Catch the Scammer characters (small copies of the Roots Rhinos artwork)
 - `inout.js` — the Exit Liquidity mini-game: a game played with fake points called Rhino Bucks (RB): a made-up price rises or dips on a fair coin flip each beat, and the player chooses when to be in, out, or to exit. The rules are at the top of the file and behind "Read more" on the page
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
