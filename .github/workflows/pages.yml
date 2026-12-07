@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html styles.css dashboard.js festive.js scores.js arcade.js scammer.js inout.js gamepick.js LICENSE _site/
+          cp -r img _site/
           touch _site/.nojekyll
           # Stamp this build's id onto the script and style links so phones never mix an old script with a new page.
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" _site/index.html
