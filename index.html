@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
   <script src="./dashboard.js?v=__BUILD__" defer></script>
   <script src="./festive.js?v=__BUILD__" defer></script>
+  <script src="./arcade.js?v=__BUILD__" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -28,6 +29,7 @@
     <nav class="sections" role="tablist" aria-label="Choose a section">
       <button type="button" role="tab" id="secLiquidity" data-section="liquidity" aria-selected="true">Liquidity</button>
       <button type="button" role="tab" id="secTracker" data-section="tracker" aria-selected="false">Asset tracker</button>
+      <button type="button" role="tab" id="secArcade" data-section="arcade" aria-selected="false">Arcade</button>
     </nav>
 
     <div id="liquidityView">
@@ -88,6 +90,42 @@
         <p class="muted small">Money flow is from one exchange (Binance spot), not the whole market, and every trade still has both a buyer and a seller. Trackers without enough history for the period are left out. The past does not guarantee the future.</p>
       </details>
     </section>
+    </div>
+
+    <div id="arcadeView" hidden>
+      <section class="panel doom" aria-labelledby="doomTitle">
+        <p class="satire-tag">Satire · the numbers are real</p>
+        <h2 id="doomTitle">Doomsday countdown</h2>
+        <p class="muted small" id="doomTarget"></p>
+        <p class="doom-timer" id="doomTimer" role="timer" aria-live="off">—</p>
+        <div class="doom-units" aria-hidden="true"><span>days</span><span>hours</span><span>minutes</span><span>seconds</span></div>
+        <h3 class="label doom-sub">Meanwhile: Bitcoin versus gold</h3>
+        <p class="doom-gap" id="doomGap">Loading…</p>
+        <p class="muted" id="doomLine"></p>
+        <div class="doom-bar" role="img" aria-label="Progress of Bitcoin's total value toward gold's total value"><i id="doomFill"></i></div>
+        <p class="muted small" id="doomBarNote"></p>
+        <div class="stats-grid doom-grid">
+          <div class="stat"><h3 class="label">All Bitcoin is worth</h3><p class="value" id="doomBtc">—</p></div>
+          <div class="stat"><h3 class="label">All gold is worth</h3><p class="value" id="doomGold">—</p></div>
+          <div class="stat"><h3 class="label">Bitcoin price needed</h3><p class="value" id="doomNeed">—</p></div>
+        </div>
+        <details class="inline-more">
+          <summary>Where these numbers come from <span class="more">Read more</span><span class="less">Show less</span></summary>
+          <p class="muted small">This is a joke with real arithmetic. Nothing backs the US dollar except the US government, and nobody has announced otherwise. The timer counts down to a date the site's owner chose; it is not a prediction that anything will happen then. The Bitcoin-versus-gold gap can go up as well as down.</p>
+          <p class="muted small" id="doomSources"></p>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="gameTitle">
+        <div class="section-head">
+          <h2 id="gameTitle">Stack Sats</h2>
+          <button type="button" id="gameStart" class="active">Play</button>
+        </div>
+        <p class="muted small">Catch the Bitcoin (+10). Gold bars and oil barrels cost a life. Drag your finger, or use the arrow keys.</p>
+        <p class="game-hud">Score <b id="gameScore">0</b> · Lives <b id="gameLives">—</b> · Best <b id="gameBest">0</b></p>
+        <canvas id="game" aria-label="Arcade game: catch falling Bitcoin and avoid gold bars and oil barrels"></canvas>
+        <p class="muted small">Just for fun. Not a prediction, and not financial advice.</p>
+      </section>
     </div>
 
     <div id="trackerView" hidden>

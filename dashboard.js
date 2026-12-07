@@ -193,6 +193,7 @@
       Object.assign(i, { price, updated: new Date() });
       if (key === curKey()) { renderPrice(); renderAll(); }
       if (key === state.liq) renderProjection();
+      if (key === "btc") renderDoom();
     } catch {
       showLoadError(key, "We couldn't reach the price feed. Trying again in 30 seconds.");
       if (key === state.liq && i.price === null) { i.projFailed = true; renderProjection(); } // never leave "Loading…" up forever
@@ -926,23 +927,93 @@
     refreshPrice(state.liq); refreshHistory(state.liq); // loads the coin's full history the first time
   }
 
-  // ---------- Sections: Liquidity | Asset tracker ----------
+  // ---------- Doomsday countdown (Arcade page): Bitcoin's total value against gold's ----------
+  // Satire with real arithmetic. Sources and estimates:
+  //  - Gold above ground: 224,200 tonnes (World Gold Council estimate, end of Q3 2026). Updated by hand.
+  //  - Gold price: PAXG on Binance, a token backed by one troy ounce of gold, so it tracks the gold price closely.
+  //  - Bitcoin in existence: 19,687,500 at the April 2024 halving plus about 450 new coins a day (3.125 per block, about 144 blocks a day).
+  const GOLD_TONNES = 224_200, OZ_PER_TONNE = 32_150.7466;
+  const HALVING_MS = Date.UTC(2024, 3, 20), SUPPLY_AT_HALVING = 19_687_500, BTC_PER_DAY = 450, SUPPLY_NEXT_HALVING = 20_343_750;
+  const btcSupply = () => Math.min(SUPPLY_AT_HALVING + BTC_PER_DAY * Math.max(0, (Date.now() - HALVING_MS) / DAY_MS), SUPPLY_NEXT_HALVING);
+  const usdBig = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
+
+  // The countdown target, chosen by the site's owner: May 18, 2027 at 3:15 PM New York time.
+  // New York is on daylight time (UTC−4) in May, so that is 19:15 UTC.
+  const DOOM_TARGET_MS = Date.UTC(2027, 4, 18, 19, 15, 0);
+  const pad2 = n => String(n).padStart(2, "0");
+  function renderTimer() {
+    if (state.section !== "arcade") return;
+    const left = DOOM_TARGET_MS - Date.now();
+    if (left <= 0) { setText("doomTimer", "00 : 00 : 00 : 00"); setText("doomTarget", "The countdown to May 18, 2027, 3:15 PM Eastern has ended."); return; }
+    const s = Math.floor(left / 1000);
+    setText("doomTimer", Math.floor(s / 86400) + " : " + pad2(Math.floor(s % 86400 / 3600)) + " : " + pad2(Math.floor(s % 3600 / 60)) + " : " + pad2(s % 60));
+    const local = new Date(DOOM_TARGET_MS).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    setText("doomTarget", "Counting down to May 18, 2027, 3:15 PM Eastern (New York). In your time zone: " + local + ".");
+  }
+
+  async function refreshDoom() {
+    if (state.section !== "arcade" || state.doomBusy) return;
+    state.doomBusy = true;
+    try {
+      const d = await getJSON(BINANCE + "/ticker/price?symbol=PAXGUSDT");
+      const gold = toNum(d?.price);
+      if (gold === null) throw new Error("Unexpected data");
+      state.goldPrice = gold;
+    } catch { state.goldFailed = state.goldPrice === undefined; }
+    finally { state.doomBusy = false; renderDoom(); }
+  }
+
+  function renderDoom() {
+    if (state.section !== "arcade") return;
+    const btc = INSTRUMENTS.btc.price, gold = state.goldPrice;
+    if (btc === null || gold === undefined) {
+      const failed = state.goldFailed;
+      setText("doomGap", failed ? "Unavailable" : "Loading…");
+      setText("doomLine", failed ? "The price feed couldn't be reached. Trying again in 30 seconds." : "");
+      return;
+    }
+    const supply = btcSupply();
+    const btcCap = btc * supply, goldCap = gold * GOLD_TONNES * OZ_PER_TONNE;
+    const share = btcCap / goldCap * 100;           // how much of gold's value Bitcoin has reached
+    const need = goldCap / supply;                  // Bitcoin price at which the two are equal
+    if (share >= 100) {
+      setText("doomGap", "0.0% to go");
+      setText("doomLine", "It happened: all Bitcoin is worth more than all gold. The dollar is still backed by the US government.");
+    } else {
+      setText("doomGap", (100 - share).toFixed(1) + "% to go");
+      setText("doomLine", "Bitcoin would have to multiply " + (goldCap / btcCap).toFixed(1) + " times to catch gold.");
+    }
+    $("doomFill").style.width = Math.min(100, Math.max(0, share)).toFixed(2) + "%"; // set from script so the page's style rules stay locked down
+    setText("doomBarNote", "Bitcoin's total value is " + share.toFixed(1) + "% of gold's.");
+    setText("doomBtc", usdBig.format(btcCap));
+    setText("doomGold", usdBig.format(goldCap));
+    setText("doomNeed", money(need));
+    setText("doomSources", "Bitcoin price " + money(btc) + " and gold price " + money(gold) + " per ounce (PAXG, a gold-backed token) from Binance. About " +
+      Math.round(supply).toLocaleString("en-US") + " bitcoin exist (estimated from the mining schedule). Gold above ground: " +
+      GOLD_TONNES.toLocaleString("en-US") + " tonnes (World Gold Council estimate, September 2026).");
+  }
+
+  // ---------- Sections: Liquidity | Asset tracker | Arcade ----------
 
   function setSection(section) {
-    state.section = section === "tracker" ? "tracker" : "liquidity";
-    const liq = state.section === "liquidity";
+    state.section = section === "tracker" || section === "arcade" ? section : "liquidity";
+    const liq = state.section === "liquidity", arcade = state.section === "arcade";
     $("liquidityView").hidden = !liq;
-    $("trackerView").hidden = liq;
+    $("trackerView").hidden = state.section !== "tracker";
+    $("arcadeView").hidden = !arcade;
     $("secLiquidity").setAttribute("aria-selected", String(liq));
-    $("secTracker").setAttribute("aria-selected", String(!liq));
+    $("secTracker").setAttribute("aria-selected", String(state.section === "tracker"));
+    $("secArcade").setAttribute("aria-selected", String(arcade));
+    document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause
     if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
+    else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderTimer(); renderDoom(); refreshDoom(); refreshPrice("btc"); }
     else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
   function openFromHash(hash) {
     const h = String(hash || "").replace(/^#/, "");
-    const wantTracker = h !== "" && h !== "liquidity" && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
+    const wantTracker = h !== "" && h !== "liquidity" && h !== "arcade" && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
     if (hasOwn(TABS, h)) { state.tab = h; }
     else if (hasOwn(INSTRUMENTS, h)) {
       const tab = Object.keys(TABS).find(k => TABS[k].items.includes(h));
@@ -950,11 +1021,11 @@
     } else { state.tab = "btc"; }
     fillPicker(state.tab);
     show();
-    setSection(wantTracker ? "tracker" : "liquidity");
+    setSection(h === "arcade" ? "arcade" : wantTracker ? "tracker" : "liquidity");
   }
 
   document.querySelectorAll(".sections [role=tab]").forEach(b => b.addEventListener("click", () => {
-    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#liquidity");
+    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#" + (b.dataset.section === "arcade" ? "arcade" : "liquidity"));
     setSection(b.dataset.section);
   }));
   document.querySelectorAll("#liqTabs [role=tab]").forEach(b => b.addEventListener("click", () => setLiq(b.dataset.liq)));
@@ -987,6 +1058,8 @@
 
   openFromHash(location.hash);
   setInterval(() => { if (state.section === "liquidity" && state.liq !== "money") refreshPrice(state.liq); }, PRICE_EVERY_MS);
+  setInterval(renderTimer, 1000); // only does anything while the Arcade page is showing
+  setInterval(() => { if (state.section === "arcade") { refreshDoom(); refreshPrice("btc"); } }, PRICE_EVERY_MS);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs
   setInterval(() => refreshHistory(), HISTORY_EVERY_MS);
 })();

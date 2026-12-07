@@ -47,6 +47,13 @@ The site has two top-level sections: **Liquidity** (the landing page) and **Asse
 
 The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. These are not model forecasts: for each number of days ahead (every 3 days up to 90), the page takes every past stretch of that length in the coin's own Binance history and applies the 10th, 50th and 90th percentile of those price changes to the live price. The chart shows the last 90 days, the typical (median) path and the band holding 8 in 10 past results; a table gives 7, 30 and 90 days. Not a prediction and not financial advice.
 
+## Arcade
+
+A third section, **Arcade** (`#arcade`), with two things:
+
+- **Doomsday countdown**: satire, clearly labelled. A timer counts down to May 18, 2027 at 3:15 PM New York time (19:15 UTC; `DOOM_TARGET_MS` in `dashboard.js`), a date chosen by the owner, not a prediction. Under it, with real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
+- **Stack Sats**: a small catching game in `arcade.js`. It reads no prices and sends nothing; the best score is kept on the device. All artwork is drawn in code.
+
 ## Follow the money graph (Liquidity)
 
 One bar chart over 30 days, 90 days or 1 year, with two measures:
@@ -97,6 +104,7 @@ Open `localhost:8000` in your browser.
 - `styles.css` — the look of the page
 - `dashboard.js` — gets the prices and draws the charts
 - `festive.js` — seasonal snow, lights and countdown (safe to delete)
+- `arcade.js` — the Stack Sats mini-game
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
