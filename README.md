@@ -119,7 +119,7 @@ Open `localhost:8000` in your browser.
 - `img/scanner.webp`, `img/rugger.webp` — the two Rugscanner Pro characters (small copies of the Roots Rhinos artwork)
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
 - `gamepick.js` — switches between the games
-- `db/2026-12-07_add_rugscan.sql` — the database change that lets the shared high score table accept Rugscanner Pro. It is run once on the Supabase project by hand; the publish job does not run it
+- `db/2026-12-07_add_rugscan.sql` — the database change that lets the shared high score table accept Rugscanner Pro. It was applied to the Supabase project on 2026-12-07 and is kept as a record; the publish job does not run it
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data

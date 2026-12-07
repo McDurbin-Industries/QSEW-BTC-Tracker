@@ -1,7 +1,7 @@
 -- Adds the fourth arcade game, 'rugscan' (Rugscanner Pro), to the shared high score table.
 -- Its scores go up to 2,000,000 (highest possible is 1,920,000) and are always a multiple of 5.
 -- Rules for the three existing games are unchanged.
--- STATUS: written 2026-12-07. Not applied by the site's publish job; it has to be run on the Supabase project once.
+-- STATUS: applied to the Supabase project on 2026-12-07 with the owner's approval. Kept here as a record. The publish job does not run it.
 begin;
 
 alter table public.arcade_scores drop constraint arcade_scores_game_check;
