@@ -3,7 +3,8 @@
 // The two characters are Roots Rhinos artwork from the site's owner, in img/. They are made up, not based on any real person.
 //
 // THE RULES
-//  - The board hides 10 Ruggers (the mines) and 5 Scanners. A Rugger and a Scanner never share a tile. Every other tile is a plain tile.
+//  - Before each game the player chooses how many to hide: 3 to 10 Ruggers (the mines) and 1 to 5 Scanners. The choice is remembered on the device.
+//  - The board hides that many Ruggers and Scanners. A Rugger and a Scanner never share a tile. Every other tile is a plain tile.
 //  - Uncover a plain tile and it shows how many Ruggers touch it (blank means none, and its neighbours open by themselves, as in Minesweeper).
 //  - Uncover a Scanner and it safely reveals one Rugger that was still hidden, picked at random.
 //  - Uncover a Rugger yourself and that is a hit. Three hits and the game is lost.
@@ -16,15 +17,20 @@
 //  - −10 for each Rugger that was hit
 //  - −5 for each Scanner used
 //  - then doubled once for each Scanner NOT used (5 unused = ×32)
+//  Fewer Ruggers or fewer Scanners is an easier or shorter game, and it also scores less: fewer +10s and fewer doublings.
 //  - then multiplied by the time bonus: it starts at ×600 on the first tap and drops by 1 every second, down to ×1.
 //  Highest possible: (10 × 10) × 32 × 600 = 1,920,000.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const canvas = $("game4"), startBtn = $("game4Start"), pauseBtn = $("game4Pause"), modeBtn = $("game4Mode"), statusEl = $("game4Status");
-  if (!canvas || !startBtn || !modeBtn || !statusEl || !window.QSEWScores) return;
+  const canvas = $("game4"), startBtn = $("game4Start"), pauseBtn = $("game4Pause"), setupEl = $("game4Setup"), rugSel = $("game4Ruggers"), scanSel = $("game4Scanners"), goBtn = $("game4Go"), modeBtn = $("game4Mode"), statusEl = $("game4Status");
+  if (!canvas || !startBtn || !modeBtn || !statusEl || !setupEl || !rugSel || !scanSel || !goBtn || !window.QSEWScores) return;
   const ctx = canvas.getContext("2d");
-  const RUGGERS = 10, SCANNERS = 5, MAX_HITS = 3;
+  const MAX_HITS = 3;
+  // The player picks how many Ruggers and Scanners to hide before each game, within these limits.
+  const RUGGERS_MIN = 3, RUGGERS_MAX = 10, SCANNERS_MIN = 1, SCANNERS_MAX = 5, SETUP_KEY = "qsew-rugscan-setup";
+  const whole = (v, lo, hi, fallback) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : fallback; };
+  let ruggers = RUGGERS_MAX, scanners = SCANNERS_MAX;   // the numbers used by the game being played
   const MAX_COLS = 11, MIN_COLS = 7, ROWS = 11, MIN_CELL = 28;   // squares scale to the device; never more than 11 per row or 11 rows
   const TIME_START = 600;
   const MAX_SCORE = 2_000_000;                                    // the database allows up to this for this game
@@ -42,7 +48,7 @@
   const timeBonus = () => Math.max(1, TIME_START - Math.floor(elapsed));
   function hud() {
     $("game4Hits").textContent = state === "idle" ? "—" : hits + "/" + MAX_HITS;
-    $("game4Used").textContent = state === "idle" ? "—" : used + "/" + SCANNERS;
+    $("game4Used").textContent = state === "idle" ? "—" : used + "/" + scanners;
     $("game4Time").textContent = state === "idle" ? "—" : "×" + timeBonus();
     $("game4Best").textContent = board.best().toLocaleString("en-US");
   }
@@ -66,9 +72,9 @@
   function place(first) {
     const keepClear = new Set([first, ...neighbours(first)]);
     const forRuggers = shuffle(cells.map((_, k) => k).filter(k => !keepClear.has(k)));
-    for (const k of forRuggers.slice(0, RUGGERS)) cells[k].rug = true;
+    for (const k of forRuggers.slice(0, ruggers)) cells[k].rug = true;
     const forScanners = shuffle(cells.map((_, k) => k).filter(k => !cells[k].rug && k !== first));
-    for (const k of forScanners.slice(0, SCANNERS)) cells[k].scan = true;
+    for (const k of forScanners.slice(0, scanners)) cells[k].scan = true;
     cells.forEach((c, k) => { c.n = neighbours(k).filter(j => cells[j].rug).length; });
     placed = true;
   }
@@ -106,15 +112,15 @@
   }
 
   function score() {
-    const safe = RUGGERS - hits;
+    const safe = ruggers - hits;
     const base = Math.max(0, 10 * safe - 10 * hits - 5 * used);
-    return Math.min(MAX_SCORE, base * 2 ** (SCANNERS - used) * timeBonus());
+    return Math.min(MAX_SCORE, base * 2 ** (scanners - used) * timeBonus());
   }
   function finish(won) {
     state = won ? "won" : "lost";
     for (const c of cells) { if (c.rug && !c.open) c.safe = won; c.open = true; c.flag = false; }   // show the whole board
     if (won) {
-      const safe = RUGGERS - hits, unused = SCANNERS - used, t = timeBonus();
+      const safe = ruggers - hits, unused = scanners - used, t = timeBonus();
       finalScore = score();
       const table = board.offer(finalScore);
       const secs = Math.floor(elapsed);
@@ -191,12 +197,32 @@
     lastTick = performance.now();
     draw();
   }
+  // Play (or Restart) first shows the choice of Ruggers and Scanners. "Start game" then begins with those numbers.
+  function fillSetup() {
+    const fill = (sel, lo, hi, chosen) => {
+      sel.replaceChildren();
+      for (let n = lo; n <= hi; n++) { const o = document.createElement("option"); o.value = String(n); o.textContent = String(n); o.selected = n === chosen; sel.appendChild(o); }
+    };
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SETUP_KEY) || "{}") || {}; } catch { saved = {}; }
+    fill(rugSel, RUGGERS_MIN, RUGGERS_MAX, whole(saved.r, RUGGERS_MIN, RUGGERS_MAX, RUGGERS_MAX));
+    fill(scanSel, SCANNERS_MIN, SCANNERS_MAX, whole(saved.s, SCANNERS_MIN, SCANNERS_MAX, SCANNERS_MAX));
+  }
+  function openSetup() {
+    if (state === "playing" && !paused) setPaused(true);   // a game in progress waits, with its clock stopped, while the player chooses
+    setupEl.hidden = false; rugSel.focus();
+  }
   function start() {
+    // Anything outside the limits falls back to the most (10 and 5), so the page cannot be made to start an invalid game.
+    ruggers = whole(rugSel.value, RUGGERS_MIN, RUGGERS_MAX, RUGGERS_MAX);
+    scanners = whole(scanSel.value, SCANNERS_MIN, SCANNERS_MAX, SCANNERS_MAX);
+    try { localStorage.setItem(SETUP_KEY, JSON.stringify({ r: ruggers, s: scanners })); } catch { /* storage may be blocked: the choice just is not remembered */ }
+    setupEl.hidden = true;
     board.cancel();
     state = "idle"; fit(); blank();
     state = "playing"; hits = 0; used = 0; elapsed = 0; finalScore = 0; lastTick = performance.now();
     startBtn.textContent = "Restart"; setPaused(false);
-    say("Tap any tile to begin. The clock starts on your first tap.");
+    say(ruggers + " Ruggers and " + scanners + " Scanners are hidden. Tap any tile to begin. The clock starts on your first tap.");
     hud(); draw();
   }
   function setMode(flag) {
@@ -223,9 +249,10 @@
     const k = tileAt(e); if (k < 0) return;
     toggleFlag(k); draw();
   });
-  startBtn.addEventListener("click", start);
+  startBtn.addEventListener("click", openSetup);
+  goBtn.addEventListener("click", start);
   modeBtn.addEventListener("click", () => setMode(!flagMode));
-  if (pauseBtn) pauseBtn.addEventListener("click", () => setPaused(!paused));
+  if (pauseBtn) pauseBtn.addEventListener("click", () => { setPaused(!paused); if (!paused) setupEl.hidden = true; });   // resuming the old game closes the choice
 
   // The clock only runs while the game is on screen and a first tile has been uncovered.
   setInterval(() => {
@@ -236,5 +263,5 @@
   window.addEventListener("resize", fit);
   document.addEventListener("qsew:section", fit);
 
-  setMode(false); hud(); fit();
+  fillSetup(); setMode(false); hud(); fit();
 })();

@@ -19,6 +19,7 @@
   <script src="./scammer.js?v=__BUILD__" defer></script>
   <script src="./inout.js?v=__BUILD__" defer></script>
   <script src="./rugscan.js?v=__BUILD__" defer></script>
+  <script src="./runner.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
 </head>
 <body>
@@ -130,6 +131,7 @@
         <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
         <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
         <button type="button" role="tab" data-game="gameRugscan" aria-selected="false">Rugscanner Pro</button>
+        <button type="button" role="tab" data-game="gameRunner" aria-selected="false">Rhino Run</button>
       </nav>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
@@ -240,7 +242,20 @@
             <button type="button" id="game4Start" class="active">Play</button>
           </div>
         </div>
-        <p class="muted small">Like Minesweeper. The board hides 10 Ruggers and 5 Scanners. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <p class="muted small">Like Minesweeper. The board hides Ruggers and Scanners: press Play to choose how many. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <div class="game-setup" id="game4Setup" hidden>
+          <p class="setup-title">Choose your game</p>
+          <div class="setup-row">
+            <label for="game4Ruggers">Ruggers (3 to 10)</label>
+            <select id="game4Ruggers"></select>
+          </div>
+          <div class="setup-row">
+            <label for="game4Scanners">Scanners (1 to 5)</label>
+            <select id="game4Scanners"></select>
+          </div>
+          <button type="button" id="game4Go" class="active">Start game</button>
+          <p class="muted small">Fewer Ruggers or Scanners makes an easier game, but it scores less.</p>
+        </div>
         <p class="game-hud">Ruggers hit <b id="game4Hits">—</b> · Scanners used <b id="game4Used">—</b> · Time bonus <b id="game4Time">—</b> · Best <b id="game4Best">0</b></p>
         <canvas id="game4" class="game-canvas" aria-label="Arcade game: a grid of covered tiles. Uncover the plain tiles and avoid the hidden Ruggers"></canvas>
         <div class="game-buttons">
@@ -253,9 +268,10 @@
             <li>Your first tap is always safe. The clock starts on that tap.</li>
             <li>A blank tile has no Ruggers touching it, so the tiles around it open by themselves. Scanners stay covered when that happens.</li>
             <li>Press "Tap does: uncover" to switch to placing flags. Flags are notes for you. They do not change the score.</li>
+            <li>Before each game you choose 3 to 10 Ruggers and 1 to 5 Scanners. Your choice is remembered on this device.</li>
             <li>You only score if you win.</li>
             <li>+10 for each Rugger you never hit. −10 for each Rugger you hit. −5 for each Scanner you used.</li>
-            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32.</li>
+            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32. The top score needs 10 Ruggers and 5 Scanners.</li>
             <li>Then it is multiplied by the time bonus. It starts at ×600 and drops by 1 every second, down to ×1.</li>
           </ul>
         </details>
@@ -276,6 +292,48 @@
           </table>
         </div>
         <p class="muted small" id="score4Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameRunner" aria-labelledby="game5Title" hidden>
+        <div class="section-head">
+          <h2 id="game5Title">Rhino Run</h2>
+          <div class="controls">
+            <button type="button" id="game5Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game5Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino runs by itself. Tap just before a wall to bash through it (+10). Hit a wall without bashing and the horn breaks; hit a second one and the game is over. Trees are just scenery: the rhino runs behind them. Watch out for water: keep tapping to stay afloat until you are across (+10). Tap the game, or press the space bar.</p>
+        <p class="game-hud">Score <b id="game5Score">0</b> · Horn <b id="game5Horn">—</b> · Best <b id="game5Best">0</b></p>
+        <canvas id="game5" class="game-canvas" aria-label="Arcade game: a rhino runs to the right. Tap to bash through walls, and keep tapping in water to stay afloat"></canvas>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>The first wall you hit without bashing breaks the horn. The wall falls, but you get no points. The second one ends the game.</li>
+            <li>A broken horn can still bash.</li>
+            <li>Trees cannot be bashed. They give no points and do no harm.</li>
+            <li>A bash lasts a moment. Then the rhino needs a moment to catch its breath before it can bash again, so tapping non-stop does not work on land.</li>
+            <li>In water the rhino slowly sinks. Every tap pushes it back up. The bar above it shows how close it is to sinking. Sink and the game is over.</li>
+            <li>The rhino gets faster the longer you last.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score5Form" hidden autocomplete="off">
+          <label for="score5Name" id="score5FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score5Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score5FormLabel" />
+          <button type="submit" id="score5Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameRunnerScores" aria-labelledby="score5Title" hidden>
+        <h2 id="score5Title">Rhino Run high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score5Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score5Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
     </div>
