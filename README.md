@@ -1,6 +1,6 @@
 # QSEW Tracker
 
-A simple web page with eight tabs that all use the same layout: **BTC** (Bitcoin), **NVDAB** (NVIDIA token), **ANTB** (Anthropic token), **WTI** and **BRENT** (crude oil), **GAS** (US gasoline), **FX** (world currencies, chosen from a list) and **CRYPTO** (ETH, BNB, XRP, SOL, chosen from a list).
+A simple web page with nine tabs that all use the same layout: **BTC** (Bitcoin), **NVDAB** (NVIDIA token), **ANTB** (Anthropic token), **WTI** and **BRENT** (crude oil), **GAS** (US gasoline), **GOLD** (PAXG, a gold-backed token on Binance, used as the gold price), **FX** (world currencies, chosen from a list) and **CRYPTO** (ETH, BNB, XRP, SOL, chosen from a list).
 
 Every tab shows: the latest price, change since the previous close, previous close, change over 7 days, 30 days and 1 year, highest and lowest in the last year, the chart, price levels, and past price moves. Currencies are shown as the value of 1 unit in US dollars, so a rising line means the currency got stronger, the same as every other tab.
 
@@ -105,6 +105,9 @@ Open `localhost:8000` in your browser.
 - `dashboard.js` — gets the prices and draws the charts
 - `festive.js` — seasonal snow, lights and countdown (safe to delete)
 - `arcade.js` — the Stack Sats mini-game
+- `scammer.js` — the Catch the Scammer mini-game (tap scammers that pop up; made-up characters)
+- `scores.js` — the shared high score table, one top 10 per game, kept on the device; storage is isolated in `load()`/`store()` so a shared online table can replace it
+- `gamepick.js` — switches between the games
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 

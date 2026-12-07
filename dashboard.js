@@ -42,6 +42,10 @@
       type: "eia", series: "brent", unit: " per barrel", title: "Crude oil (Brent)", name: "Brent crude oil", source: EIA_SOURCE,
       notice: "Brent is the main international crude oil price, from the North Sea, in US dollars per barrel. The EIA publishes one closing price per trading day, usually a day or two late. On weekends and holidays the last price carries forward."
     },
+    gold: {
+      type: "binance", symbol: "PAXGUSDT", title: "Gold (PAXG token)", name: "Gold", source: BINANCE_SOURCE("PAXG/USDT"),
+      notice: "This is the price of PAXG, a token on Binance backed by one troy ounce of real gold held in vaults, so it follows the gold price closely. It trades around the clock and can differ slightly from the official gold price, especially on weekends when gold markets are closed."
+    },
     gas: {
       type: "eia", series: "gasoline", unit: " per gallon", weekly: true, title: "US gasoline (regular)", name: "US gasoline", source: EIA_SOURCE,
       notice: "The US average retail price of regular gasoline, in US dollars per gallon, from the EIA's weekly survey of gas stations. One price per week, usually published on Mondays. Between weeks the last price carries forward."
@@ -105,7 +109,7 @@
 
   const TABS = {
     btc: { items: ["btc"] }, nvda: { items: ["nvda"] }, antb: { items: ["antb"] },
-    wti: { items: ["wti"] }, brent: { items: ["brent"] }, gas: { items: ["gas"] },
+    wti: { items: ["wti"] }, brent: { items: ["brent"] }, gas: { items: ["gas"] }, gold: { items: ["gold"] },
     fx: { items: CURRENCIES.map(c => "fx-" + c[0]), pickerLabel: "Currency" },
     crypto: { items: ["crypto-ETH", "crypto-BNB", "crypto-XRP", "crypto-SOL"], pickerLabel: "Coin" }
   };
