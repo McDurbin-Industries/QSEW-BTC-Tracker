@@ -240,7 +240,20 @@
             <button type="button" id="game4Start" class="active">Play</button>
           </div>
         </div>
-        <p class="muted small">Like Minesweeper. The board hides 10 Ruggers and 5 Scanners. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <p class="muted small">Like Minesweeper. The board hides Ruggers and Scanners: press Play to choose how many. Uncover every plain tile to win. A number shows how many Ruggers touch that tile. Uncover a Rugger 3 times and you lose. Uncovering a Scanner safely reveals one Rugger.</p>
+        <div class="game-setup" id="game4Setup" hidden>
+          <p class="setup-title">Choose your game</p>
+          <div class="setup-row">
+            <label for="game4Ruggers">Ruggers (3 to 10)</label>
+            <select id="game4Ruggers"></select>
+          </div>
+          <div class="setup-row">
+            <label for="game4Scanners">Scanners (1 to 5)</label>
+            <select id="game4Scanners"></select>
+          </div>
+          <button type="button" id="game4Go" class="active">Start game</button>
+          <p class="muted small">Fewer Ruggers or Scanners makes an easier game, but it scores less.</p>
+        </div>
         <p class="game-hud">Ruggers hit <b id="game4Hits">—</b> · Scanners used <b id="game4Used">—</b> · Time bonus <b id="game4Time">—</b> · Best <b id="game4Best">0</b></p>
         <canvas id="game4" class="game-canvas" aria-label="Arcade game: a grid of covered tiles. Uncover the plain tiles and avoid the hidden Ruggers"></canvas>
         <div class="game-buttons">
@@ -253,9 +266,10 @@
             <li>Your first tap is always safe. The clock starts on that tap.</li>
             <li>A blank tile has no Ruggers touching it, so the tiles around it open by themselves. Scanners stay covered when that happens.</li>
             <li>Press "Tap does: uncover" to switch to placing flags. Flags are notes for you. They do not change the score.</li>
+            <li>Before each game you choose 3 to 10 Ruggers and 1 to 5 Scanners. Your choice is remembered on this device.</li>
             <li>You only score if you win.</li>
             <li>+10 for each Rugger you never hit. −10 for each Rugger you hit. −5 for each Scanner you used.</li>
-            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32.</li>
+            <li>That total is doubled once for each Scanner you did not use. All 5 unused is ×32. The top score needs 10 Ruggers and 5 Scanners.</li>
             <li>Then it is multiplied by the time bonus. It starts at ×600 and drops by 1 every second, down to ×1.</li>
           </ul>
         </details>
