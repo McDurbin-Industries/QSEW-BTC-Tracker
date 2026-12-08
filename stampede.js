@@ -8,14 +8,15 @@
 //  - Hold to DIG IN (hold the button, hold a finger on the game, or hold the space bar): the rhino slows down.
 //    Digging in uses stamina, and when stamina runs out the rhino cannot slow down any more.
 //  - The runway is 250 m long, from the start line to the cliff edge. In order along it:
-//      the runway, then 10 m of MUD (its start and end marked by two red arrows), then a group of BOULDERS, then the cliff.
+//      the runway, then the MUD from 220 m to 240 m (its start and end marked by two red arrows), then the cliff at 250 m.
+//      BOULDERS form the rocky edge of the cliff.
 //  - The round ends when the rhino stops. The MIDDLE of the rhino (marked with a small gold arrow under it) must stop
 //    in the mud. The middle is used, not the horn, because the rhino is longer than the mud.
 //      Stop before the mud: "stopped short", a life is lost.
 //      Let the middle run past the mud: the rhino charges on, smashes through the boulders and goes over the cliff.
 //      A life is lost.
-//    The rhino is longer than the mud, so its horn sticks out past its middle. The boulders start just beyond where the
-//    horn reaches on the latest good stop, so a good stop never touches them.
+//    The rhino's horn sticks out half a rhino past its middle. The boulders sit right at the cliff edge, just beyond where
+//    the horn reaches on the latest good stop, so a good stop never touches them.
 //  - A good stop scores 100, plus up to 100 for stopping near the middle of the mud, plus up to 100 for stamina left,
 //    rounded to the nearest 10. Each round starts faster, with a little less stamina (never too little to stop in time).
 //  - The feeling of speed: hills scroll slower than the ground, grass, rocks and trees flick past, dust and speed lines
@@ -29,7 +30,7 @@
   const ctx = canvas.getContext("2d");
   const H = 240, GROUND = H - 50, PX = 6;                 // 6 pixels on screen per metre
   const ART_H = 36, ART_W = ART_H * 308 / 132, NOSE = 110; // the horn tip is drawn this far from the left edge of the screen
-  const ACCEL = 2.2, BRAKE = 9.5, LIVES = 3, RUNWAY = 250, MUD = 10, ROCKS = 6;   // metres; ROCKS = length of the boulder group
+  const ACCEL = 2.2, BRAKE = 9.5, LIVES = 3, RUNWAY = 250, MUD_START = 220, MUD_END = 240;   // metres
   const HALF = ART_W / 2 / PX;                             // half the rhino's length, in metres (the middle is this far behind the horn tip)
   let W = 320, state = "idle", paused = false, raf = 0, last = 0;
   let score = 0, lives = LIVES, round = 0, phase = "ready";   // phase: ready | charging | result
@@ -55,16 +56,18 @@
   }
   function newRound() {
     round += 1;
-    zoneB = RUNWAY - ROCKS - HALF; zoneA = zoneB - MUD;          // mud, then (half a rhino later) the boulders, then the cliff at 250 m
+    zoneA = MUD_START; zoneB = MUD_END;
     x = 0; v = Math.min(13 + round, 24); fall = 0;
     staminaMax = Math.max(4.2 - (round - 1) * 0.15, 3.4); stamina = staminaMax;   // never below 3.4 s: enough to stop from top speed (30 m/s ÷ 9.5 = 3.2 s), so every round can be won
     phase = "ready"; wait = 1.0; result = ""; holding = false; parts = [];
     // Scenery. Trees stand in front of the rhino, so none are placed where they could hide the stop at the mud.
     rocks = []; trees = [];
     for (let m = -20; m < zoneA - 3; m += 10 + Math.random() * 18) rocks.push({ m, s: 0.6 + Math.random() * 0.8 });   // no small rocks in the mud or by the boulders
-    // the boulders: a tight group filling the space between the end of the mud and the cliff edge
+    // the boulders (see below) sit at the cliff edge
     boulders = [];
-    for (let k = 0; k < 4; k++) boulders.push({ m: zoneB + HALF + 1.2 + k * (ROCKS - 2) / 3, s: 1.15 - (k % 2) * 0.25, h: k % 2, broken: false });
+    // the boulders: a tight pile that forms the edge of the cliff, from just past the horn's reach on a good stop to the edge itself
+    const rockFrom = zoneB + HALF + 0.6;
+    for (let k = 0; k < 5; k++) boulders.push({ m: rockFrom + k * (RUNWAY - 1.2 - rockFrom) / 4, s: [1.0, 1.3, 0.9, 1.35, 1.1][k], h: k % 2, broken: false });
     for (let m = 5; m < zoneA - 2 * HALF - 6; m += 22 + Math.random() * 26) trees.push({ m, s: 0.8 + Math.random() * 0.5 });   // never near the mud, so a tree can't hide the stop
     hud();
   }
