@@ -193,32 +193,34 @@
           <h2 id="game3Title">Exit Liquidity</h2>
           <button type="button" id="game3Start" class="active">Play</button>
         </div>
-        <p class="muted small">Played with fake money called Rhino Bucks (RB). A made-up price rises and dips every beat. Bet UP to gain if the price ends higher than your price, or Bet DOWN to gain if it ends lower. Your RB only change when a bet is settled: until then, "Unrealized" shows what you would get. Press "Exit liquidity" to keep your RB as your score. Hit 0 and you are liquidated with no score.</p>
-        <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Unrealized <b id="game3Bet">—</b> · Price <b id="game3Price">—</b> · Bet <b id="game3Pos">—</b> · Your price <b id="game3Ref">—</b> · Wipe-out at <b id="game3Wipe">—</b> · Swing <b id="game3Swing">—</b> · Cycle <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
-        <canvas id="game3" class="game-canvas" role="img" aria-label="Line chart of the made-up price rising and dipping"></canvas>
+        <p class="muted small">How could the next year go? The Rhino Buck price starts at today's live Bitcoin price. Each beat jumps one week ahead, replaying a real stretch of Bitcoin's past weeks. Bet UP to gain if the price ends higher than your price, or Bet DOWN to gain if it ends lower. You play with fake money called Rhino Bucks (RB), which only change when a bet is settled: until then, "Unrealized" shows what you would get. Press "Exit liquidity" to keep your RB as your score. Hit 0 and you are liquidated with no score.</p>
+        <p class="game-hud">Rhino Bucks <b id="game3Rb">100</b> · Unrealized <b id="game3Bet">—</b> · RB price <b id="game3Price">—</b> · Bet <b id="game3Pos">—</b> · Your price <b id="game3Ref">—</b> · Wipe-out at <b id="game3Wipe">—</b> · Projected <b id="game3Date">—</b> · Month <b id="game3Cycle">—</b> · Best <b id="game3Best">0</b></p>
+        <canvas id="game3" class="game-canvas" role="img" aria-label="Line chart of the projected Rhino Buck price, one week per step"></canvas>
         <div class="game-buttons">
           <button type="button" id="game3In" aria-pressed="false" disabled>Bet UP ▲</button>
           <button type="button" id="game3Down" aria-pressed="false" disabled>Bet DOWN ▼</button>
           <button type="button" id="game3Out" aria-pressed="false" disabled>Out</button>
           <button type="button" id="game3X2" aria-pressed="false" disabled>2x: off</button>
-          <button type="button" id="game3Settle" aria-pressed="false" disabled>Settle each cycle: off</button>
+          <button type="button" id="game3Settle" aria-pressed="false" disabled>Settle each month: off</button>
           <button type="button" id="game3Exit" disabled>Exit liquidity</button>
         </div>
         <p class="small" id="game3Status" role="status" aria-live="polite"></p>
         <details>
           <summary>Read more: the rules</summary>
           <ul class="muted small">
-            <li>The price is made up. Each beat (a little under one second) a fair coin decides: 50/50 it rises or dips. It moves whatever you do, and no bet can change the odds.</li>
-            <li>Each move starts at 10% and grows by 2% each cycle, up to 40%. A cycle is 5 beats.</li>
+            <li>The Rhino Buck price starts at Bitcoin's live price when you press Play (from Binance). Each beat is one week ahead, and each month is 4 beats.</li>
+            <li>Each week's move is a real weekly move from Bitcoin's past, played in order from a random point since 2017. Real rallies and crashes play out as they happened. When the game ends, it tells you which dates it replayed.</li>
+            <li>This is not a forecast. It shows what would happen if the coming weeks repeated a stretch of the past. Nobody knows whether they will.</li>
             <li>Before you place a bet, choose two switches. Both are locked while a bet is on.</li>
             <li>2x doubles every settlement, gains and losses. It does not change when a bet is settled.</li>
-            <li>Settle each cycle ON: your bet is settled at the end of every cycle, starting with the cycle you placed it in. OFF: it is settled once, when you tap Out.</li>
+            <li>Settle each month ON: your bet is settled at the end of every month, starting with the month you placed it in. OFF: it is settled once, when you tap Out.</li>
             <li>Bet UP gains when the price is above your price and loses when it is below. Bet DOWN is the reverse. Your price is the price when you placed the bet, and it resets to the price at each settlement.</li>
             <li>Your Rhino Bucks only change when a bet is settled. Until then, Unrealized shows what you would gain or lose if it were settled right now.</li>
             <li>If your Rhino Bucks plus Unrealized reach 0, you are liquidated. Wipe-out at shows the price where that happens.</li>
             <li>Switching straight from Bet UP to Bet DOWN settles the old bet first. Tapping Out settles your bet and switches 2x off. Exit liquidity settles any open bet before keeping your score.</li>
-            <li>On the chart, the dashed gold line is your price and the dashed red line is the wipe-out price. Thick green and red pieces are moves your bet gained or lost on.</li>
-            <li>After your first tap on Out, sitting OUT for a whole cycle costs 1 RB. Waiting at the start costs nothing, and a cycle you had a bet on never costs the 1 RB.</li>
+            <li>On the chart, the dashed gold line is your price and the dashed red line is the wipe-out price. Thick green and red pieces are weeks your bet gained or lost on.</li>
+            <li>After your first tap on Out, sitting OUT for a whole month costs 1 RB. Waiting at the start costs nothing, and a month you had a bet on never costs the 1 RB.</li>
+            <li>If the live price cannot be reached, the game says so and uses a made-up price instead: a coin flip each beat, with moves that start at 10% and grow each month.</li>
             <li>You start with 100 RB, minus 1 for each top 10 spot won on this device. Hold all 10 and you cannot play until someone beats one.</li>
           </ul>
         </details>
@@ -235,7 +237,7 @@
           </table>
         </div>
         <p class="muted small" id="score3Note">Loading the shared table…</p>
-        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game of chance for fun: not trading advice, and not financial advice. Betting real money on prices, in either direction, can lose it quickly.</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table. Rhino Bucks are points in this game only. They are not money and cannot be bought, sold or cashed out. This is a game for fun. It replays the past and cannot tell you where Bitcoin is going: not a forecast, not trading advice, and not financial advice. Betting real money on prices, in either direction, can lose it quickly. Prices: Binance public market data (BTC/USDT).</p>
       </section>
 
       <section class="panel" id="gameRugscan" aria-labelledby="game4Title" hidden>
