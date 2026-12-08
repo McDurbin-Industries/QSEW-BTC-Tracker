@@ -126,6 +126,7 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .pause-btn{font-weight:700;color:var(--text);border-color:var(--accent)}
 .pause-btn[aria-pressed=true]{background:var(--accent);color:#0a1512}
 #game3{height:220px;touch-action:auto}
+#game8{height:440px;max-width:520px;margin-inline:auto;touch-action:none} /* touch-action none: dragging moves the rhino, not the page */
 #game5{height:260px;max-width:640px;margin-inline:auto} /* not wider than this, so a big screen does not show what is coming much earlier than a phone */
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}

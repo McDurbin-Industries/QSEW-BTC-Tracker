@@ -136,6 +136,7 @@
           <option value="gameRunner">Rhino Run</option>
           <option value="gameSeed">Seed Phrase</option>
           <option value="gameCrack">Crack the Wallet</option>
+          <option value="gameBank">Break the Bank</option>
         </select>
       </div>
 
@@ -443,6 +444,48 @@
           </table>
         </div>
         <p class="muted small" id="score7Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameBank" aria-labelledby="game8Title" hidden>
+        <div class="section-head">
+          <h2 id="game8Title">Break the Bank</h2>
+          <div class="controls">
+            <button type="button" id="game8Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game8Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino wants the coin. Move the rhino along the bottom and headbutt the coin up into the bank's wall. Smash every brick, and don't let the coin drop.</p>
+        <p class="game-hud">Score <b id="game8Score">0</b> · Lives <b id="game8Lives">—</b> · Wall <b id="game8Level">—</b> · Best <b id="game8Best">0</b></p>
+        <canvas id="game8" class="game-canvas" aria-label="Arcade game: a rhino at the bottom headbutts a bouncing coin up into a wall of bank bricks"></canvas>
+        <p class="small" id="game8Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Drag your finger along the game (or use the arrow keys) to move the rhino.</li>
+            <li>Tap the game (or press the space bar) to launch the coin from the rhino's horn.</li>
+            <li>Where the coin lands on the rhino's head sets its angle: the middle sends it straight up, the edges send it to the side.</li>
+            <li>Every brick smashed is +10. Clear the wall and a taller one appears, and the coin gets a little faster.</li>
+            <li>Let the coin drop past the rhino and you lose a life. You have 3.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score8Form" hidden autocomplete="off">
+          <label for="score8Name" id="score8FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score8Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score8FormLabel" />
+          <button type="submit" id="score8Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameBankScores" aria-labelledby="score8Title" hidden>
+        <h2 id="score8Title">Break the Bank high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score8Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score8Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
 
