@@ -7,13 +7,17 @@
 //  - Each round the rhino charges to the right, speeding up as it goes.
 //  - Hold to DIG IN (hold the button, hold a finger on the game, or hold the space bar): the rhino slows down.
 //    Digging in uses stamina, and when stamina runs out the rhino cannot slow down any more.
+//  - The runway is 250 m long, from the start line to the cliff edge. In order along it:
+//      the runway, then 10 m of MUD (its start and end marked by two red arrows), then a group of BOULDERS, then the cliff.
 //  - The round ends when the rhino stops. The MIDDLE of the rhino (marked with a small gold arrow under it) must stop
-//    inside the MUD (marked with a red arrow). The middle is used, not the horn, because the rhino is longer than the patch of mud.
+//    in the mud. The middle is used, not the horn, because the rhino is longer than the mud.
 //      Stop before the mud: "stopped short", a life is lost.
-//      Let the middle run past the mud: the front half is then over the cliff edge, which starts half a rhino
-//      after the mud, and it falls. A life is lost.
+//      Let the middle run past the mud: the rhino charges on, smashes through the boulders and goes over the cliff.
+//      A life is lost.
+//    The rhino is longer than the mud, so its horn sticks out past its middle. The boulders start just beyond where the
+//    horn reaches on the latest good stop, so a good stop never touches them.
 //  - A good stop scores 100, plus up to 100 for stopping near the middle of the mud, plus up to 100 for stamina left,
-//    rounded to the nearest 10. Each round starts faster, with a narrower patch of mud.
+//    rounded to the nearest 10. Each round starts faster, with a little less stamina (never too little to stop in time).
 //  - The feeling of speed: hills scroll slower than the ground, grass, rocks and trees flick past, dust and speed lines
 //    grow with speed, and the gallop gets faster and bouncier. These are only looks: they do not change the rules.
 //  - 3 lives.
@@ -25,11 +29,11 @@
   const ctx = canvas.getContext("2d");
   const H = 240, GROUND = H - 50, PX = 6;                 // 6 pixels on screen per metre
   const ART_H = 36, ART_W = ART_H * 308 / 132, NOSE = 110; // the horn tip is drawn this far from the left edge of the screen
-  const ACCEL = 2.2, BRAKE = 9.5, LIVES = 3;
+  const ACCEL = 2.2, BRAKE = 9.5, LIVES = 3, RUNWAY = 250, MUD = 10, ROCKS = 6;   // metres; ROCKS = length of the boulder group
   const HALF = ART_W / 2 / PX;                             // half the rhino's length, in metres (the middle is this far behind the horn tip)
   let W = 320, state = "idle", paused = false, raf = 0, last = 0;
   let score = 0, lives = LIVES, round = 0, phase = "ready";   // phase: ready | charging | result
-  let rocks = [], trees = [], parts = [];   // scenery for this round (world metres) and flying dust or mud
+  let rocks = [], trees = [], boulders = [], parts = [], smash = 0;   // scenery for this round (world metres) and flying dust or mud
   let x = 0, v = 0, stamina = 0, staminaMax = 0, zoneA = 0, zoneB = 0, holding = false, wait = 0, result = "", fall = 0, stride = 0;
 
   const ART = new Image(); ART.decoding = "async"; ART.src = "./img/runner-rhino.webp"; ART.onload = () => { if (state !== "playing" || paused) draw(); };
@@ -51,15 +55,17 @@
   }
   function newRound() {
     round += 1;
-    const width = Math.max(14 - (round - 1) * 1.2, 5);          // metres
-    zoneA = 60 + Math.random() * 60; zoneB = zoneA + width;
+    zoneB = RUNWAY - ROCKS - HALF; zoneA = zoneB - MUD;          // mud, then (half a rhino later) the boulders, then the cliff at 250 m
     x = 0; v = Math.min(13 + round, 24); fall = 0;
     staminaMax = Math.max(4.2 - (round - 1) * 0.15, 3.4); stamina = staminaMax;   // never below 3.4 s: enough to stop from top speed (30 m/s ÷ 9.5 = 3.2 s), so every round can be won
     phase = "ready"; wait = 1.0; result = ""; holding = false; parts = [];
     // Scenery. Trees stand in front of the rhino, so none are placed where they could hide the stop at the mud.
     rocks = []; trees = [];
-    for (let m = -20; m < zoneB + 60; m += 10 + Math.random() * 18) if (m < zoneA - 3 || m > zoneB + 3) rocks.push({ m, s: 0.6 + Math.random() * 0.8 });   // no rocks in the mud
-    for (let m = 5; m < zoneB + 60; m += 22 + Math.random() * 26) if (m < zoneA - 2 * HALF - 6 || m > zoneB + 2 * HALF + 6) trees.push({ m, s: 0.8 + Math.random() * 0.5 });
+    for (let m = -20; m < zoneA - 3; m += 10 + Math.random() * 18) rocks.push({ m, s: 0.6 + Math.random() * 0.8 });   // no small rocks in the mud or by the boulders
+    // the boulders: a tight group filling the space between the end of the mud and the cliff edge
+    boulders = [];
+    for (let k = 0; k < 4; k++) boulders.push({ m: zoneB + HALF + 1.2 + k * (ROCKS - 2) / 3, s: 1.15 - (k % 2) * 0.25, h: k % 2, broken: false });
+    for (let m = 5; m < zoneA - 2 * HALF - 6; m += 22 + Math.random() * 26) trees.push({ m, s: 0.8 + Math.random() * 0.5 });   // never near the mud, so a tree can't hide the stop
     hud();
   }
 
@@ -75,21 +81,33 @@
       x += Math.max(v, 0) * dt; stride += Math.max(v, 0) * dt * 0.9;
       // dust (or mud, once in the mud) kicked up by the feet: more when faster, and a lot more when digging in
       const inMud = x - HALF >= zoneA && x - HALF <= zoneB + HALF;
+      smashBoulders();
       let n = v * dt * (braking ? 3 : 0.8);
       while (n > 0) { if (Math.random() < n) parts.push({ x: NOSE - ART_W * (0.2 + Math.random() * 0.6), y: GROUND - 2, vx: -(30 + Math.random() * 40), vy: -(40 + Math.random() * 90) * (braking ? 1.4 : 0.8), t: 0.6, mud: inMud }); n -= 1; }
       const mid = x - HALF;                                     // x is the horn tip; the rhino is judged by its middle
       if (mid > zoneB) { finish("over"); }                     // the middle has left the zone: the front half is over the cliff
       else if (v <= 0) { v = 0; finish(mid < zoneA ? "short" : "good"); }
     }
+    smash = Math.max(0, smash - dt);
     for (const q of parts) { q.t -= dt; q.x += (q.vx - (phase === "charging" ? v * PX : 0)) * dt; q.y += q.vy * dt; q.vy += 300 * dt; }
-    parts = parts.filter(q => q.t > 0 && q.y < GROUND + 4);
+    parts = parts.filter(q => q.t > 0 && (q.y < GROUND + 4 || q.rock));
     if (phase === "result") {
-      if (result === "over") fall += dt;
-      wait -= dt;
+      if (result === "over" && x < RUNWAY) {           // overshot: charge on through the boulders to the cliff edge
+        const s = Math.max(v, 12); x += s * dt; stride += s * dt * 0.9; smashBoulders();
+      } else {
+        if (result === "over") fall += dt;
+        wait -= dt;
+      }
       if (wait <= 0) { if (lives <= 0) { end(); return; } newRound(); }
     }
     hud(); draw();
     raf = requestAnimationFrame(step);
+  }
+  function smashBoulders() {   // the horn reaches a boulder: it smashes into pieces
+    for (const b of boulders) if (!b.broken && x >= b.m - 0.3) {
+      b.broken = true; smash = 0.25;
+      for (let k = 0; k < 14; k++) parts.push({ x: NOSE + (b.m - x) * PX, y: GROUND - 8 - Math.random() * 16, vx: 40 + Math.random() * 120, vy: -(60 + Math.random() * 160), t: 0.9, rock: true });
+    }
   }
   function finish(kind) {
     phase = "result"; result = kind; holding = false; wait = 1.6;
@@ -111,13 +129,13 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     const fast = Math.max(0, Math.min(1, v / 30));                              // 0 standing still, 1 top speed
-    const shake = phase === "charging" && v > 20 ? (Math.random() - 0.5) * (v - 20) * 0.35 : 0;   // a slight shake near top speed
+    const shake = (phase === "charging" && v > 20 ? (Math.random() - 0.5) * (v - 20) * 0.35 : 0) + (smash > 0 ? (Math.random() - 0.5) * 10 : 0);   // a slight shake near top speed, a big one when boulders smash
     ctx.save(); ctx.translate(0, shake);
     const g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, "#0b1a16"); g.addColorStop(1, "#163428");
     ctx.fillStyle = g; ctx.fillRect(0, -10, W, H + 20);
     const cam = x * PX - NOSE;                       // the world scrolls so the horn tip stays at NOSE
     const sx = m => m * PX - cam;
-    const cliff = sx(zoneB + HALF);                  // the edge is half a rhino after the mud
+    const cliff = sx(RUNWAY);                        // the cliff edge, 250 m from the start line
     // far hills, then nearer hills: they scroll slower than the ground, which makes the ground feel fast
     for (const [f, col, base, amp] of [[0.12, "#10271f", GROUND - 64, 14], [0.3, "#143127", GROUND - 34, 10]]) {
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, GROUND);
@@ -142,9 +160,11 @@
       ctx.fillStyle = "#33200f";
       for (let k = 0; k < 3; k++) { const px = za + (zb - za) * (0.2 + 0.3 * k); ctx.beginPath(); ctx.ellipse(px, GROUND + 2, Math.max(3, (zb - za) * 0.09), 2.5, 0, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(za + (zb - za) * 0.3, GROUND, Math.max(3, (zb - za) * 0.15), 1.5);
-      const ax = (za + zb) / 2, ay = GROUND - 64 + Math.sin(performance.now() / 180) * 4;   // the arrow bobs gently so the eye finds it
-      ctx.fillStyle = "#ff3b3b"; ctx.strokeStyle = "#0a1512"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(ax - 6, ay - 26); ctx.lineTo(ax + 6, ay - 26); ctx.lineTo(ax + 6, ay - 8); ctx.lineTo(ax + 14, ay - 8); ctx.lineTo(ax, ay + 8); ctx.lineTo(ax - 14, ay - 8); ctx.lineTo(ax - 6, ay - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const ay = GROUND - 64 + Math.sin(performance.now() / 180) * 4;   // the arrows bob gently so the eye finds them
+      for (const ax of [za, zb]) {                                       // one red arrow at the start of the mud, one at the end
+        ctx.fillStyle = "#ff3b3b"; ctx.strokeStyle = "#0a1512"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ax - 6, ay - 26); ctx.lineTo(ax + 6, ay - 26); ctx.lineTo(ax + 6, ay - 8); ctx.lineTo(ax + 14, ay - 8); ctx.lineTo(ax, ay + 8); ctx.lineTo(ax - 14, ay - 8); ctx.lineTo(ax - 6, ay - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
     }
     // rocks: behind the rhino
     for (const r of rocks) { const rx = sx(r.m); if (rx > -30 && rx < Math.min(W + 30, cliff - 6)) { ctx.fillStyle = "#6d6a62"; ctx.beginPath(); ctx.ellipse(rx, GROUND - 4 * r.s, 12 * r.s, 8 * r.s, 0, Math.PI, 0); ctx.lineTo(rx + 12 * r.s, GROUND); ctx.lineTo(rx - 12 * r.s, GROUND); ctx.fill(); ctx.fillStyle = "#8a867c"; ctx.beginPath(); ctx.ellipse(rx - 3 * r.s, GROUND - 7 * r.s, 5 * r.s, 3 * r.s, -0.3, 0, Math.PI * 2); ctx.fill(); } }
@@ -169,7 +189,18 @@
       ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.moveTo(mx, GROUND + 1); ctx.lineTo(mx - 6, GROUND + 11); ctx.lineTo(mx + 6, GROUND + 11); ctx.closePath(); ctx.fill();
     }
     // dust and mud kicked up by the feet
-    for (const q of parts) { ctx.fillStyle = q.mud ? "rgba(74,47,23," + (q.t / 0.6).toFixed(2) + ")" : "rgba(217,199,176," + (0.6 * q.t / 0.6).toFixed(2) + ")"; ctx.fillRect(q.x, q.y, q.mud ? 5 : 4, q.mud ? 5 : 4); }
+    // the boulders: in front of the rhino until it smashes them
+    for (const b of boulders) {
+      if (b.broken) continue;
+      const bx = sx(b.m), r = 13 * b.s; if (bx < -30 || bx > W + 30) continue;
+      ctx.fillStyle = b.h ? "#5d5a53" : "#757168"; ctx.beginPath(); ctx.ellipse(bx, GROUND - r * 0.85, r * 1.1, r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#2b2925"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(bx - r * 0.35, GROUND - r * 1.3, r * 0.35, r * 0.2, -0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const q of parts) {
+      if (q.rock) { ctx.fillStyle = "rgba(117,113,104," + Math.min(1, q.t / 0.5).toFixed(2) + ")"; ctx.fillRect(q.x, q.y, 6, 6); continue; }
+      ctx.fillStyle = q.mud ? "rgba(74,47,23," + (q.t / 0.6).toFixed(2) + ")" : "rgba(217,199,176," + (0.6 * q.t / 0.6).toFixed(2) + ")"; ctx.fillRect(q.x, q.y, q.mud ? 5 : 4, q.mud ? 5 : 4);
+    }
     // trees: in front of the rhino, so it runs behind them
     for (const t of trees) {
       const tx = sx(t.m); if (tx < -40 || tx > Math.min(W + 40, cliff - 10)) continue;
@@ -198,7 +229,7 @@
     else if (state === "over") msg(["Game over", "Score " + score, "Tap Play again"]);
     else if (paused) msg(["Paused", "Press Resume to carry on."]);
     else if (phase === "ready") msg(["Round " + round, "Get ready…"]);
-    else if (phase === "result") msg([result === "good" ? "Stuck in the mud!" : result === "short" ? "Stopped short" : "Over the cliff!", ""]);
+    else if (phase === "result" && (result !== "over" || fall > 0.35)) msg([result === "good" ? "Stuck in the mud!" : result === "short" ? "Stopped short" : "Over the cliff!", ""]);
   }
 
   // ----- controls -----
