@@ -128,6 +128,7 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 #game3{height:220px;touch-action:auto}
 #game8{height:440px;max-width:520px;margin-inline:auto;touch-action:none} /* touch-action none: dragging moves the rhino, not the page */
 #game9{height:440px;max-width:520px;margin-inline:auto;touch-action:none}
+#game10{height:240px;max-width:640px;margin-inline:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #game5{height:260px;max-width:640px;margin-inline:auto} /* not wider than this, so a big screen does not show what is coming much earlier than a phone */
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
@@ -199,4 +200,8 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .dpad .left{grid-column:1;grid-row:2}
 .dpad .down{grid-column:2;grid-row:2}
 .dpad .right{grid-column:3;grid-row:2}
+
+/* Rhino Stampede: the hold button */
+.dig-btn{display:block;width:100%;max-width:420px;margin:4px auto 10px;padding:18px 10px;font-size:18px;font-weight:800;color:var(--text);border:2px solid var(--accent);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dig-btn:active:not(:disabled){background:var(--accent);color:#0a1512}
 
