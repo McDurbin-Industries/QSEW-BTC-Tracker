@@ -4,7 +4,8 @@
 //
 // THE RULES
 //  - The rhino hops one space at a time: up, down, left or right (the arrow buttons, a swipe on the game, or the arrow keys).
-//  - The bottom half is the MEMPOOL: lanes of speeding transactions. Touch one and a life is lost.
+//  - The bottom half is the MEMPOOL: lanes of speeding transactions, each labelled with a coin (BTC TX, ETH TX, SOL TX,
+//    XRP TX, ADA TX, DOGE TX, LTC TX) in its own colour. Touch one and a life is lost.
 //  - The middle row is safe.
 //  - The top half is the CHAIN: the rhino must ride the moving blocks. Step into a gap between blocks, or get carried off
 //    the edge of the screen, and a life is lost.
@@ -29,7 +30,18 @@
     8: { kind: "tx", dir: -1, speed: 110, len: 1, gap: 3.6 },
     9: { kind: "tx", dir: 1, speed: 75, len: 2, gap: 2.8 }
   };
-  const TX_COLORS = ["#ff6b6b", "#7ca8ff", "#c084fc", "#f2a65a"];
+  // Each transaction is labelled with a coin's ticker, in a colour of its own (the colours each coin is widely known by;
+  // only the ticker text is shown, never a logo). "ink" is the text colour that reads best on that background.
+  const COINS = [
+    { t: "BTC", bg: "#f7931a", ink: "#0a1512" },
+    { t: "ETH", bg: "#8c8cf7", ink: "#0a1512" },
+    { t: "SOL", bg: "#9945ff", ink: "#ffffff" },
+    { t: "XRP", bg: "#d9dde3", ink: "#0a1512" },
+    { t: "ADA", bg: "#2a6de0", ink: "#ffffff" },
+    { t: "DOGE", bg: "#e2c046", ink: "#0a1512" },
+    { t: "LTC", bg: "#7f8a96", ink: "#ffffff" }
+  ];
+  const pickCoin = () => COINS[Math.floor(Math.random() * COINS.length)];
   let W = 324, CW = 36, state = "idle", paused = false, raf = 0, last = 0;
   let score = 0, lives = LIVES, crossings = 0, lanes = {}, rx = 0, row = 10, furthest = 10, flash = 0, hopAnim = 0;
 
@@ -58,7 +70,7 @@
     for (const [r, L] of Object.entries(LANES)) {
       const len = L.len * CW, period = len + L.gap * CW, count = Math.ceil((W + period) / period) + 1;
       const offset = Math.random() * period;   // each lane starts at a random point, so no two games are the same
-      lanes[r] = { ...L, len, period, speed: L.speed * faster * (CW / 36), items: Array.from({ length: count }, (_, k) => ({ x: offset + k * period - period, c: TX_COLORS[(k + Number(r)) % TX_COLORS.length] })) };
+      lanes[r] = { ...L, len, period, speed: L.speed * faster * (CW / 36), items: Array.from({ length: count }, (_, k) => ({ x: offset + k * period - period, c: pickCoin() })) };
     }
   }
   function home() { rx = Math.floor(COLS / 2) * CW + CW / 2; row = 10; furthest = 10; }
@@ -126,7 +138,8 @@
       if (L && L.kind === "tx") { ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.moveTo(0, y + RH); ctx.lineTo(W, y + RH); ctx.stroke(); ctx.setLineDash([]); }
     }
     ctx.fillStyle = "#f3f6f1"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("CONFIRMED", W / 2, RH / 2); ctx.fillText("SAFE", W / 2, 5 * RH + RH / 2); ctx.fillText("START", W / 2, 10 * RH + RH / 2);
+    ctx.fillText("CONFIRMED", W / 2, RH / 2); ctx.fillText("SAFE", W / 2, 5 * RH + RH / 2);
+    ctx.textAlign = "left"; ctx.fillText("START", 8, 10 * RH + RH / 2); ctx.textAlign = "center";   // at the side, where the rhino does not cover it
     ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "rgba(243,246,241,.6)";   // lane names sit in the safe row, where nothing covers them
     ctx.textAlign = "left"; ctx.fillText("▲ THE CHAIN", 6, 5 * RH + RH / 2);
     ctx.textAlign = "right"; ctx.fillText("MEMPOOL ▼", W - 6, 5 * RH + RH / 2);
@@ -138,8 +151,13 @@
           ctx.strokeStyle = "#8f9aa3"; ctx.lineWidth = 3;
           for (const cx of [x + 2, x + lane.len - 2]) { ctx.beginPath(); ctx.ellipse(cx, y + RH / 2, 5, 3, 0, 0, Math.PI * 2); ctx.stroke(); }
         } else {                       // a transaction: a coloured capsule marked TX
-          ctx.fillStyle = it.c; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 3, y + 8, lane.len - 6, RH - 16, 8); else ctx.rect(x + 3, y + 8, lane.len - 6, RH - 16); ctx.fill();   // older browsers: square corners
-          ctx.fillStyle = "#0a1512"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("TX", x + lane.len / 2, y + RH / 2 + 1);
+          ctx.fillStyle = it.c.bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 3, y + 8, lane.len - 6, RH - 16, 8); else ctx.rect(x + 3, y + 8, lane.len - 6, RH - 16); ctx.fill();   // older browsers: square corners
+          // "BTC TX" on one line if it fits; on the short ones, the ticker on top and "TX" under it
+          const cx = x + lane.len / 2, room = lane.len - 12;
+          ctx.fillStyle = it.c.ink; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "bold 11px system-ui, sans-serif";
+          if (ctx.measureText(it.c.t + " TX").width <= room) ctx.fillText(it.c.t + " TX", cx, y + RH / 2 + 1);
+          else { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(it.c.t, cx, y + RH / 2 - 4, room + 4); ctx.font = "bold 8px system-ui, sans-serif"; ctx.fillText("TX", cx, y + RH / 2 + 6); }
         }
       });
     }
