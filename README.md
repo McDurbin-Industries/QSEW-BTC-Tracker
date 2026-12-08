@@ -49,7 +49,7 @@ The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. The
 
 ## Arcade
 
-The third section, **Arcade** (`#arcade`), has two panels and five games:
+The third section, **Arcade** (`#arcade`), has two panels and ten games, picked from a **Games** dropdown below the Bitcoin versus gold panel. Five of them (Seed Phrase, Crack the Wallet, Break the Bank, Cross the Chain, Rhino Stampede) are only downloaded the first time they are chosen (see `gamepick.js`). The games:
 
 - **Roots Rhinos mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a link to @rootsrhinos on X.
 - **Bitcoin versus gold**: satire, clearly labelled. With real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
@@ -59,7 +59,13 @@ The third section, **Arcade** (`#arcade`), has two panels and five games:
 - **Rugscanner Pro**: Minesweeper with one addition, in `rugscan.js`. The board (up to 11 tiles per row and 11 rows, scaled to the device) hides Ruggers (the mines) and Scanners; a Rugger and a Scanner never share a tile. Pressing Play first asks how many: 3 to 10 Ruggers and 1 to 5 Scanners (the choice is remembered on the device). Fewer of either scores less, so the top score still needs 10 and 5. Uncovering a Scanner safely reveals one hidden Rugger. Three Ruggers uncovered by the player loses. Uncovering every plain tile wins. Score, on a win only: +10 per Rugger never hit, −10 per Rugger hit, −5 per Scanner used, doubled once per unused Scanner, then multiplied by a time bonus that starts at ×600 and drops by 1 each second (minimum ×1). The highest possible score is 1,920,000. Its high scores are in their own panel below the game. The two characters are Roots Rhinos artwork in `img/`.
 - **Rhino Run**: an endless runner in `runner.js`. The rhino is the owner's "Proof" rhino artwork (`img/runner-rhino.webp`, same shape, shown in a light colour so it is visible on the dark background); walls, trees and water are drawn in code. The rhino runs by itself. Tap just before a wall to bash through it (+10). The first wall hit without bashing breaks the horn (`img/runner-rhino-broken.webp`); the second ends the game. Trees are scenery that the rhino runs behind: no points, no harm. A bash lasts a moment and is followed by a short rest, so tapping non-stop does not work. In water the rhino slowly sinks and each tap lifts it: keep tapping to stay afloat until it is across (+10). Its high scores are in their own panel below the game, and it has a Pause button.
 
-Stack Sats, Catch the Scammer and Rugscanner Pro each have a Pause button beside the Play button, above the game. While paused nothing moves, taps do nothing, and in Catch the Scammer and Rugscanner Pro the board is covered so a pause gives no extra time to look. Rugscanner Pro's clock stops while paused.
+- **Seed Phrase**: a memory game in `seed.js`. A rhino calls out a growing list of words from the standard 2,048-word recovery-word list (BIP-39 English, from the MIT-licensed `@scure/bip39` package, checked by SHA-256); the player taps them back in order from 6 choices. No limit; one wrong tap ends the game; 12, 20 and 24 words are celebrated. Buttons only, with a warning never to enter real recovery words anywhere.
+- **Crack the Wallet**: a code-breaking game in `crack.js`. A rhino locks a wallet with a secret 4-digit code; 10 guesses per code with right-place and wrong-place clues; (11 − guesses) × 10 points per code; the game ends on the first code not cracked. No clock, so no Pause button.
+- **Break the Bank**: a brick-breaking game in `bank.js`. The rhino moves along the bottom and headbutts a bouncing coin up into a wall of bank bricks (+10 each); 3 lives.
+- **Cross the Chain**: a lane-crossing game in `cross.js`. The rhino dodges speeding transactions (the mempool), then rides moving blocks (the chain) to the top. +10 per new row, +50 per crossing; 3 lives.
+- **Rhino Stampede**: a stopping game in `stampede.js`. Hold to slow the charging Proof rhino and stop its horn inside the target zone before the cliff; 3 lives.
+
+Every game except Exit Liquidity and Crack the Wallet (which has no clock) has a Pause button beside the Play button, above the game. While paused nothing moves, taps do nothing, and in Catch the Scammer and Rugscanner Pro the board is covered so a pause gives no extra time to look. Rugscanner Pro's clock stops while paused.
 
 The games read no prices. Each has a top-10 high score table with three-letter names, shared between all players (see "Shared high scores" below). Apart from the rhinos in Stack Sats, Catch the Scammer and Rugscanner Pro, all artwork is drawn in code.
 
@@ -120,10 +126,13 @@ Open `localhost:8000` in your browser.
 - `inout.js` — the Exit Liquidity mini-game: a game played with fake points called Rhino Bucks (RB): a made-up price rises or dips on a fair coin flip each beat, and the player chooses when to bet up, bet down, be out, or exit. The rules are at the top of the file and behind "Read more" on the page
 - `runner.js` — the Rhino Run mini-game. The rules are at the top of the file and behind "Read more" on the page
 - `db/2026-12-07_add_runner.sql` — the database change that lets the shared high score table accept Rhino Run. Applied to the Supabase project on 2026-12-07 and kept as a record; the publish job does not run it
+- `seed.js`, `crack.js`, `bank.js`, `cross.js`, `stampede.js` — the five newer mini-games. Each has its rules at the top of the file and behind "Read more" on the page
+- `img/seed-caller.webp`, `img/crack-card.webp`, `img/bank-rhino.webp`, `img/cross-rhino.webp` — the rhinos in those games (small copies of the Roots Rhinos artwork; the code-board behind the Crack the Wallet rhino is drawn for the game)
+- `db/2026-12-08_add_five_games.sql` — the database change that lets the shared high score table accept the five newer games. Applied on 2026-12-08 and kept as a record; the publish job does not run it
 - `rugscan.js` — the Rugscanner Pro mini-game. The rules and the score are at the top of the file and behind "Read more" on the page
 - `img/scanner.webp`, `img/rugger.webp` — the two Rugscanner Pro characters (small copies of the Roots Rhinos artwork)
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
-- `gamepick.js` — switches between the games
+- `gamepick.js` — the Games dropdown: shows one game at a time and downloads the newer games on first use
 - `db/2026-12-07_add_rugscan.sql` — the database change that lets the shared high score table accept Rugscanner Pro. It was applied to the Supabase project on 2026-12-07 and is kept as a record; the publish job does not run it
 - `db/2026-12-07_clear_exit_liquidity_scores.sql` — the one-time clearing of the Exit Liquidity top 10, with a record of the scores removed
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)

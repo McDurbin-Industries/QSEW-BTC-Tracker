@@ -126,13 +126,21 @@
         </details>
       </section>
 
-      <nav class="tabs" id="gamePick" role="tablist" aria-label="Choose a game">
-        <button type="button" role="tab" data-game="gameStack" aria-selected="true">Stack Sats</button>
-        <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
-        <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
-        <button type="button" role="tab" data-game="gameRugscan" aria-selected="false">Rugscanner Pro</button>
-        <button type="button" role="tab" data-game="gameRunner" aria-selected="false">Rhino Run</button>
-      </nav>
+      <div class="picker-row games-row">
+        <label for="gamePick">Games</label>
+        <select id="gamePick">
+          <option value="gameStack" selected>Stack Sats</option>
+          <option value="gameScammer">Catch the Scammer</option>
+          <option value="gameInout">Exit Liquidity</option>
+          <option value="gameRugscan">Rugscanner Pro</option>
+          <option value="gameRunner">Rhino Run</option>
+          <option value="gameSeed">Seed Phrase</option>
+          <option value="gameCrack">Crack the Wallet</option>
+          <option value="gameBank">Break the Bank</option>
+          <option value="gameCross">Cross the Chain</option>
+          <option value="gameStampede">Rhino Stampede</option>
+        </select>
+      </div>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
         <div class="section-head">
@@ -342,6 +350,241 @@
         <p class="muted small" id="score5Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
+      <section class="panel" id="gameSeed" aria-labelledby="game6Title" hidden>
+        <div class="section-head">
+          <h2 id="game6Title">Seed Phrase</h2>
+          <div class="controls">
+            <button type="button" id="game6Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game6Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">A memory game. The rhino calls out a list of words. Tap them back in the same order. Every round the list grows by one word, with no limit. One wrong tap ends the game.</p>
+        <p class="game-hud">Words <b id="game6Len">—</b> · Score <b id="game6Score">0</b> · Best <b id="game6Best">0</b></p>
+        <div class="seed-stage" id="game6Stage">
+          <div class="caller">
+            <img src="./img/seed-caller.webp" width="160" height="131" alt="A rhino in a fur-collared jacket, calling out the words" />
+            <p class="bubble" id="game6Word" aria-live="polite">Ready?</p>
+          </div>
+          <p class="seed-step" id="game6Step"></p>
+          <div class="word-grid" id="game6Grid"></div>
+        </div>
+        <p class="small" id="game6Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Each round the rhino adds one random word and calls out the whole list, one word at a time.</li>
+            <li>Then tap the words back in the same order. Each step shows 6 words: the right one and 5 others.</li>
+            <li>Get the whole list right and the next round adds another word. There is no limit.</li>
+            <li>One wrong tap ends the game. Your score is the longest list you repeated correctly.</li>
+            <li>12, 20 and 24 words are celebrated. Those are common recovery-phrase lengths.</li>
+            <li>Pause hides the words. When you resume during the call-out, the rhino starts the list again from the beginning.</li>
+            <li>The words come from the standard 2,048-word recovery-word list. The lists are random: they are not a real wallet.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score6Form" hidden autocomplete="off">
+          <label for="score6Name" id="score6FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score6Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score6FormLabel" />
+          <button type="submit" id="score6Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small"><strong>Never type or share your real recovery words</strong> in any website, game, form or message, including this one. Anyone who has them can take everything in that wallet. This game only uses buttons, on purpose.</p>
+      </section>
+
+      <section class="panel" id="gameSeedScores" aria-labelledby="score6Title" hidden>
+        <h2 id="score6Title">Seed Phrase high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Words</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score6Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score6Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameCrack" aria-labelledby="game7Title" hidden>
+        <div class="section-head">
+          <h2 id="game7Title">Crack the Wallet</h2>
+          <div class="controls">
+            <button type="button" id="game7Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino locks a wallet with a secret 4-digit code. Guess it, and use the clues after each guess to close in. Crack as many wallets as you can.</p>
+        <p class="game-hud">Guesses left <b id="game7Left">—</b> · Cracked <b id="game7Cracked">0</b> · Score <b id="game7Score">0</b> · Best <b id="game7Best">0</b></p>
+        <div class="crack-top">
+          <img src="./img/crack-card.webp" width="200" height="170" alt="A black rhino in a navy uniform in front of a code board" />
+          <p class="bubble crack-say" id="game7Say" aria-live="polite">Press Play and I'll lock a wallet.</p>
+        </div>
+        <div class="crack-slots" id="game7Slots" aria-label="Your guess"><span></span><span></span><span></span><span></span></div>
+        <div class="crack-pad" id="game7Pad"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Delete">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="go" class="active">Guess</button></div>
+        <ol class="crack-list" id="game7List" aria-label="Your guesses, newest first"></ol>
+        <p class="small" id="game7Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>The secret code is 4 digits, 0 to 9. A digit can appear more than once.</li>
+            <li>You get 10 guesses per code. After each guess you get two clues.</li>
+            <li>Gold dots: digits that are right and in the right place. White dots: digits that are in the code but in a different place.</li>
+            <li>Crack a code and a new wallet is locked. Fail to crack one in 10 guesses and the game ends.</li>
+            <li>Points for each code cracked: 100 on the first guess, 90 on the second, down to 10 on the tenth.</li>
+            <li>There is no clock, so take your time. You can also type digits on a keyboard and press Enter.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score7Form" hidden autocomplete="off">
+          <label for="score7Name" id="score7FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score7Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score7FormLabel" />
+          <button type="submit" id="score7Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Why this matters: a 4-digit code has only 10,000 possibilities, and a computer can try them all in a blink. Real wallets are protected by far longer secrets. Never reuse a short PIN for anything that holds money.</p>
+      </section>
+
+      <section class="panel" id="gameCrackScores" aria-labelledby="score7Title" hidden>
+        <h2 id="score7Title">Crack the Wallet high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score7Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score7Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameBank" aria-labelledby="game8Title" hidden>
+        <div class="section-head">
+          <h2 id="game8Title">Break the Bank</h2>
+          <div class="controls">
+            <button type="button" id="game8Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game8Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino wants the coin. Move the rhino along the bottom and headbutt the coin up into the bank's wall. Smash every brick, and don't let the coin drop.</p>
+        <p class="game-hud">Score <b id="game8Score">0</b> · Lives <b id="game8Lives">—</b> · Wall <b id="game8Level">—</b> · Best <b id="game8Best">0</b></p>
+        <canvas id="game8" class="game-canvas" aria-label="Arcade game: a rhino at the bottom headbutts a bouncing coin up into a wall of bank bricks"></canvas>
+        <p class="small" id="game8Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Drag your finger along the game (or use the arrow keys) to move the rhino.</li>
+            <li>Tap the game (or press the space bar) to launch the coin from the rhino's horn.</li>
+            <li>Where the coin lands on the rhino's head sets its angle: the middle sends it straight up, the edges send it to the side.</li>
+            <li>Every brick smashed is +10. Clear the wall and a taller one appears, and the coin gets a little faster.</li>
+            <li>Let the coin drop past the rhino and you lose a life. You have 3.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score8Form" hidden autocomplete="off">
+          <label for="score8Name" id="score8FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score8Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score8FormLabel" />
+          <button type="submit" id="score8Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameBankScores" aria-labelledby="score8Title" hidden>
+        <h2 id="score8Title">Break the Bank high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score8Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score8Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameCross" aria-labelledby="game9Title" hidden>
+        <div class="section-head">
+          <h2 id="game9Title">Cross the Chain</h2>
+          <div class="controls">
+            <button type="button" id="game9Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game9Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">Get the rhino from the bottom to the top. Dodge the speeding transactions in the mempool, then ride the moving blocks across the chain.</p>
+        <p class="game-hud">Score <b id="game9Score">0</b> · Lives <b id="game9Lives">—</b> · Crossings <b id="game9Crossed">0</b> · Best <b id="game9Best">0</b></p>
+        <canvas id="game9" class="game-canvas" aria-label="Arcade game: move a rhino up through lanes of moving transactions, then across moving blocks, to the top"></canvas>
+        <div class="dpad" id="game9Pad">
+          <button type="button" data-d="up" class="up" aria-label="Up">▲</button>
+          <button type="button" data-d="left" class="left" aria-label="Left">◀</button>
+          <button type="button" data-d="down" class="down" aria-label="Down">▼</button>
+          <button type="button" data-d="right" class="right" aria-label="Right">▶</button>
+        </div>
+        <p class="small" id="game9Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Hop one space at a time with the arrow buttons. You can also swipe on the game (a plain tap hops up) or use the arrow keys.</li>
+            <li>The bottom half is the mempool: lanes of speeding transactions. Touch one and you lose a life.</li>
+            <li>The middle row is safe.</li>
+            <li>The top half is the chain: ride the moving blocks. Step into a gap, or get carried off the edge, and you lose a life.</li>
+            <li>Every row you climb higher than before is +10. Reaching Confirmed at the top is +50, then you start again at the bottom and every lane gets faster.</li>
+            <li>You have 3 lives.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score9Form" hidden autocomplete="off">
+          <label for="score9Name" id="score9FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score9Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score9FormLabel" />
+          <button type="submit" id="score9Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameCrossScores" aria-labelledby="score9Title" hidden>
+        <h2 id="score9Title">Cross the Chain high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score9Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score9Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameStampede" aria-labelledby="game10Title" hidden>
+        <div class="section-head">
+          <h2 id="game10Title">Rhino Stampede</h2>
+          <div class="controls">
+            <button type="button" id="game10Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game10Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino is charging. Hold to dig in and slow it down, and stop its horn inside the green zone, before the cliff. Too early and you stop short; too late and it goes over.</p>
+        <p class="game-hud">Score <b id="game10Score">0</b> · Lives <b id="game10Lives">—</b> · Round <b id="game10Round">—</b> · Best <b id="game10Best">0</b></p>
+        <canvas id="game10" class="game-canvas" aria-label="Arcade game: a rhino charges to the right; hold to slow it down and stop its horn inside the green zone before the cliff"></canvas>
+        <button type="button" id="game10Dig" class="dig-btn" disabled>Hold to DIG IN</button>
+        <p class="small" id="game10Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Each round the rhino charges to the right, speeding up as it goes.</li>
+            <li>Hold to dig in and slow it down: hold the big button, hold a finger on the game, or hold the space bar.</li>
+            <li>Digging in uses stamina. When stamina runs out, the rhino can't slow down any more.</li>
+            <li>The round ends when the rhino stops. The tip of its horn must stop inside the green STOP zone.</li>
+            <li>Stop before the zone and you lose a life. Run past it and the rhino goes over the cliff, and you lose a life.</li>
+            <li>A stop on target scores 100, plus up to 100 for stopping near the middle, plus up to 100 for stamina left.</li>
+            <li>Each round starts faster, with a narrower zone. You have 3 lives.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score10Form" hidden autocomplete="off">
+          <label for="score10Name" id="score10FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score10Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score10FormLabel" />
+          <button type="submit" id="score10Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameStampedeScores" aria-labelledby="score10Title" hidden>
+        <h2 id="score10Title">Rhino Stampede high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score10Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score10Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
     </div>
 
     <div id="trackerView" hidden>

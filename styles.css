@@ -38,6 +38,9 @@ p{margin:0}
 .picker-row label{color:var(--muted);font-size:13px;font-weight:600}
 .picker-row select{flex:1;min-width:0;max-width:420px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:15px}
 .picker-row select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.games-row{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:12px 16px}
+.games-row label{color:var(--accent);font-size:15px;font-weight:800}
+.games-row select{font-weight:700;font-size:16px}
 
 /* Panels */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
@@ -123,6 +126,9 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .pause-btn{font-weight:700;color:var(--text);border-color:var(--accent)}
 .pause-btn[aria-pressed=true]{background:var(--accent);color:#0a1512}
 #game3{height:220px;touch-action:auto}
+#game8{height:440px;max-width:520px;margin-inline:auto;touch-action:none} /* touch-action none: dragging moves the rhino, not the page */
+#game9{height:440px;max-width:520px;margin-inline:auto;touch-action:none}
+#game10{height:240px;max-width:640px;margin-inline:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #game5{height:260px;max-width:640px;margin-inline:auto} /* not wider than this, so a big screen does not show what is coming much earlier than a phone */
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
@@ -142,10 +148,60 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 
 @media(max-width:650px){
   /* Game picker: on phones the three game names share the width, so none runs off the screen */
-  #gamePick{gap:4px;flex-wrap:wrap;overflow-x:visible}
-  #gamePick button{flex:1 1 30%;min-width:0;white-space:normal;text-align:center;line-height:1.25;font-size:14px;padding:10px 4px}
   /* Bitcoin versus gold: one short row per number (name left, number right) instead of three tall boxes */
   .doom-grid{gap:8px}
   .doom-grid .stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
   .doom-grid .value{margin-top:0;font-size:18px;text-align:right}
 }
+
+/* Seed Phrase */
+.seed-stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:12px;margin-bottom:10px}
+.caller{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.caller img{width:120px;height:auto;flex:0 0 auto}
+.bubble{position:relative;flex:1;min-width:0;margin:0;background:#f3f6f1;color:#0a1512;font-weight:800;font-size:22px;line-height:1.2;border-radius:14px;padding:16px 10px;text-align:center;overflow-wrap:anywhere}
+.bubble::before{content:"";position:absolute;left:-10px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:10px solid #f3f6f1;border-left:0}
+.bubble.pop{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.9)}to{transform:scale(1)}}
+.seed-step{text-align:center;font-weight:700;color:var(--accent);margin:0 0 8px;min-height:1.3em}
+.word-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:520px){.word-grid{grid-template-columns:repeat(3,1fr)}}
+.word-btn{font-size:17px;font-weight:700;color:var(--text);padding:14px 6px;min-height:48px}
+.word-btn.right{background:var(--pine);border-color:var(--up)}
+.word-btn.wrong{background:var(--berry);border-color:var(--down)}
+.seed-stage.covered .bubble,.seed-stage.covered .word-grid,.seed-stage.covered .seed-step{visibility:hidden}
+.seed-stage.covered::after{content:"Paused";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,21,18,.92);border-radius:12px;font-size:22px;font-weight:800;color:var(--text)}
+.seed-stage.party{animation:party 1.4s ease-out}
+@keyframes party{0%{box-shadow:0 0 0 0 rgba(242,193,78,.9)}100%{box-shadow:0 0 0 18px rgba(242,193,78,0)}}
+@media(prefers-reduced-motion:reduce){.bubble.pop,.seed-stage.party{animation:none}}
+
+/* Crack the Wallet */
+.crack-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.crack-top img{width:150px;height:auto;flex:0 0 auto;border-radius:12px}
+.crack-say{font-size:16px;padding:12px 10px}
+.crack-slots{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
+.crack-slots span{width:52px;height:60px;border:2px solid var(--line);border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--text)}
+.crack-slots span.next{border-color:var(--accent)}
+.crack-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto 12px}
+.crack-pad button{font-size:22px;font-weight:800;color:var(--text);padding:12px 0;min-height:52px}
+.crack-pad button[data-k=go]{font-size:17px}
+.crack-list{list-style:none;padding:0;margin:0 auto 6px;max-width:360px}
+.crack-list li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.crack-guess{font-size:20px;font-weight:800;letter-spacing:2px;color:var(--text);min-width:5.5em}
+.crack-pegs{display:grid;grid-template-columns:repeat(2,12px);gap:4px}
+.crack-pegs i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.crack-pegs i.gold{background:var(--accent)}
+.crack-pegs i.white{background:#f3f6f1}
+.crack-clue{color:var(--muted);font-size:13px;margin-left:auto}
+
+/* Cross the Chain: arrow pad */
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin:6px 0 10px}
+.dpad button{font-size:22px;color:var(--text);padding:0}
+.dpad .up{grid-column:2;grid-row:1}
+.dpad .left{grid-column:1;grid-row:2}
+.dpad .down{grid-column:2;grid-row:2}
+.dpad .right{grid-column:3;grid-row:2}
+
+/* Rhino Stampede: the hold button */
+.dig-btn{display:block;width:100%;max-width:420px;margin:4px auto 10px;padding:18px 10px;font-size:18px;font-weight:800;color:var(--text);border:2px solid var(--accent);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dig-btn:active:not(:disabled){background:var(--accent);color:#0a1512}
+
