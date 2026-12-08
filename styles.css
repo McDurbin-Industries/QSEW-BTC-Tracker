@@ -137,6 +137,9 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .doom-timer{font-size:clamp(30px,9vw,56px);font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;margin:8px 0 0}
 .doom-units{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px}
 .doom-sub{margin-top:6px}
+.mint-where{margin:0 0 14px;padding:12px 14px;border:2px solid var(--accent);border-radius:10px;background:var(--panel2);font-size:18px;font-weight:800;line-height:1.35}
+.mint-where a{text-decoration:underline;overflow-wrap:anywhere}
+.mint-where-tag{display:block;margin-bottom:4px;color:var(--accent);font-size:12px;letter-spacing:.8px;text-transform:uppercase}
 .doom-gap{font-size:24px;font-weight:800;margin:4px 0}
 .score-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;padding:10px;border:1px solid var(--accent);border-radius:10px;background:#152a23}
 .score-form label{font-weight:700;color:var(--accent);font-size:14px}
