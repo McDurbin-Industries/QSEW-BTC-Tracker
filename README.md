@@ -63,7 +63,7 @@ The third section, **Arcade** (`#arcade`), has two panels and ten games, picked 
 - **Crack the Wallet**: a code-breaking game in `crack.js`. A rhino locks a wallet with a secret 4-digit code; 10 guesses per code with right-place and wrong-place clues; (11 − guesses) × 10 points per code; the game ends on the first code not cracked. No clock, so no Pause button.
 - **Break the Bank**: a brick-breaking game in `bank.js`. The rhino moves along the bottom and headbutts a bouncing coin up into a wall of bank bricks (+10 each); 3 lives.
 - **Cross the Chain**: a lane-crossing game in `cross.js`. The rhino dodges speeding transactions (the mempool), then rides moving blocks (the chain) to the top. +10 per new row, +50 per crossing; 3 lives.
-- **Rhino Stampede**: a stopping game in `stampede.js`. Hold to slow the charging Proof rhino and stop its horn inside the target zone before the cliff; 3 lives.
+- **Rhino Stampede**: a stopping game in `stampede.js`. Hold to slow the charging Proof rhino and stop the middle of the rhino (marked by a gold arrow) in the mud (marked by a red arrow); the cliff starts half a rhino after the mud. Hills, grass, rocks (behind the rhino) and trees (in front of it, never over the mud), speed lines, dust and a faster gallop give a feeling of speed; 3 lives.
 
 Every game except Exit Liquidity and Crack the Wallet (which has no clock) has a Pause button beside the Play button, above the game. While paused nothing moves, taps do nothing, and in Catch the Scammer and Rugscanner Pro the board is covered so a pause gives no extra time to look. Rugscanner Pro's clock stops while paused.
 

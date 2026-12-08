@@ -548,9 +548,9 @@
             <button type="button" id="game10Start" class="active">Play</button>
           </div>
         </div>
-        <p class="muted small">The rhino is charging. Hold to dig in and slow it down, and stop its horn inside the green zone, before the cliff. Too early and you stop short; too late and it goes over.</p>
+        <p class="muted small">The rhino is charging. Hold to dig in and slow it down, and stop it with the gold arrow under its middle in the mud (look for the red arrow). Too early and you stop short; too late and it goes over the cliff.</p>
         <p class="game-hud">Score <b id="game10Score">0</b> · Lives <b id="game10Lives">—</b> · Round <b id="game10Round">—</b> · Best <b id="game10Best">0</b></p>
-        <canvas id="game10" class="game-canvas" aria-label="Arcade game: a rhino charges to the right; hold to slow it down and stop its horn inside the green zone before the cliff"></canvas>
+        <canvas id="game10" class="game-canvas" aria-label="Arcade game: a rhino charges to the right; hold to slow it down and stop the middle of the rhino in the mud before the cliff"></canvas>
         <button type="button" id="game10Dig" class="dig-btn" disabled>Hold to DIG IN</button>
         <p class="small" id="game10Status" role="status" aria-live="polite"></p>
         <details>
@@ -559,10 +559,10 @@
             <li>Each round the rhino charges to the right, speeding up as it goes.</li>
             <li>Hold to dig in and slow it down: hold the big button, hold a finger on the game, or hold the space bar.</li>
             <li>Digging in uses stamina. When stamina runs out, the rhino can't slow down any more.</li>
-            <li>The round ends when the rhino stops. The tip of its horn must stop inside the green STOP zone.</li>
-            <li>Stop before the zone and you lose a life. Run past it and the rhino goes over the cliff, and you lose a life.</li>
-            <li>A stop on target scores 100, plus up to 100 for stopping near the middle, plus up to 100 for stamina left.</li>
-            <li>Each round starts faster, with a narrower zone. You have 3 lives.</li>
+            <li>The round ends when the rhino stops. The gold arrow under the middle of the rhino must stop in the mud. A red arrow points down at the mud.</li>
+            <li>Stop before the mud and you lose a life. Let the gold arrow run past the mud and the rhino's front half goes over the cliff, and you lose a life.</li>
+            <li>A stop in the mud scores 100, plus up to 100 for stopping near the middle of the mud, plus up to 100 for stamina left.</li>
+            <li>Each round starts faster, with a narrower patch of mud. You have 3 lives.</li>
           </ul>
         </details>
         <form class="score-form" id="score10Form" hidden autocomplete="off">
