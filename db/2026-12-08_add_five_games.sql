@@ -2,7 +2,7 @@
 --   'seed' (Seed Phrase), 'crack' (Crack the Wallet), 'bank' (Break the Bank), 'cross' (Cross the Chain), 'stampede' (Rhino Stampede).
 -- Score rules: a positive whole number up to 1,000,000. Seed Phrase scores are word counts, so any whole number;
 -- the other four always score in tens, so a multiple of 10. Rules for the five existing games are unchanged.
--- STATUS: written 2026-12-08. NOT applied yet. It needs the owner's approval, then it is run once on the Supabase project.
+-- STATUS: applied to the Supabase project on 2026-12-08 with the owner's approval. Kept here as a record. The publish job does not run it.
 begin;
 
 alter table public.arcade_scores drop constraint arcade_scores_game_check;

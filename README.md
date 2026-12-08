@@ -128,7 +128,7 @@ Open `localhost:8000` in your browser.
 - `db/2026-12-07_add_runner.sql` — the database change that lets the shared high score table accept Rhino Run. Applied to the Supabase project on 2026-12-07 and kept as a record; the publish job does not run it
 - `seed.js`, `crack.js`, `bank.js`, `cross.js`, `stampede.js` — the five newer mini-games. Each has its rules at the top of the file and behind "Read more" on the page
 - `img/seed-caller.webp`, `img/crack-card.webp`, `img/bank-rhino.webp`, `img/cross-rhino.webp` — the rhinos in those games (small copies of the Roots Rhinos artwork; the code-board behind the Crack the Wallet rhino is drawn for the game)
-- `db/2026-12-08_add_five_games.sql` — the database change that lets the shared high score table accept the five newer games
+- `db/2026-12-08_add_five_games.sql` — the database change that lets the shared high score table accept the five newer games. Applied on 2026-12-08 and kept as a record; the publish job does not run it
 - `rugscan.js` — the Rugscanner Pro mini-game. The rules and the score are at the top of the file and behind "Read more" on the page
 - `img/scanner.webp`, `img/rugger.webp` — the two Rugscanner Pro characters (small copies of the Roots Rhinos artwork)
 - `scores.js` — the high score tables, one top 10 per game. Each device keeps its own scores in browser storage; a shared top 10 for all players lives in a Supabase database (see "Shared high scores" below)
