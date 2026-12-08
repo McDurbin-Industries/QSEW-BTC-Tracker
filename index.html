@@ -126,13 +126,17 @@
         </details>
       </section>
 
-      <nav class="tabs" id="gamePick" role="tablist" aria-label="Choose a game">
-        <button type="button" role="tab" data-game="gameStack" aria-selected="true">Stack Sats</button>
-        <button type="button" role="tab" data-game="gameScammer" aria-selected="false">Catch the Scammer</button>
-        <button type="button" role="tab" data-game="gameInout" aria-selected="false">Exit Liquidity</button>
-        <button type="button" role="tab" data-game="gameRugscan" aria-selected="false">Rugscanner Pro</button>
-        <button type="button" role="tab" data-game="gameRunner" aria-selected="false">Rhino Run</button>
-      </nav>
+      <div class="picker-row games-row">
+        <label for="gamePick">Games</label>
+        <select id="gamePick">
+          <option value="gameStack" selected>Stack Sats</option>
+          <option value="gameScammer">Catch the Scammer</option>
+          <option value="gameInout">Exit Liquidity</option>
+          <option value="gameRugscan">Rugscanner Pro</option>
+          <option value="gameRunner">Rhino Run</option>
+          <option value="gameSeed">Seed Phrase</option>
+        </select>
+      </div>
 
       <section class="panel" id="gameStack" aria-labelledby="gameTitle">
         <div class="section-head">
@@ -342,6 +346,57 @@
         <p class="muted small" id="score5Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
+      <section class="panel" id="gameSeed" aria-labelledby="game6Title" hidden>
+        <div class="section-head">
+          <h2 id="game6Title">Seed Phrase</h2>
+          <div class="controls">
+            <button type="button" id="game6Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game6Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">A memory game. The rhino calls out a list of words. Tap them back in the same order. Every round the list grows by one word, with no limit. One wrong tap ends the game.</p>
+        <p class="game-hud">Words <b id="game6Len">—</b> · Score <b id="game6Score">0</b> · Best <b id="game6Best">0</b></p>
+        <div class="seed-stage" id="game6Stage">
+          <div class="caller">
+            <img src="./img/seed-caller.webp" width="160" height="131" alt="A rhino in a fur-collared jacket, calling out the words" />
+            <p class="bubble" id="game6Word" aria-live="polite">Ready?</p>
+          </div>
+          <p class="seed-step" id="game6Step"></p>
+          <div class="word-grid" id="game6Grid"></div>
+        </div>
+        <p class="small" id="game6Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Each round the rhino adds one random word and calls out the whole list, one word at a time.</li>
+            <li>Then tap the words back in the same order. Each step shows 6 words: the right one and 5 others.</li>
+            <li>Get the whole list right and the next round adds another word. There is no limit.</li>
+            <li>One wrong tap ends the game. Your score is the longest list you repeated correctly.</li>
+            <li>12, 20 and 24 words are celebrated. Those are common recovery-phrase lengths.</li>
+            <li>Pause hides the words. When you resume during the call-out, the rhino starts the list again from the beginning.</li>
+            <li>The words come from the standard 2,048-word recovery-word list. The lists are random: they are not a real wallet.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score6Form" hidden autocomplete="off">
+          <label for="score6Name" id="score6FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score6Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score6FormLabel" />
+          <button type="submit" id="score6Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small"><strong>Never type or share your real recovery words</strong> in any website, game, form or message, including this one. Anyone who has them can take everything in that wallet. This game only uses buttons, on purpose.</p>
+      </section>
+
+      <section class="panel" id="gameSeedScores" aria-labelledby="score6Title" hidden>
+        <h2 id="score6Title">Seed Phrase high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Words</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score6Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score6Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
     </div>
 
     <div id="trackerView" hidden>
