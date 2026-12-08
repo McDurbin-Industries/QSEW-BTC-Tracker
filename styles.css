@@ -171,3 +171,22 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 @keyframes party{0%{box-shadow:0 0 0 0 rgba(242,193,78,.9)}100%{box-shadow:0 0 0 18px rgba(242,193,78,0)}}
 @media(prefers-reduced-motion:reduce){.bubble.pop,.seed-stage.party{animation:none}}
 
+/* Crack the Wallet */
+.crack-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.crack-top img{width:150px;height:auto;flex:0 0 auto;border-radius:12px}
+.crack-say{font-size:16px;padding:12px 10px}
+.crack-slots{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
+.crack-slots span{width:52px;height:60px;border:2px solid var(--line);border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--text)}
+.crack-slots span.next{border-color:var(--accent)}
+.crack-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto 12px}
+.crack-pad button{font-size:22px;font-weight:800;color:var(--text);padding:12px 0;min-height:52px}
+.crack-pad button[data-k=go]{font-size:17px}
+.crack-list{list-style:none;padding:0;margin:0 auto 6px;max-width:360px}
+.crack-list li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.crack-guess{font-size:20px;font-weight:800;letter-spacing:2px;color:var(--text);min-width:5.5em}
+.crack-pegs{display:grid;grid-template-columns:repeat(2,12px);gap:4px}
+.crack-pegs i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.crack-pegs i.gold{background:var(--accent)}
+.crack-pegs i.white{background:#f3f6f1}
+.crack-clue{color:var(--muted);font-size:13px;margin-left:auto}
+

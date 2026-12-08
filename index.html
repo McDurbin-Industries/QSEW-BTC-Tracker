@@ -135,6 +135,7 @@
           <option value="gameRugscan">Rugscanner Pro</option>
           <option value="gameRunner">Rhino Run</option>
           <option value="gameSeed">Seed Phrase</option>
+          <option value="gameCrack">Crack the Wallet</option>
         </select>
       </div>
 
@@ -394,6 +395,54 @@
           </table>
         </div>
         <p class="muted small" id="score6Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameCrack" aria-labelledby="game7Title" hidden>
+        <div class="section-head">
+          <h2 id="game7Title">Crack the Wallet</h2>
+          <div class="controls">
+            <button type="button" id="game7Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">The rhino locks a wallet with a secret 4-digit code. Guess it, and use the clues after each guess to close in. Crack as many wallets as you can.</p>
+        <p class="game-hud">Guesses left <b id="game7Left">—</b> · Cracked <b id="game7Cracked">0</b> · Score <b id="game7Score">0</b> · Best <b id="game7Best">0</b></p>
+        <div class="crack-top">
+          <img src="./img/crack-card.webp" width="200" height="170" alt="A black rhino in a navy uniform in front of a code board" />
+          <p class="bubble crack-say" id="game7Say" aria-live="polite">Press Play and I'll lock a wallet.</p>
+        </div>
+        <div class="crack-slots" id="game7Slots" aria-label="Your guess"><span></span><span></span><span></span><span></span></div>
+        <div class="crack-pad" id="game7Pad"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Delete">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="go" class="active">Guess</button></div>
+        <ol class="crack-list" id="game7List" aria-label="Your guesses, newest first"></ol>
+        <p class="small" id="game7Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>The secret code is 4 digits, 0 to 9. A digit can appear more than once.</li>
+            <li>You get 10 guesses per code. After each guess you get two clues.</li>
+            <li>Gold dots: digits that are right and in the right place. White dots: digits that are in the code but in a different place.</li>
+            <li>Crack a code and a new wallet is locked. Fail to crack one in 10 guesses and the game ends.</li>
+            <li>Points for each code cracked: 100 on the first guess, 90 on the second, down to 10 on the tenth.</li>
+            <li>There is no clock, so take your time. You can also type digits on a keyboard and press Enter.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score7Form" hidden autocomplete="off">
+          <label for="score7Name" id="score7FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score7Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score7FormLabel" />
+          <button type="submit" id="score7Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Why this matters: a 4-digit code has only 10,000 possibilities, and a computer can try them all in a blink. Real wallets are protected by far longer secrets. Never reuse a short PIN for anything that holds money.</p>
+      </section>
+
+      <section class="panel" id="gameCrackScores" aria-labelledby="score7Title" hidden>
+        <h2 id="score7Title">Crack the Wallet high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score7Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score7Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
 
