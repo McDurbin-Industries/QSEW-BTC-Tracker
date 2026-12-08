@@ -137,6 +137,7 @@
           <option value="gameSeed">Seed Phrase</option>
           <option value="gameCrack">Crack the Wallet</option>
           <option value="gameBank">Break the Bank</option>
+          <option value="gameCross">Cross the Chain</option>
         </select>
       </div>
 
@@ -486,6 +487,55 @@
           </table>
         </div>
         <p class="muted small" id="score8Note">Loading the shared table…</p>
+        <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
+      </section>
+
+      <section class="panel" id="gameCross" aria-labelledby="game9Title" hidden>
+        <div class="section-head">
+          <h2 id="game9Title">Cross the Chain</h2>
+          <div class="controls">
+            <button type="button" id="game9Pause" class="pause-btn" aria-pressed="false" disabled>Pause</button>
+            <button type="button" id="game9Start" class="active">Play</button>
+          </div>
+        </div>
+        <p class="muted small">Get the rhino from the bottom to the top. Dodge the speeding transactions in the mempool, then ride the moving blocks across the chain.</p>
+        <p class="game-hud">Score <b id="game9Score">0</b> · Lives <b id="game9Lives">—</b> · Crossings <b id="game9Crossed">0</b> · Best <b id="game9Best">0</b></p>
+        <canvas id="game9" class="game-canvas" aria-label="Arcade game: move a rhino up through lanes of moving transactions, then across moving blocks, to the top"></canvas>
+        <div class="dpad" id="game9Pad">
+          <button type="button" data-d="up" class="up" aria-label="Up">▲</button>
+          <button type="button" data-d="left" class="left" aria-label="Left">◀</button>
+          <button type="button" data-d="down" class="down" aria-label="Down">▼</button>
+          <button type="button" data-d="right" class="right" aria-label="Right">▶</button>
+        </div>
+        <p class="small" id="game9Status" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Read more: the rules</summary>
+          <ul class="muted small">
+            <li>Hop one space at a time with the arrow buttons. You can also swipe on the game (a plain tap hops up) or use the arrow keys.</li>
+            <li>The bottom half is the mempool: lanes of speeding transactions. Touch one and you lose a life.</li>
+            <li>The middle row is safe.</li>
+            <li>The top half is the chain: ride the moving blocks. Step into a gap, or get carried off the edge, and you lose a life.</li>
+            <li>Every row you climb higher than before is +10. Reaching Confirmed at the top is +50, then you start again at the bottom and every lane gets faster.</li>
+            <li>You have 3 lives.</li>
+          </ul>
+        </details>
+        <form class="score-form" id="score9Form" hidden autocomplete="off">
+          <label for="score9Name" id="score9FormLabel">New high score! Enter 3 letters:</label>
+          <input id="score9Name" name="initials" type="text" inputmode="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="score9FormLabel" />
+          <button type="submit" id="score9Save" class="active" disabled>Save</button>
+        </form>
+        <p class="muted small">Just for fun: not a prediction, and not financial advice.</p>
+      </section>
+
+      <section class="panel" id="gameCrossScores" aria-labelledby="score9Title" hidden>
+        <h2 id="score9Title">Cross the Chain high scores</h2>
+        <div class="table-wrap">
+          <table class="score-table">
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Date</th></tr></thead>
+            <tbody id="score9Body"><tr><td colspan="4">No scores yet. Be the first.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="score9Note">Loading the shared table…</p>
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
 

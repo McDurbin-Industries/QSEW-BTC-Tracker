@@ -127,6 +127,7 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .pause-btn[aria-pressed=true]{background:var(--accent);color:#0a1512}
 #game3{height:220px;touch-action:auto}
 #game8{height:440px;max-width:520px;margin-inline:auto;touch-action:none} /* touch-action none: dragging moves the rhino, not the page */
+#game9{height:440px;max-width:520px;margin-inline:auto;touch-action:none}
 #game5{height:260px;max-width:640px;margin-inline:auto} /* not wider than this, so a big screen does not show what is coming much earlier than a phone */
 #game4{height:auto;max-width:484px;margin-inline:auto;touch-action:manipulation;cursor:pointer} /* the script sets the height so the tiles are square */
 .game-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
@@ -190,4 +191,12 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .crack-pegs i.gold{background:var(--accent)}
 .crack-pegs i.white{background:#f3f6f1}
 .crack-clue{color:var(--muted);font-size:13px;margin-left:auto}
+
+/* Cross the Chain: arrow pad */
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin:6px 0 10px}
+.dpad button{font-size:22px;color:var(--text);padding:0}
+.dpad .up{grid-column:2;grid-row:1}
+.dpad .left{grid-column:1;grid-row:2}
+.dpad .down{grid-column:2;grid-row:2}
+.dpad .right{grid-column:3;grid-row:2}
 
