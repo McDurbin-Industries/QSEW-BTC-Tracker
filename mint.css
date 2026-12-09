@@ -1,0 +1,33 @@
+/* Styles for the mint share page (mint.html) and the in-post player (mint-player.html). Colours match styles.css. */
+:root{--bg:#0a1512;--panel:#10201b;--panel2:#152a23;--line:#27463b;--text:#f3f6f1;--muted:#b3c4ba;--accent:#f2c14e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+body{background:radial-gradient(1200px 500px at 50% -120px,#17382c 0,var(--bg) 70%) fixed}
+h1{margin:0;font-size:clamp(18px,5.5vw,30px);line-height:1.2}
+p{margin:0}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+.mint-timer{white-space:nowrap;font-size:clamp(24px,8vw,60px);font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0 0}
+.mint-units{display:grid;grid-template-columns:repeat(4,1fr);max-width:min(100%,520px);margin:0 auto 14px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.mint-where{padding:12px 14px;border:2px solid var(--accent);border-radius:10px;background:var(--panel2);font-size:18px;font-weight:800;line-height:1.35}
+.mint-where a{overflow-wrap:anywhere}
+.mint-where-tag{display:block;margin-bottom:4px;color:var(--accent);font-size:12px;letter-spacing:.8px;text-transform:uppercase}
+
+/* Share page */
+.mint-page{max-width:640px;margin:0 auto;padding:24px 16px 32px;text-align:center}
+.mint-card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:22px 16px}
+.mint-card .mint-where{margin-top:6px}
+.mint-links{margin-top:18px;display:grid;gap:10px}
+.mint-links a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:700}
+.mint-foot{margin-top:18px}
+
+/* In-post player: fills whatever box X gives it */
+.mint-player{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3vmin 4vmin;overflow:hidden}
+.mint-player h1{font-size:clamp(14px,5.2vmin,34px)}
+.mint-player .mint-timer{font-size:clamp(26px,13vmin,96px);margin-top:1vmin}
+.mint-player .mint-units{width:min(92%,560px);margin-bottom:2vmin;font-size:clamp(9px,2.4vmin,14px)}
+.mint-player .mint-on{font-size:clamp(13px,4.6vmin,28px);font-weight:800;color:var(--accent)}
+.mint-player .mint-date{font-size:clamp(10px,2.8vmin,16px);margin-top:1vmin}
