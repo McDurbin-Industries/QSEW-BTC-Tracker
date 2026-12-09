@@ -153,3 +153,10 @@ The top 10 scores per game from all players are kept in a Supabase database (pro
 - If the database cannot be reached, the tables show the scores saved on the device instead.
 - Limits: a score is whatever the browser sends, so a determined person can submit a fake one. Free Supabase projects are paused after about a week of low activity; the daily publish job reads the table once to count as activity, which Supabase says usually helps but does not guarantee. A paused project is resumed from the Supabase dashboard.
 - Exit Liquidity lowers a player's starting Rhino Bucks by 1 for each shared top 10 spot won on the same device, and blocks play at 10 spots. The site has no sign-in, so this is counted per device only: another device or cleared browser storage starts fresh.
+
+## Mint share page (for posts on X)
+
+- `mint.html` is the page to share. Its hidden "card" lines ask X to show the live countdown inside a post.
+- `mint-player.html` is the small live timer X is asked to show. `mint.js` and `mint.css` run both pages. `img/mint-card.png` is the picture X shows where it will not show the live timer.
+- The mint time lives in two places, `mint.js` and `dashboard.js`. Change both together.
+- X says its "player" card is meant for audio and video, so X may decline to show a live timer. If it does, change `player` to `summary_large_image` in `mint.html` and delete the three `twitter:player` lines; the post then shows the picture, and a tap opens the live page.
