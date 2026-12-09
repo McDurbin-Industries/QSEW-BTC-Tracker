@@ -700,8 +700,22 @@
         }
         for (const k of TABS.fx.items) if (out.has(k)) out.get(k).sort((x, y) => x.t - y.t);
       })());
+      // Coin-to-coin markets for the flow map. Any market Binance does not answer for is simply left out.
+      const crossRaw = new Map();
+      for (const [symbol, base, quote] of CROSS) {
+        if (!hasOwn(INSTRUMENTS, base) || !hasOwn(INSTRUMENTS, quote)) continue;
+        jobs.push((async () => { crossRaw.set(symbol, { base, quote, candles: parseCandles(await getJSON(BINANCE + "/klines?symbol=" + symbol + "&interval=1d&limit=400")).slice(0, -1) }); })());
+      }
       await Promise.allSettled(jobs); // one source failing leaves the others usable
       if (out.size === 0) throw new Error("No data");
+      // A coin-to-coin market is counted in the second coin (ETHBTC is counted in BTC), so each day is turned into dollars
+      // with that coin's dollar price on the same day.
+      const cross = [];
+      for (const { base, quote, candles } of crossRaw.values()) {
+        const usd = new Map((out.get(quote) || []).map(p => [p.t, p.v]));
+        cross.push({ base, quote, points: candles.map(c => ({ t: c.t, net: c.net === null || !usd.has(c.t) ? null : c.net * usd.get(c.t) })) });
+      }
+      state.flowCross = cross;
       state.flow = out;
     } catch { state.flow = null; state.flowFailed = true; }
     finally { state.flowBusy = false; renderFlow(); }
@@ -729,12 +743,140 @@
   const FLOW_TOP = 6; // biggest risers and biggest fallers shown before "Show all"
   const shortName = key => { const i = INSTRUMENTS[key]; return i.code || (i.symbol ? i.symbol.replace("USDT", "") : key.toUpperCase()); };
 
+  // ---------- Flow map: circles are assets, arrows show which way the money leaned ----------
+  // Coin-to-coin markets on Binance spot: [market, coin being bought or sold, coin it is priced in].
+  const CROSS = [
+    ["ETHBTC", "crypto-ETH", "btc"], ["SOLBTC", "crypto-SOL", "btc"], ["BNBBTC", "crypto-BNB", "btc"], ["XRPBTC", "crypto-XRP", "btc"], ["PAXGBTC", "gold", "btc"],
+    ["SOLETH", "crypto-SOL", "crypto-ETH"], ["BNBETH", "crypto-BNB", "crypto-ETH"], ["XRPETH", "crypto-XRP", "crypto-ETH"]
+  ];
+  const SVG_NS = "http://www.w3.org/2000/svg", MAP_W = 360, MAP_H = 360, NODE_R = 22;
+  const svgEl = (name, attrs, text) => {
+    const el = document.createElementNS(SVG_NS, name);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+    if (text !== undefined) el.textContent = text; // text only, never markup
+    return el;
+  };
+  const mapShort = key => (key === "usd" ? "USD" : key === "gold" ? "GOLD" : shortName(key));
+  const mapName = key => (key === "usd" ? "US dollars (USDT)" : INSTRUMENTS[key].title);
+
+  // One arrow per pair of assets: every day in the period is added into a single total.
+  function flowEdges(since) {
+    const edges = [];
+    for (const [key, i] of Object.entries(INSTRUMENTS)) {
+      if (i.type !== "binance") continue;
+      const pts = state.flow.get(key), v = pts && pts.length ? periodFlow(pts, since) : null;
+      if (v === null || !Number.isFinite(v) || v === 0) continue;
+      edges.push(v > 0 ? { from: "usd", to: key, amt: v } : { from: key, to: "usd", amt: -v }); // more buying = dollars leaned into the coin
+    }
+    const have = new Set(edges.flatMap(e => [e.from, e.to]));
+    for (const c of state.flowCross || []) {
+      if (!have.has(c.base) || !have.has(c.quote)) continue;
+      const v = c.points.length ? periodFlow(c.points, since) : null;
+      if (v === null || !Number.isFinite(v) || v === 0) continue;
+      edges.push(v > 0 ? { from: c.quote, to: c.base, amt: v } : { from: c.base, to: c.quote, amt: -v });
+    }
+    return edges.sort((a, b) => b.amt - a.amt);
+  }
+
+  function renderFlowMap(since, newest) {
+    const svg = $("flowMap"), edges = flowEdges(since);
+    svg.replaceChildren();
+    if (!edges.length) { state.flowEdges = []; setText("flowNote", "No tracker has enough trading data for this period right now."); setText("flowMapInfo", ""); $("flowListBody").replaceChildren(); return; }
+    state.flowEdges = edges;
+    const keys = ["usd", ...Object.keys(INSTRUMENTS).filter(k => edges.some(e => e.from === k || e.to === k))];
+    // Starting places: everything on one ring with dollars at the top, so no arrow starts out hidden behind a circle.
+    // Places are kept while the same circles are showing, so a dragged circle stays put.
+    const signature = keys.join(",");
+    if (state.flowSig !== signature) {
+      state.flowSig = signature; state.flowPos = {};
+      keys.forEach((k, n) => { const a = -Math.PI / 2 + n * 2 * Math.PI / keys.length; state.flowPos[k] = { x: MAP_W / 2 + 148 * Math.cos(a), y: MAP_H / 2 + 148 * Math.sin(a) }; });
+      if (!keys.includes(state.flowSel)) state.flowSel = null;
+    }
+    const sel = state.flowSel, pos = state.flowPos, top = edges[0].amt;
+    const kind = e => (sel ? (e.to === sel ? "in" : e.from === sel ? "out" : "dim") : e.from === "usd" ? "in" : e.to === "usd" ? "out" : "flat");
+    // Arrows first, so the circles sit on top of them. Faded ones go underneath, and thin ones are drawn last so a thick arrow never hides them.
+    const labels = [], hub = sel || "usd";
+    for (const e of [...edges.filter(x => kind(x) === "dim"), ...edges.filter(x => kind(x) !== "dim")]) {
+      const a = pos[e.from], b = pos[e.to], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+      if (len < NODE_R * 2 + 14) continue; // circles dragged on top of each other: no room for an arrow
+      const ux = dx / len, uy = dy / len, w = 1.5 + 11 * Math.sqrt(e.amt / top), head = Math.max(9, w * 1.5), half = Math.max(5, w * 0.95), k = kind(e);
+      const sx = a.x + ux * (NODE_R + 2), sy = a.y + uy * (NODE_R + 2), tx = b.x - ux * (NODE_R + 3), ty = b.y - uy * (NODE_R + 3), bx = tx - ux * head, by = ty - uy * head;
+      svg.appendChild(svgEl("line", { x1: sx.toFixed(1), y1: sy.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), "stroke-width": w.toFixed(1), class: "edge " + k }));
+      svg.appendChild(svgEl("polygon", { points: [[tx, ty], [bx - uy * half, by + ux * half], [bx + uy * half, by - ux * half]].map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), class: "head " + k }));
+      const touchesSel = sel && (e.from === sel || e.to === sel), dollarArrow = e.from === "usd" || e.to === "usd";
+      // The amount is written near the far end from the shared circle, where the arrows are spread apart and the numbers do not pile up.
+      const at = e.from === hub ? 0.7 : 0.3;
+      if (sel ? touchesSel : dollarArrow) labels.push(svgEl("text", { x: (sx + (bx - sx) * at).toFixed(1), y: (sy + (by - sy) * at).toFixed(1), class: "elabel" }, usdCompact.format(e.amt)));
+    }
+    for (const l of labels) svg.appendChild(l);
+    for (const k of keys) {
+      let inn = 0, out = 0;
+      for (const e of edges) { if (e.to === k) inn += e.amt; if (e.from === k) out += e.amt; }
+      const g = svgEl("g", { class: "node" + (k === "usd" ? " usd" : k === "btc" ? " btc" : "") + (k === sel ? " sel" : ""), "data-key": k, tabindex: 0, role: "button", "aria-pressed": String(k === sel),
+        "aria-label": mapName(k) + ": " + usdCompact.format(inn) + " in, " + usdCompact.format(out) + " out" });
+      g.appendChild(svgEl("circle", { cx: pos[k].x.toFixed(1), cy: pos[k].y.toFixed(1), r: NODE_R }));
+      g.appendChild(svgEl("text", { x: pos[k].x.toFixed(1), y: pos[k].y.toFixed(1) }, mapShort(k)));
+      svg.appendChild(g);
+    }
+    // The words under the map, and the same arrows as a plain list.
+    const shown = sel ? edges.filter(e => e.from === sel || e.to === sel) : edges;
+    if (sel) {
+      let inn = 0, out = 0;
+      for (const e of shown) { if (e.to === sel) inn += e.amt; else out += e.amt; }
+      setText("flowMapInfo", mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
+    } else setText("flowMapInfo", "Tap a circle to see only its arrows. Drag a circle to move it.");
+    const body = $("flowListBody"); body.replaceChildren();
+    for (const e of shown) {
+      const tr = document.createElement("tr");
+      for (const text of [mapShort(e.from), mapShort(e.to), usdCompact.format(e.amt)]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); }
+      body.appendChild(tr);
+    }
+    setText("flowNote", "Each arrow is net buying on Binance spot added up over " + state.flowDays + " days, in dollars. Thicker means more. Green is dollars leaning into a coin, red is leaning out to dollars, grey is coin to coin. Data up to " + fmtDay(newest) + ".");
+  }
+
+  // Tap a circle to pick it, drag it to move it. Listeners sit on the map itself because the circles are redrawn while dragging.
+  function wireFlowMap() {
+    const svg = $("flowMap");
+    let drag = null;
+    const point = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * MAP_W / r.width, y: (e.clientY - r.top) * MAP_H / r.height }; };
+    const pick = key => { state.flowSel = state.flowSel === key ? null : key; renderFlow(); };
+    svg.addEventListener("pointerdown", e => {
+      const g = e.target.closest ? e.target.closest(".node") : null;
+      if (!g) { if (state.flowSel) { state.flowSel = null; renderFlow(); } return; }
+      const p = point(e);
+      drag = { key: g.dataset.key, id: e.pointerId, x: p.x, y: p.y, moved: false };
+      try { svg.setPointerCapture(e.pointerId); } catch { /* not supported: dragging still works while the finger stays on the map */ }
+    });
+    svg.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id || !state.flowPos || !state.flowPos[drag.key]) return;
+      const p = point(e);
+      if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 6) return; // a small wobble is still a tap
+      drag.moved = true;
+      state.flowPos[drag.key] = { x: Math.min(Math.max(p.x, NODE_R + 2), MAP_W - NODE_R - 2), y: Math.min(Math.max(p.y, NODE_R + 2), MAP_H - NODE_R - 2) };
+      renderFlow();
+    });
+    const finish = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      if (!d.moved && e.type === "pointerup") pick(d.key);
+    };
+    svg.addEventListener("pointerup", finish);
+    svg.addEventListener("pointercancel", finish);
+    svg.addEventListener("keydown", e => {
+      const g = e.target.closest ? e.target.closest(".node") : null;
+      if (!g || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault(); const key = g.dataset.key; pick(key);
+      const again = svg.querySelector('.node[data-key="' + key + '"]'); if (again) again.focus(); // keep the keyboard on the same circle after the redraw
+    });
+  }
+
   function renderFlow() {
     if (state.section !== "liquidity" || state.liq !== "money") return; // a hidden chart can't size itself; it is drawn when shown
     const flowMode = state.flowMode === "flow";
     $("modeFlow").setAttribute("aria-selected", String(flowMode));
     $("modePrice").setAttribute("aria-selected", String(!flowMode));
-    $("flowAll").hidden = flowMode; // money flow only has a handful of bars
+    $("flowAll").hidden = flowMode; // the flow map has no "show all"
+    $("flowWrap").hidden = flowMode; $("flowMapWrap").hidden = !flowMode; // money flow is the map; price change is the bar chart
     document.querySelectorAll("#flowControls button").forEach(b => {
       const on = Number(b.dataset.days) === state.flowDays;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
@@ -742,6 +884,13 @@
     if (!state.flow) {
       setText("flowNote", state.flowFailed ? "Price histories are unavailable right now." : "Loading…");
       if (!state.flowFailed) loadFlowData();
+      return;
+    }
+    if (flowMode) { // the flow map: built from the Binance trackers only, and it does not need the chart library
+      const ends = Object.entries(INSTRUMENTS).filter(([k, i]) => i.type === "binance" && (state.flow.get(k) || []).length).map(([k]) => { const p = state.flow.get(k); return p[p.length - 1].t; });
+      if (!ends.length) { $("flowMap").replaceChildren(); setText("flowMapInfo", ""); setText("flowNote", "Trading data is unavailable right now."); return; }
+      const newestFlow = Math.max(...ends);
+      renderFlowMap(newestFlow - state.flowDays * DAY_MS, newestFlow);
       return;
     }
     if (!window.Chart) { setText("flowNote", "The chart couldn't load."); return; }
@@ -1058,6 +1207,7 @@
   }));
 
   document.querySelectorAll("#flowControls button").forEach(b => b.addEventListener("click", () => { state.flowDays = Number(b.dataset.days); renderFlow(); }));
+  wireFlowMap();
   $("flowAll").addEventListener("click", () => { state.flowAll = !state.flowAll; renderFlow(); });
 
   openFromHash(location.hash);
