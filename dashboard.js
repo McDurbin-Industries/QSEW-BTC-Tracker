@@ -700,6 +700,11 @@
         }
         for (const k of TABS.fx.items) if (out.has(k)) out.get(k).sort((x, y) => x.t - y.t);
       })());
+      // Extra members of an asset class on the flow map (for example a second gold token). They have no tracker tab of their own.
+      const extra = new Map();
+      for (const g of Object.values(FLOW_GROUPS)) for (const m of g.extra) {
+        jobs.push((async () => { extra.set(m.symbol, parseCandles(await getJSON(BINANCE + "/klines?symbol=" + m.symbol + "&interval=1d&limit=400")).slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); })());
+      }
       // Coin-to-coin markets for the flow map. Any market Binance does not answer for is simply left out.
       const crossRaw = new Map();
       for (const [symbol, base, quote] of CROSS) {
@@ -716,6 +721,7 @@
         cross.push({ base, quote, points: candles.map(c => ({ t: c.t, net: c.net === null || !usd.has(c.t) ? null : c.net * usd.get(c.t) })) });
       }
       state.flowCross = cross;
+      state.flowExtra = extra;
       state.flow = out;
     } catch { state.flow = null; state.flowFailed = true; }
     finally { state.flowBusy = false; renderFlow(); }
@@ -746,9 +752,14 @@
   // ---------- Flow map: circles are assets, arrows show which way the money leaned ----------
   // Coin-to-coin markets on Binance spot: [market, coin being bought or sold, coin it is priced in].
   const CROSS = [
-    ["ETHBTC", "crypto-ETH", "btc"], ["SOLBTC", "crypto-SOL", "btc"], ["BNBBTC", "crypto-BNB", "btc"], ["XRPBTC", "crypto-XRP", "btc"], ["PAXGBTC", "gold", "btc"],
+    ["ETHBTC", "crypto-ETH", "btc"], ["SOLBTC", "crypto-SOL", "btc"], ["BNBBTC", "crypto-BNB", "btc"], ["XRPBTC", "crypto-XRP", "btc"], ["PAXGBTC", "gold", "btc"], ["XAUTBTC", "gold", "btc"],
     ["SOLETH", "crypto-SOL", "crypto-ETH"], ["BNBETH", "crypto-BNB", "crypto-ETH"], ["XRPETH", "crypto-XRP", "crypto-ETH"]
   ];
+  // Assets of the same class share one circle. The circle is the tracker named here plus the extra tokens listed, added together.
+  // Only tokens that Binance spot trades can be added, because that is where the buy and sell figures come from.
+  const FLOW_GROUPS = {
+    gold: { name: "Gold tokens", extra: [{ symbol: "XAUTUSDT", code: "XAUT" }] } // PAXG (Paxos) + XAUT (Tether): both are backed by vaulted gold
+  };
   const SVG_NS = "http://www.w3.org/2000/svg", MAP_W = 360, MAP_H = 360, NODE_R = 22;
   const svgEl = (name, attrs, text) => {
     const el = document.createElementNS(SVG_NS, name);
@@ -757,24 +768,45 @@
     return el;
   };
   const mapShort = key => (key === "usd" ? "USD" : key === "gold" ? "GOLD" : shortName(key));
-  const mapName = key => (key === "usd" ? "US dollars (USDT)" : INSTRUMENTS[key].title);
+  // A grouped circle names the tokens that were added together for the period on screen.
+  const mapName = key => {
+    if (key === "usd") return "US dollars (USDT)";
+    const used = state.flowUsed && state.flowUsed[key];
+    return hasOwn(FLOW_GROUPS, key) && used ? FLOW_GROUPS[key].name + " (" + used.join(" + ") + ")" : INSTRUMENTS[key].title;
+  };
 
   // One arrow per pair of assets: every day in the period is added into a single total.
   function flowEdges(since) {
-    const edges = [];
+    const edges = [], used = {}, skipped = {};
     for (const [key, i] of Object.entries(INSTRUMENTS)) {
       if (i.type !== "binance") continue;
-      const pts = state.flow.get(key), v = pts && pts.length ? periodFlow(pts, since) : null;
-      if (v === null || !Number.isFinite(v) || v === 0) continue;
-      edges.push(v > 0 ? { from: "usd", to: key, amt: v } : { from: key, to: "usd", amt: -v }); // more buying = dollars leaned into the coin
+      // A circle's dollar arrow is the sum over its members. A member without trading history for the whole period is left out and named.
+      const members = [{ code: shortName(key), pts: state.flow.get(key) }];
+      if (hasOwn(FLOW_GROUPS, key)) for (const m of FLOW_GROUPS[key].extra) members.push({ code: m.code, pts: state.flowExtra ? state.flowExtra.get(m.symbol) : null });
+      let v = 0; const inc = [], out = [];
+      for (const m of members) {
+        const f = m.pts && m.pts.length ? periodFlow(m.pts, since) : null;
+        if (f === null || !Number.isFinite(f)) out.push(m.code); else { v += f; inc.push(m.code); }
+      }
+      if (!inc.length) continue;
+      used[key] = inc; skipped[key] = out;
+      if (v !== 0) edges.push(v > 0 ? { from: "usd", to: key, amt: v } : { from: key, to: "usd", amt: -v }); // more buying = dollars leaned into the asset
     }
     const have = new Set(edges.flatMap(e => [e.from, e.to]));
+    // Coin-to-coin: markets joining the same two circles are added into one arrow.
+    const pairs = new Map();
     for (const c of state.flowCross || []) {
       if (!have.has(c.base) || !have.has(c.quote)) continue;
-      const v = c.points.length ? periodFlow(c.points, since) : null;
-      if (v === null || !Number.isFinite(v) || v === 0) continue;
-      edges.push(v > 0 ? { from: c.quote, to: c.base, amt: v } : { from: c.base, to: c.quote, amt: -v });
+      const f = c.points.length ? periodFlow(c.points, since) : null;
+      if (f === null || !Number.isFinite(f)) continue;
+      const id = c.base + "|" + c.quote;
+      pairs.set(id, (pairs.get(id) || 0) + f);
     }
+    for (const [id, v] of pairs) {
+      const [base, quote] = id.split("|");
+      if (v !== 0) edges.push(v > 0 ? { from: quote, to: base, amt: v } : { from: base, to: quote, amt: -v });
+    }
+    state.flowUsed = used; state.flowSkipped = skipped;
     return edges.sort((a, b) => b.amt - a.amt);
   }
 
@@ -823,7 +855,8 @@
     if (sel) {
       let inn = 0, out = 0;
       for (const e of shown) { if (e.to === sel) inn += e.amt; else out += e.amt; }
-      setText("flowMapInfo", mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
+      const left = (state.flowSkipped && state.flowSkipped[sel]) || [];
+      setText("flowMapInfo", (left.length ? left.join(", ") + " left out: no trading data covering this whole period. " : "") + mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
     } else setText("flowMapInfo", "Tap a circle to see only its arrows. Drag a circle to move it.");
     const body = $("flowListBody"); body.replaceChildren();
     for (const e of shown) {
