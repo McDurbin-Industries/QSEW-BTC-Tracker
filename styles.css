@@ -91,6 +91,20 @@ footer p+p{margin-top:8px}
 /* Follow the money graph (BTC page) */
 .flow-wrap{position:relative;height:330px;margin:12px 0 6px}
 .flow-wrap.all{height:920px}
+.flowmap{display:block;width:100%;max-width:460px;height:auto;margin:12px auto 6px;-webkit-user-select:none;user-select:none}
+.flowmap .edge{stroke-linecap:round}
+.flowmap .edge.in{stroke:#34d399}.flowmap .head.in{fill:#34d399}
+.flowmap .edge.out{stroke:#ff6b6b}.flowmap .head.out{fill:#ff6b6b}
+.flowmap .edge.flat{stroke:#8ea39a}.flowmap .head.flat{fill:#8ea39a}
+.flowmap .edge.dim{stroke:#8ea39a;opacity:.16}.flowmap .head.dim{fill:#8ea39a;opacity:.16}
+.flowmap .node{cursor:grab;touch-action:none;outline:none}
+.flowmap .node circle{fill:var(--panel2);stroke:var(--line);stroke-width:2}
+.flowmap .node.usd circle{fill:var(--pine);stroke:#2f8f62}
+.flowmap .node.btc circle{stroke:#f2c14e}
+.flowmap .node.sel circle{stroke:#fff;stroke-width:3}
+.flowmap .node:focus-visible circle{stroke:var(--accent);stroke-width:3}
+.flowmap .node text{fill:#f3f6f1;font-size:10.5px;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.flowmap .elabel{fill:#f3f6f1;stroke:#0d1c17;stroke-width:3px;paint-order:stroke;font-size:10px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .flow-foot{margin:8px 0 4px}
 
 /* Top-level sections: Liquidity | Asset tracker */

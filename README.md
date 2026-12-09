@@ -71,10 +71,13 @@ The games read no prices. Each has a top-10 high score table with three-letter n
 
 ## Follow the money graph (Liquidity)
 
-One bar chart over 30 days, 90 days or 1 year, with two measures:
+Two views over 30 days, 90 days or 1 year:
 
-- **Money flow**: for the Binance trackers only. Net taker flow in USDT per day is `2 × taker buy quote volume − quote volume` (kline fields 10 and 7), summed over the period. It is one exchange's spot market, not the whole market.
-- **Price change**: for every tracker, the price change over the period, biggest risers and fallers first.
+- **Money flow**: a flow map drawn as SVG in `dashboard.js` (`renderFlowMap`). Each circle is an asset (US dollars as USDT, plus every Binance tracker with enough history). Each arrow is one pair of assets, with every day in the period added into a single total; a thicker arrow is a bigger total. Tapping a circle shows only its arrows; circles can be dragged; the same arrows are also listed in a table.
+  - Dollar arrows: net taker flow in USDT per day is `2 × taker buy quote volume − quote volume` (kline fields 10 and 7), summed over the period. More taker buying points the arrow from dollars into the coin.
+  - Coin-to-coin arrows: the same sum on Binance's coin-priced markets (the `CROSS` list, for example `ETHBTC`), turned into dollars with the pricing coin's dollar close on the same day. A market Binance does not answer for is left out.
+  - It is one exchange's spot market, not the whole market, and it measures eagerness to buy or sell. It does not follow wallets or prove that specific money moved from one asset to another.
+- **Price change**: a bar chart. For every tracker, the price change over the period, biggest risers and fallers first.
 
 Trackers without history covering the whole period are left out.
 
