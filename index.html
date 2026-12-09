@@ -87,6 +87,7 @@
       <div id="flowMapWrap">
         <svg class="flowmap" id="flowMap" viewBox="0 0 360 360" role="group" aria-label="Flow map. Each circle is an asset. Each arrow shows which way money leaned between two assets."></svg>
         <p class="small" id="flowMapInfo" role="status" aria-live="polite"></p>
+        <p class="muted small" id="flowOroNote"></p>
         <details class="inline-more">
           <summary>Every arrow as a list <span class="more">Read more</span><span class="less">Show less</span></summary>
           <div class="table-wrap">
@@ -106,7 +107,7 @@
         <summary>How to read this <span class="more">Read more</span><span class="less">Show less</span></summary>
         <p class="muted small"><b>Money flow</b> is a map. Each circle is an asset: US dollars (the USDT stablecoin) at the top, then the coins and tokens. Each arrow points the way money leaned between two assets, and a thicker arrow means more money. All the trades in the period are added into one arrow per pair.</p>
         <p class="muted small">The amounts are real trading data from Binance. For each market it is the dollars bought by people taking the "buy now" price minus the dollars sold by people taking the "sell now" price. If buyers were more eager, the arrow points into the coin. Coin-to-coin arrows (for example BTC to ETH) come from markets where one coin is priced in another, turned into dollars with that day's price.</p>
-        <p class="muted small">Assets of the same kind share one circle. GOLD is two gold-backed tokens added together: PAXG and XAUT. A token that has not traded for the whole period is left out of the sum, and tapping the circle says so. Oil has no circle because there is no free buy-and-sell data for it.</p>
+        <p class="muted small">Assets of the same kind share one circle. GOLD is gold-backed tokens added together: PAXG and XAUT from Binance. Oro GOLD, which trades on Solana, has no free history, so this site saves one figure for it each day and adds it to the circle once enough days are saved. A token that has not traded for the whole period is left out of the sum, and tapping the circle says so. Oil has no circle because there is no free buy-and-sell data for it.</p>
         <p class="muted small">This shows eagerness to buy or sell on one exchange. It does not follow anyone's wallet, and it is not a record of specific money moving from one place to another.</p>
         <p class="muted small"><b>Price change</b> covers every tracker, including oil and currencies, which have no free flow data. Each bar is how much the price rose or fell. It is a sign from prices, not a count of money moved.</p>
         <p class="muted small">Money flow is from one exchange (Binance spot), not the whole market, and every trade still has both a buyer and a seller. Trackers without enough history for the period are left out. The past does not guarantee the future.</p>
@@ -705,7 +706,7 @@
 
     <footer>
       <p>This page is for general information only. It is not financial advice.</p>
-      <p>NVIDIA token prices from before June 2026: <a href="https://www.coingecko.com" rel="noopener noreferrer" target="_blank">Data provided by CoinGecko</a>.</p>
+      <p>NVIDIA token prices from before June 2026: <a href="https://www.coingecko.com" rel="noopener noreferrer" target="_blank">Data provided by CoinGecko</a>. Oro GOLD buying and selling: <a href="https://www.geckoterminal.com" rel="noopener noreferrer" target="_blank">Data provided by GeckoTerminal</a>.</p>
       <p>© 2026 QSEW Foundation. All rights reserved.</p>
     </footer>
   </main>
