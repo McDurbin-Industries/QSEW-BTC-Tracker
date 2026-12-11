@@ -73,6 +73,9 @@ jobs:
       - name: Fetch older NVIDIA token history (CoinGecko, optional)
         continue-on-error: true   # if CoinGecko is unreachable the site still publishes, just without the older history
         run: python scripts/fetch_tokens.py _site/data
+      - name: Pick the busiest coins the site does not follow, for the OUTSIDE circle (Binance, optional)
+        continue-on-error: true   # if Binance is unreachable the site still publishes, just without the OUTSIDE circle
+        run: python scripts/fetch_outside.py _site/data
       - name: Get the saved Oro GOLD days (optional)
         id: flowdata
         continue-on-error: true   # the branch does not exist until the first daily save
