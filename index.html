@@ -75,6 +75,7 @@
       <div class="section-head">
         <h2 id="flowTitle">Follow the money</h2>
         <div class="controls" id="flowControls">
+          <button type="button" data-days="1" aria-pressed="false">Live</button>
           <button type="button" data-days="30" aria-pressed="false">30 days</button>
           <button type="button" data-days="90" aria-pressed="true" class="active">90 days</button>
           <button type="button" data-days="365" aria-pressed="false">1 year</button>
@@ -107,7 +108,8 @@
         <summary>How to read this <span class="more">Read more</span><span class="less">Show less</span></summary>
         <p class="muted small"><b>Money flow</b> is a map. Each circle is an asset: US dollars (the USDT stablecoin) at the top, then the coins and tokens. Each arrow points the way money leaned between two assets, and a thicker arrow means more money. All the trades in the period are added into one arrow per pair.</p>
         <p class="muted small">The amounts are real trading data from Binance. For each market it is the dollars bought by people taking the "buy now" price minus the dollars sold by people taking the "sell now" price. If buyers were more eager, the arrow points into the coin. Coin-to-coin arrows (for example BTC to ETH) come from markets where one coin is priced in another, turned into dollars with that day's price.</p>
-        <p class="muted small">Assets of the same kind share one circle. GOLD is gold-backed tokens added together: PAXG and XAUT from Binance. Oro GOLD, which trades on Solana, has no free history, so this site saves one figure for it each day and adds it to the circle once enough days are saved. A token that has not traded for the whole period is left out of the sum, and tapping the circle says so. Oil has no circle because there is no free buy-and-sell data for it.</p>
+        <p class="muted small">Assets of the same kind share one circle. GOLD is gold-backed tokens added together: PAXG and XAUT from Binance. Oro GOLD, which trades on Solana, is in the same circle. It has no free history, so this site saves one figure for it each day and adds up the days saved so far. A token that has not traded for the whole period is left out of the sum, and tapping the circle says so. Oil has no circle because there is no free buy-and-sell data for it.</p>
+        <p class="muted small"><b>Live</b> shows the last 24 hours and updates about once a minute while it is open. The other buttons add up whole days.</p>
         <p class="muted small">OUT (outside) stands for assets this site has no circle for. Nobody can count every other asset, so each day it is the 10 coins with the most trading on Binance that this site does not follow, added together. Dollar-like coins are left out. What is busiest changes, so the list is picked fresh every day and that day's total is added to a running tally. The 30-day, 90-day and 1-year views add up the tally. Days from before the tally started use the first day's list. Tapping the circle says how many days use their own list.</p>
         <p class="muted small">This shows eagerness to buy or sell on one exchange. It does not follow anyone's wallet, and it is not a record of specific money moving from one place to another.</p>
         <p class="muted small"><b>Price change</b> covers every tracker, including oil and currencies, which have no free flow data. Each bar is how much the price rose or fell. It is a sign from prices, not a count of money moved.</p>
