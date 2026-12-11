@@ -705,6 +705,9 @@
       for (const g of Object.values(FLOW_GROUPS)) for (const m of g.extra) {
         jobs.push((async () => { extra.set(m.symbol, parseCandles(await getJSON(BINANCE + "/klines?symbol=" + m.symbol + "&interval=1d&limit=400")).slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); })());
       }
+      // OUTSIDE: a running daily tally written by the publish job (each day's own 10 busiest coins the site does not follow).
+      let outside = null;
+      jobs.push((async () => { outside = parseOutside(await getJSON(OUTSIDE_FILE)); })());
       // Oro GOLD (Solana): one saved figure per day, written by the daily job. Missing or malformed: the map simply goes without it.
       jobs.push((async () => { state.flowOro = parseOro(await getJSON(ORO_FILE)); })());
       // Coin-to-coin markets for the flow map. Any market Binance does not answer for is simply left out.
@@ -724,6 +727,7 @@
       }
       state.flowCross = cross;
       state.flowExtra = extra;
+      state.flowOutside = outside;
       state.flow = out;
     } catch { state.flow = null; state.flowFailed = true; }
     finally { state.flowBusy = false; renderFlow(); }
@@ -763,24 +767,39 @@
     gold: { name: "Gold tokens", extra: [{ symbol: "XAUTUSDT", code: "XAUT" }] } // PAXG (Paxos) + XAUT (Tether): both are backed by vaulted gold
   };
   // Oro GOLD does not trade on Binance. Its figures come from GeckoTerminal, which only reports the latest 24 hours, so the daily job
-  // saves one figure a day. It joins the GOLD circle for a period once at least 90% of that period's days have been saved.
-  const ORO_FILE = "./data/gold_flow.json", ORO_CODE = "Oro GOLD", ORO_COVER = 0.9;
+  // saves one figure a day. All gold-backed tokens share the GOLD circle, so Oro's saved days are always added in, and the page
+  // says how many of the period's days have been saved so far.
+  const ORO_FILE = "./data/gold_flow.json", ORO_CODE = "Oro GOLD";
+  // OUTSIDE circle: money leaning into assets this site has no circle for.
+  const OUTSIDE_FILE = "./data/outside.json";
+  function parseOutside(d) {
+    const points = [];
+    let own = 0;
+    for (const r of Array.isArray(d?.days) ? d.days : []) {
+      const tt = dayMs(r?.d);
+      if (!Number.isFinite(tt) || typeof r.net !== "number" || !Number.isFinite(r.net)) continue;
+      points.push({ t: tt, net: r.net, own: r.own === true });
+    }
+    points.sort((a, b) => a.t - b.t);
+    const today = (Array.isArray(d?.today) ? d.today : []).filter(s => typeof s === "string" && /^[A-Z0-9]{2,15}$/.test(s)).slice(0, 10);
+    return points.length ? { points, today } : null;
+  }
   function parseOro(d) {
     const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
     const days = new Map();
     for (const r of Array.isArray(d?.days) ? d.days : []) {
-      const t = dayMs(r?.d), usd = num(r?.usd), sol = num(r?.sol);
-      if (Number.isFinite(t) && usd !== null && sol !== null) days.set(t, { usd, sol });
+      const t = dayMs(r?.d), usd = num(r?.usd), sol = num(r?.sol), other = num(r?.other);
+      if (Number.isFinite(t) && usd !== null && sol !== null && other !== null) days.set(t, { usd, sol, other });
     }
     const l = d?.latest, lt = Date.parse(l?.t), lusd = num(l?.usd), lsol = num(l?.sol), lother = num(l?.other);
-    return { days, latest: Number.isFinite(lt) && lusd !== null && lsol !== null && lother !== null ? { t: lt, net: lusd + lsol + lother } : null };
+    return { days, latest: Number.isFinite(lt) && lusd !== null && lsol !== null && lother !== null ? { t: lt, net: lusd + lsol + lother, usd: lusd, sol: lsol, other: lother } : null };
   }
-  // Saved days inside the period, and their totals. "full" says whether enough days are saved to stand beside the other tokens.
+  // Saved days inside the period, and their totals.
   function oroPeriod(since, newest) {
     const o = state.flowOro, need = Math.round((newest - since) / DAY_MS);
-    let have = 0, usd = 0, sol = 0;
-    if (o) for (const [t, v] of o.days) if (t > since && t <= newest) { have += 1; usd += v.usd; sol += v.sol; }
-    return { have, need, usd, sol, full: need > 0 && have >= Math.ceil(need * ORO_COVER) };
+    let have = 0, usd = 0, sol = 0, other = 0;
+    if (o) for (const [t, v] of o.days) if (t > since && t <= newest) { have += 1; usd += v.usd; sol += v.sol; other += v.other; }
+    return { have, need, usd, sol, other };
   }
   const SVG_NS = "http://www.w3.org/2000/svg", MAP_W = 360, MAP_H = 360, NODE_R = 22;
   const svgEl = (name, attrs, text) => {
@@ -789,16 +808,79 @@
     if (text !== undefined) el.textContent = text; // text only, never markup
     return el;
   };
-  const mapShort = key => (key === "usd" ? "USD" : key === "gold" ? "GOLD" : shortName(key));
+  const mapShort = key => (key === "usd" ? "USD" : key === "outside" ? "OUT" : key === "gold" ? "GOLD" : shortName(key));
   // A grouped circle names the tokens that were added together for the period on screen.
   const mapName = key => {
     if (key === "usd") return "US dollars (USDT)";
+    if (key === "outside") return "Outside (assets this site does not follow)";
     const used = state.flowUsed && state.flowUsed[key];
     return hasOwn(FLOW_GROUPS, key) && used ? FLOW_GROUPS[key].name + " (" + used.join(" + ") + ")" : INSTRUMENTS[key].title;
   };
 
   // One arrow per pair of assets: every day in the period is added into a single total.
+  // ---------- Live view: the last 24 hours, built from hourly figures and refreshed while it is on screen ----------
+  const LIVE_EVERY_MS = 60_000, LIVE_HOURS = 24;
+  const isLive = () => state.flowDays === 1;
+  async function loadFlowLive() {
+    if (state.liveBusy) return;
+    state.liveBusy = true;
+    try {
+      const hourly = async symbol => parseCandles(await getJSON(BINANCE + "/klines?symbol=" + symbol + "&interval=1h&limit=" + LIVE_HOURS));
+      const sum = candles => { let v = 0; for (const c of candles) { if (c.net === null) return null; v += c.net; } return v; };
+      const dollar = new Map(), raw = new Map(), jobs = [];
+      const want = (symbol, into) => jobs.push((async () => { const c = await hourly(symbol); raw.set(symbol, c); into.set(symbol, sum(c)); })());
+      for (const [key, i] of Object.entries(INSTRUMENTS)) if (i.type === "binance") want(i.symbol, dollar);
+      for (const g of Object.values(FLOW_GROUPS)) for (const m of g.extra) want(m.symbol, dollar);
+      const outside = new Map();
+      for (const code of (state.flowOutside && state.flowOutside.today) || []) want(code + "USDT", outside);
+      const cross = new Map();
+      for (const [symbol] of CROSS) jobs.push((async () => { cross.set(symbol, await hourly(symbol)); })());
+      await Promise.allSettled(jobs); // a market that does not answer is left out
+      if (dollar.size === 0) throw new Error("No data");
+      // Coin-to-coin markets are counted in the second coin, so each hour is turned into dollars with that coin's price in the same hour.
+      const pairs = new Map();
+      for (const [symbol, base, quote] of CROSS) {
+        const c = cross.get(symbol), q = hasOwn(INSTRUMENTS, quote) ? raw.get(INSTRUMENTS[quote].symbol) : null;
+        if (!c || !q) continue;
+        const usd = new Map(q.map(x => [x.t, x.close]));
+        let v = 0, ok = true;
+        for (const x of c) { if (x.net === null || !usd.has(x.t)) { ok = false; break; } v += x.net * usd.get(x.t); }
+        if (ok) pairs.set(base + "|" + quote, (pairs.get(base + "|" + quote) || 0) + v);
+      }
+      state.flowLive = { at: Date.now(), dollar, outside, pairs };
+      state.liveFailed = false;
+    } catch { state.liveFailed = true; }
+    finally { state.liveBusy = false; renderFlow(); }
+  }
+  function liveEdges() {
+    const L = state.flowLive, edges = [], used = {}, skipped = {}, oro = state.flowOro && state.flowOro.latest;
+    const arrow = (a, b, v) => { if (v) edges.push(v > 0 ? { from: a, to: b, amt: v } : { from: b, to: a, amt: -v }); };
+    for (const [key, i] of Object.entries(INSTRUMENTS)) {
+      if (i.type !== "binance") continue;
+      const members = [{ code: shortName(key), symbol: i.symbol }];
+      if (hasOwn(FLOW_GROUPS, key)) for (const m of FLOW_GROUPS[key].extra) members.push({ code: m.code, symbol: m.symbol });
+      let v = 0; const inc = [], out = [];
+      for (const m of members) { const f = L.dollar.get(m.symbol); if (f === null || f === undefined) out.push(m.code); else { v += f; inc.push(m.code); } }
+      if (key === "gold" && oro) { v += oro.usd; inc.push(ORO_CODE); } // all gold shares one circle; Oro's figure is its latest published 24 hours
+      if (!inc.length) continue;
+      used[key] = inc; skipped[key] = out; arrow("usd", key, v);
+    }
+    let ov = 0; const oin = [];
+    for (const [symbol, f] of L.outside) if (f !== null) { ov += f; oin.push(symbol.slice(0, -4)); }
+    if (oin.length) { used.outside = oin; skipped.outside = []; arrow("usd", "outside", ov); }
+    const have = new Set(edges.flatMap(e => [e.from, e.to]));
+    const pairs = new Map(L.pairs);
+    if (oro && have.has("gold")) {
+      if (have.has("crypto-SOL") && oro.sol) pairs.set("gold|crypto-SOL", (pairs.get("gold|crypto-SOL") || 0) + oro.sol);
+      if (oro.other) { pairs.set("gold|outside", (pairs.get("gold|outside") || 0) + oro.other); used.outside = used.outside || []; have.add("outside"); }
+    }
+    for (const [id, v] of pairs) { const [base, quote] = id.split("|"); if (have.has(base) && have.has(quote)) arrow(quote, base, v); }
+    state.flowUsed = used; state.flowSkipped = skipped;
+    return edges.sort((a, b) => b.amt - a.amt);
+  }
+
   function flowEdges(since, newest) {
+    if (isLive()) return liveEdges();
     const edges = [], used = {}, skipped = {}, oro = oroPeriod(since, newest);
     for (const [key, i] of Object.entries(INSTRUMENTS)) {
       if (i.type !== "binance") continue;
@@ -810,11 +892,14 @@
         const f = m.pts && m.pts.length ? periodFlow(m.pts, since) : null;
         if (f === null || !Number.isFinite(f)) out.push(m.code); else { v += f; inc.push(m.code); }
       }
-      if (key === "gold" && inc.length) { if (oro.full) { v += oro.usd; inc.push(ORO_CODE); } else out.push(ORO_CODE); }
+      if (key === "gold" && oro.have > 0) { v += oro.usd; inc.push(ORO_CODE); } // all gold shares one circle
       if (!inc.length) continue;
       used[key] = inc; skipped[key] = out;
       if (v !== 0) edges.push(v > 0 ? { from: "usd", to: key, amt: v } : { from: key, to: "usd", amt: -v }); // more buying = dollars leaned into the asset
     }
+    // OUTSIDE against dollars: the saved daily tally added up over the period.
+    const o = state.flowOutside, ov = o ? periodFlow(o.points.filter(p => p.t <= newest), since) : null;
+    if (ov !== null && Number.isFinite(ov)) { used.outside = o.today; skipped.outside = []; if (ov !== 0) edges.push(ov > 0 ? { from: "usd", to: "outside", amt: ov } : { from: "outside", to: "usd", amt: -ov }); }
     const have = new Set(edges.flatMap(e => [e.from, e.to]));
     // Coin-to-coin: markets joining the same two circles are added into one arrow.
     const pairs = new Map();
@@ -825,7 +910,9 @@
       const id = c.base + "|" + c.quote;
       pairs.set(id, (pairs.get(id) || 0) + f);
     }
-    if (oro.full && have.has("gold") && have.has("crypto-SOL")) pairs.set("gold|crypto-SOL", (pairs.get("gold|crypto-SOL") || 0) + oro.sol); // GOLD bought with SOL
+    if (oro.have > 0 && have.has("gold") && have.has("crypto-SOL") && oro.sol !== 0) pairs.set("gold|crypto-SOL", (pairs.get("gold|crypto-SOL") || 0) + oro.sol); // GOLD bought with SOL
+    // Oro GOLD traded against anything that is not USDC or SOL is gold against OUTSIDE.
+    if (oro.have > 0 && have.has("gold") && oro.other !== 0) { pairs.set("gold|outside", (pairs.get("gold|outside") || 0) + oro.other); used.outside = used.outside || []; }
     for (const [id, v] of pairs) {
       const [base, quote] = id.split("|");
       if (v !== 0) edges.push(v > 0 ? { from: quote, to: base, amt: v } : { from: base, to: quote, amt: -v });
@@ -836,15 +923,17 @@
 
   function renderFlowMap(since, newest) {
     const svg = $("flowMap"), edges = flowEdges(since, newest);
-    // Oro GOLD's own line: the latest 24 hours, and how many days are saved towards joining the GOLD circle.
+    // Oro GOLD's own line: where its figure comes from, and how much of this view it covers.
     const oroNow = state.flowOro && state.flowOro.latest, oroP = oroPeriod(since, newest);
-    setText("flowOroNote", "Oro GOLD on Solana (separate source, GeckoTerminal): " +
-      (oroNow ? "net " + usdCompact.format(Math.abs(oroNow.net)) + (oroNow.net < 0 ? " sold" : " bought") + " in the 24 hours to " + new Date(oroNow.t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + ". " : "no fresh figure right now. ") +
-      (oroP.full ? "It is counted in the GOLD circle for this view (" + oroP.have + " of " + oroP.need + " days saved)." : oroP.have + " of " + oroP.need + " days saved. It joins the GOLD circle once " + Math.ceil(oroP.need * ORO_COVER) + " are saved."));
+    const oroWhen = oroNow ? new Date(oroNow.t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+    setText("flowOroNote", "Oro GOLD on Solana is part of the GOLD circle (separate source, GeckoTerminal). " +
+      (oroNow ? "Its latest figure: net " + usdCompact.format(Math.abs(oroNow.net)) + (oroNow.net < 0 ? " sold" : " bought") + " in the 24 hours to " + oroWhen + ". " : "No fresh figure right now. ") +
+      (isLive() ? "That figure only updates when the site is published, so it is not live." : oroP.have + " of " + oroP.need + " days in this view have been saved so far, so its share grows as more days are saved."));
     svg.replaceChildren();
     if (!edges.length) { state.flowEdges = []; setText("flowNote", "No tracker has enough trading data for this period right now."); setText("flowMapInfo", ""); $("flowListBody").replaceChildren(); return; }
     state.flowEdges = edges;
     const keys = ["usd", ...Object.keys(INSTRUMENTS).filter(k => edges.some(e => e.from === k || e.to === k))];
+    if (edges.some(e => e.from === "outside" || e.to === "outside")) keys.splice(Math.ceil(keys.length / 2), 0, "outside"); // opposite the dollars, so its arrow has room
     // Starting places: everything on one ring with dollars at the top, so no arrow starts out hidden behind a circle.
     // Places are kept while the same circles are showing, so a dragged circle stays put.
     const signature = keys.join(",");
@@ -873,7 +962,7 @@
     for (const k of keys) {
       let inn = 0, out = 0;
       for (const e of edges) { if (e.to === k) inn += e.amt; if (e.from === k) out += e.amt; }
-      const g = svgEl("g", { class: "node" + (k === "usd" ? " usd" : k === "btc" ? " btc" : "") + (k === sel ? " sel" : ""), "data-key": k, tabindex: 0, role: "button", "aria-pressed": String(k === sel),
+      const g = svgEl("g", { class: "node" + (k === "usd" ? " usd" : k === "btc" ? " btc" : k === "outside" ? " outside" : "") + (k === sel ? " sel" : ""), "data-key": k, tabindex: 0, role: "button", "aria-pressed": String(k === sel),
         "aria-label": mapName(k) + ": " + usdCompact.format(inn) + " in, " + usdCompact.format(out) + " out" });
       g.appendChild(svgEl("circle", { cx: pos[k].x.toFixed(1), cy: pos[k].y.toFixed(1), r: NODE_R }));
       g.appendChild(svgEl("text", { x: pos[k].x.toFixed(1), y: pos[k].y.toFixed(1) }, mapShort(k)));
@@ -885,7 +974,13 @@
       let inn = 0, out = 0;
       for (const e of shown) { if (e.to === sel) inn += e.amt; else out += e.amt; }
       const left = (state.flowSkipped && state.flowSkipped[sel]) || [];
-      setText("flowMapInfo", (left.length ? left.join(", ") + " left out: no trading data covering this whole period yet. " : "") + mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
+      let members = "";
+      if (sel === "outside" && state.flowOutside) { // how much of this view is built from each day's own list
+        const inView = state.flowOutside.points.filter(p => p.t > since && p.t <= newest), ownDays = inView.filter(p => p.own).length;
+        members = isLive() ? (state.flowUsed.outside && state.flowUsed.outside.length ? "The busiest other coins on Binance right now: " + state.flowUsed.outside.join(", ") + ". " : "") : ownDays + " of " + inView.length + " days in this view use that day's own 10 busiest coins; the rest use the list from when the tally started. " +
+          (state.flowOutside.today.length ? "Today's list: " + state.flowOutside.today.join(", ") + ". " : "");
+      }
+      setText("flowMapInfo", members + (left.length ? left.join(", ") + " left out: no trading data covering this whole period yet. " : "") + mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
     } else setText("flowMapInfo", "Tap a circle to see only its arrows. Drag a circle to move it.");
     const body = $("flowListBody"); body.replaceChildren();
     for (const e of shown) {
@@ -893,7 +988,7 @@
       for (const text of [mapShort(e.from), mapShort(e.to), usdCompact.format(e.amt)]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); }
       body.appendChild(tr);
     }
-    setText("flowNote", "Each arrow is net buying on Binance spot added up over " + state.flowDays + " days, in dollars. Thicker means more. Green is dollars leaning into a coin, red is leaning out to dollars, grey is coin to coin. Data up to " + fmtDay(newest) + ".");
+    setText("flowNote", "Each arrow is net buying on Binance spot added up over " + (isLive() ? "the last 24 hours" : state.flowDays + " days") + ", in dollars. Thicker means more. Green is dollars leaning into a coin, red is leaning out to dollars, grey is coin to coin. " + (isLive() ? "Updated " + new Date(state.flowLive.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ", and about once a minute while this is open." : "Data up to " + fmtDay(newest) + "."));
   }
 
   // Tap a circle to pick it, drag it to move it. Listeners sit on the map itself because the circles are redrawn while dragging.
@@ -939,7 +1034,9 @@
     $("modePrice").setAttribute("aria-selected", String(!flowMode));
     $("flowAll").hidden = flowMode; // the flow map has no "show all"
     $("flowWrap").hidden = flowMode; $("flowMapWrap").hidden = !flowMode; // money flow is the map; price change is the bar chart
+    if (!flowMode && isLive()) state.flowDays = 30; // the price view has no live figures: oil and currencies are daily
     document.querySelectorAll("#flowControls button").forEach(b => {
+      if (b.dataset.days === "1") b.hidden = !flowMode;
       const on = Number(b.dataset.days) === state.flowDays;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
     });
@@ -951,6 +1048,11 @@
     if (flowMode) { // the flow map: built from the Binance trackers only, and it does not need the chart library
       const ends = Object.entries(INSTRUMENTS).filter(([k, i]) => i.type === "binance" && (state.flow.get(k) || []).length).map(([k]) => { const p = state.flow.get(k); return p[p.length - 1].t; });
       if (!ends.length) { $("flowMap").replaceChildren(); setText("flowMapInfo", ""); setText("flowNote", "Trading data is unavailable right now."); return; }
+      if (isLive()) {
+        if (!state.flowLive) { $("flowMap").replaceChildren(); setText("flowMapInfo", ""); $("flowListBody").replaceChildren(); setText("flowNote", state.liveFailed ? "Live figures are unavailable right now." : "Loading the last 24 hours…"); if (!state.liveFailed) loadFlowLive(); return; }
+        renderFlowMap(state.flowLive.at - DAY_MS, state.flowLive.at);
+        return;
+      }
       const newestFlow = Math.max(...ends);
       renderFlowMap(newestFlow - state.flowDays * DAY_MS, newestFlow);
       return;
@@ -1274,6 +1376,7 @@
 
   openFromHash(location.hash);
   setInterval(() => { if (state.section === "liquidity" && state.liq !== "money") refreshPrice(state.liq); }, PRICE_EVERY_MS);
+  setInterval(() => { if (state.section === "liquidity" && state.liq === "money" && state.flowMode === "flow" && isLive() && !document.hidden && state.flow) { state.liveFailed = false; loadFlowLive(); } }, LIVE_EVERY_MS);
   setInterval(renderTimer, 1000); // only does anything while the Arcade page is showing
   setInterval(() => { if (state.section === "arcade") { refreshDoom(); refreshPrice("btc"); } }, PRICE_EVERY_MS);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs
