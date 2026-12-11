@@ -30,18 +30,25 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Save today's Oro GOLD figure
+      - name: Open the storage branch
         run: |
           if git fetch --depth 1 origin flow-data; then
             git worktree add -B flow-data _flow FETCH_HEAD
           else
             git worktree add --orphan -b flow-data _flow   # first run: start the branch empty
           fi
-          python scripts/fetch_gold_flow.py --record _flow/gold_flow_history.json
+      - name: Save today's Oro GOLD figure
+        continue-on-error: true   # one source failing must not stop the other from being saved
+        run: python scripts/fetch_gold_flow.py --record _flow/gold_flow_history.json
+      - name: Save the newest day of the OUTSIDE tally
+        continue-on-error: true
+        run: python scripts/fetch_outside.py --record _flow/outside_history.json
+      - name: Store what was saved
+        run: |
           cd _flow
-          git add gold_flow_history.json
+          git add -A
           if git diff --cached --quiet; then echo "nothing new to save"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Save Oro GOLD 24-hour flow for $(date -u +%F)"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Save daily flow figures for $(date -u +%F)"
           git push origin flow-data
 
   build:
@@ -73,10 +80,7 @@ jobs:
       - name: Fetch older NVIDIA token history (CoinGecko, optional)
         continue-on-error: true   # if CoinGecko is unreachable the site still publishes, just without the older history
         run: python scripts/fetch_tokens.py _site/data
-      - name: Pick the busiest coins the site does not follow, for the OUTSIDE circle (Binance, optional)
-        continue-on-error: true   # if Binance is unreachable the site still publishes, just without the OUTSIDE circle
-        run: python scripts/fetch_outside.py _site/data
-      - name: Get the saved Oro GOLD days (optional)
+      - name: Get the saved daily figures (optional)
         id: flowdata
         continue-on-error: true   # the branch does not exist until the first daily save
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,6 +95,14 @@ jobs:
             python scripts/fetch_gold_flow.py _site/data _flow/gold_flow_history.json
           else
             python scripts/fetch_gold_flow.py _site/data
+          fi
+      - name: Build the OUTSIDE tally for the flow map (Binance, optional)
+        continue-on-error: true   # if Binance is unreachable the site still publishes, with the saved days only or without the OUTSIDE circle
+        run: |
+          if [ -f _flow/outside_history.json ]; then
+            python scripts/fetch_outside.py _site/data _flow/outside_history.json
+          else
+            python scripts/fetch_outside.py _site/data
           fi
       - name: Read the shared high score table once (keeps the free database from being paused for inactivity)
         continue-on-error: true   # the site publishes even if the database is unreachable

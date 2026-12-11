@@ -705,12 +705,9 @@
       for (const g of Object.values(FLOW_GROUPS)) for (const m of g.extra) {
         jobs.push((async () => { extra.set(m.symbol, parseCandles(await getJSON(BINANCE + "/klines?symbol=" + m.symbol + "&interval=1d&limit=400")).slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); })());
       }
-      // OUTSIDE: the busiest Binance coins this site does not follow (list written at publish time). Their histories are read after the list.
-      const outside = new Map();
-      jobs.push((async () => {
-        const list = parseOutside(await getJSON(OUTSIDE_FILE));
-        await Promise.allSettled(list.map(async symbol => { outside.set(symbol, parseCandles(await getJSON(BINANCE + "/klines?symbol=" + symbol + "&interval=1d&limit=400")).slice(0, -1).map(x => ({ t: x.t, v: x.close, net: x.net }))); }));
-      })());
+      // OUTSIDE: a running daily tally written by the publish job (each day's own 10 busiest coins the site does not follow).
+      let outside = null;
+      jobs.push((async () => { outside = parseOutside(await getJSON(OUTSIDE_FILE)); })());
       // Oro GOLD (Solana): one saved figure per day, written by the daily job. Missing or malformed: the map simply goes without it.
       jobs.push((async () => { state.flowOro = parseOro(await getJSON(ORO_FILE)); })());
       // Coin-to-coin markets for the flow map. Any market Binance does not answer for is simply left out.
@@ -773,8 +770,19 @@
   // saves one figure a day. It joins the GOLD circle for a period once at least 90% of that period's days have been saved.
   const ORO_FILE = "./data/gold_flow.json", ORO_CODE = "Oro GOLD", ORO_COVER = 0.9;
   // OUTSIDE circle: money leaning into assets this site has no circle for.
-  const OUTSIDE_FILE = "./data/outside.json", OUTSIDE_MAX = 10;
-  const parseOutside = d => [...new Set((Array.isArray(d?.symbols) ? d.symbols : []).filter(s => typeof s === "string" && /^[A-Z0-9]{2,15}USDT$/.test(s)))].slice(0, OUTSIDE_MAX);
+  const OUTSIDE_FILE = "./data/outside.json";
+  function parseOutside(d) {
+    const points = [];
+    let own = 0;
+    for (const r of Array.isArray(d?.days) ? d.days : []) {
+      const tt = dayMs(r?.d);
+      if (!Number.isFinite(tt) || typeof r.net !== "number" || !Number.isFinite(r.net)) continue;
+      points.push({ t: tt, net: r.net, own: r.own === true });
+    }
+    points.sort((a, b) => a.t - b.t);
+    const today = (Array.isArray(d?.today) ? d.today : []).filter(s => typeof s === "string" && /^[A-Z0-9]{2,15}$/.test(s)).slice(0, 10);
+    return points.length ? { points, today } : null;
+  }
   function parseOro(d) {
     const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
     const days = new Map();
@@ -826,15 +834,9 @@
       used[key] = inc; skipped[key] = out;
       if (v !== 0) edges.push(v > 0 ? { from: "usd", to: key, amt: v } : { from: key, to: "usd", amt: -v }); // more buying = dollars leaned into the asset
     }
-    // OUTSIDE against dollars: the listed coins added together. A coin without history for the whole period is left out and named.
-    {
-      let v = 0; const inc = [], out = [];
-      for (const [symbol, pts] of state.flowOutside || []) {
-        const f = pts.length ? periodFlow(pts, since) : null, code = symbol.slice(0, -4);
-        if (f === null || !Number.isFinite(f)) out.push(code); else { v += f; inc.push(code); }
-      }
-      if (inc.length) { used.outside = inc; skipped.outside = out; if (v !== 0) edges.push(v > 0 ? { from: "usd", to: "outside", amt: v } : { from: "outside", to: "usd", amt: -v }); }
-    }
+    // OUTSIDE against dollars: the saved daily tally added up over the period.
+    const o = state.flowOutside, ov = o ? periodFlow(o.points.filter(p => p.t <= newest), since) : null;
+    if (ov !== null && Number.isFinite(ov)) { used.outside = o.today; skipped.outside = []; if (ov !== 0) edges.push(ov > 0 ? { from: "usd", to: "outside", amt: ov } : { from: "outside", to: "usd", amt: -ov }); }
     const have = new Set(edges.flatMap(e => [e.from, e.to]));
     // Coin-to-coin: markets joining the same two circles are added into one arrow.
     const pairs = new Map();
@@ -908,7 +910,12 @@
       let inn = 0, out = 0;
       for (const e of shown) { if (e.to === sel) inn += e.amt; else out += e.amt; }
       const left = (state.flowSkipped && state.flowSkipped[sel]) || [];
-      const members = sel === "outside" && state.flowUsed.outside && state.flowUsed.outside.length ? "Counted right now, the busiest other coins on Binance: " + state.flowUsed.outside.join(", ") + ". " : "";
+      let members = "";
+      if (sel === "outside" && state.flowOutside) { // how much of this view is built from each day's own list
+        const inView = state.flowOutside.points.filter(p => p.t > since && p.t <= newest), ownDays = inView.filter(p => p.own).length;
+        members = ownDays + " of " + inView.length + " days in this view use that day's own 10 busiest coins; the rest use the list from when the tally started. " +
+          (state.flowOutside.today.length ? "Today's list: " + state.flowOutside.today.join(", ") + ". " : "");
+      }
       setText("flowMapInfo", members + (left.length ? left.join(", ") + " left out: no trading data covering this whole period yet. " : "") + mapName(sel) + ": " + usdCompact.format(inn) + " leaned in (green), " + usdCompact.format(out) + " leaned out (red). Net " + flowMoney(inn - out) + ". Tap it again to show everything.");
     } else setText("flowMapInfo", "Tap a circle to see only its arrows. Drag a circle to move it.");
     const body = $("flowListBody"); body.replaceChildren();
