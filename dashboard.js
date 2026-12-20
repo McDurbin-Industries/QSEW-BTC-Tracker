@@ -1259,7 +1259,7 @@
   const MINT_TARGET_MS = Date.UTC(2027, 2, 19, 12, 0, 0);
   const pad2 = n => String(n).padStart(2, "0");
   function renderTimer() {
-    if (state.section !== "arcade") return;
+    if (state.section !== "rhinos") return;
     const left = MINT_TARGET_MS - Date.now();
     if (left <= 0) { setText("doomTimer", "00 : 00 : 00 : 00"); setText("doomTarget", "The Roots Rhinos mint start time (March 19, 2027, 8:00 AM Eastern) has passed."); return; }
     const s = Math.floor(left / 1000);
@@ -1310,27 +1310,36 @@
       GOLD_TONNES.toLocaleString("en-US") + " tonnes (World Gold Council estimate, September 2026).");
   }
 
-  // ---------- Sections: Liquidity | Asset tracker | Arcade ----------
+  // ---------- Sections: Liquidity | Asset tracker | Arcade | Roots Rhinos | Root.S ----------
+
+  // Sections that have their own link (#arcade, #rhinos, #roots). The asset tracker uses the asset's name instead (#btc, #fx ...).
+  const PLAIN_SECTIONS = ["liquidity", "arcade", "rhinos", "roots"];
 
   function setSection(section) {
-    state.section = section === "tracker" || section === "arcade" ? section : "liquidity";
-    const liq = state.section === "liquidity", arcade = state.section === "arcade";
+    state.section = section === "tracker" || PLAIN_SECTIONS.includes(section) ? section : "liquidity";
+    const liq = state.section === "liquidity", arcade = state.section === "arcade", rhinos = state.section === "rhinos", roots = state.section === "roots";
     $("liquidityView").hidden = !liq;
     $("trackerView").hidden = state.section !== "tracker";
     $("arcadeView").hidden = !arcade;
+    $("rhinosView").hidden = !rhinos;
+    $("rootsView").hidden = !roots;
     $("secLiquidity").setAttribute("aria-selected", String(liq));
     $("secTracker").setAttribute("aria-selected", String(state.section === "tracker"));
     $("secArcade").setAttribute("aria-selected", String(arcade));
-    document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause
+    $("secRhinos").setAttribute("aria-selected", String(rhinos));
+    $("secRoots").setAttribute("aria-selected", String(roots));
+    document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause, and the slideshow start or stop
     if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
-    else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderTimer(); renderDoom(); refreshDoom(); refreshPrice("btc"); }
+    else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderDoom(); refreshDoom(); refreshPrice("btc"); }
+    else if (rhinos) { document.title = "Roots Rhinos | QSEW Foundation"; renderTimer(); }
+    else if (roots) { document.title = "Root.S | QSEW Foundation"; }
     else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
   function openFromHash(hash) {
     const h = String(hash || "").replace(/^#/, "");
-    const wantTracker = h !== "" && h !== "liquidity" && h !== "arcade" && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
+    const wantTracker = h !== "" && !PLAIN_SECTIONS.includes(h) && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
     if (hasOwn(TABS, h)) { state.tab = h; }
     else if (hasOwn(INSTRUMENTS, h)) {
       const tab = Object.keys(TABS).find(k => TABS[k].items.includes(h));
@@ -1338,11 +1347,11 @@
     } else { state.tab = "btc"; }
     fillPicker(state.tab);
     show();
-    setSection(h === "arcade" ? "arcade" : wantTracker ? "tracker" : "liquidity");
+    setSection(PLAIN_SECTIONS.includes(h) ? h : wantTracker ? "tracker" : "liquidity");
   }
 
   document.querySelectorAll(".sections [role=tab]").forEach(b => b.addEventListener("click", () => {
-    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#" + (b.dataset.section === "arcade" ? "arcade" : "liquidity"));
+    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#" + (PLAIN_SECTIONS.includes(b.dataset.section) ? b.dataset.section : "liquidity"));
     setSection(b.dataset.section);
   }));
   document.querySelectorAll("#liqTabs [role=tab]").forEach(b => b.addEventListener("click", () => setLiq(b.dataset.liq)));
@@ -1377,7 +1386,7 @@
   openFromHash(location.hash);
   setInterval(() => { if (state.section === "liquidity" && state.liq !== "money") refreshPrice(state.liq); }, PRICE_EVERY_MS);
   setInterval(() => { if (state.section === "liquidity" && state.liq === "money" && state.flowMode === "flow" && isLive() && !document.hidden && state.flow) { state.liveFailed = false; loadFlowLive(); } }, LIVE_EVERY_MS);
-  setInterval(renderTimer, 1000); // only does anything while the Arcade page is showing
+  setInterval(renderTimer, 1000); // only does anything while the Roots Rhinos page is showing
   setInterval(() => { if (state.section === "arcade") { refreshDoom(); refreshPrice("btc"); } }, PRICE_EVERY_MS);
   setInterval(() => refreshPrice(), PRICE_EVERY_MS);   // only does anything on live (Binance) tabs
   setInterval(() => refreshHistory(), HISTORY_EVERY_MS);

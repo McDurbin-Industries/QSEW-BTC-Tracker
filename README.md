@@ -41,7 +41,15 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 ## Sections
 
-The site has three top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs) and **Arcade**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade` opens the Arcade; `#liquidity` or no link opens Liquidity.
+The site has five top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Roots Rhinos** and **Root.S**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#rhinos` and `#roots` open those sections; `#liquidity` or no link opens Liquidity. On a phone the five buttons sit in two rows.
+
+## Roots Rhinos
+
+The **Roots Rhinos** section (`#rhinos`) holds the NFT collection's own things. Today that is the **mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a "Where to mint" box (shinigamilabs.com) and a link to @rootsrhinos on X. It used to sit at the top of the Arcade.
+
+## Root.S
+
+The **Root.S** section (`#roots`) has an **About the builder** panel. In it, a **Suits** slideshow shows the builder's NFTs that wear a suit-style neckpiece (bow tie or necktie). See "Suits slideshow and private picker" below.
 
 ## Projections (Liquidity)
 
@@ -49,9 +57,8 @@ The Liquidity section has tabs for **BTC**, **SOL** and **ETH** projections. The
 
 ## Arcade
 
-The third section, **Arcade** (`#arcade`), has two panels and ten games, picked from a **Games** dropdown below the Bitcoin versus gold panel. Five of them (Seed Phrase, Crack the Wallet, Break the Bank, Cross the Chain, Rhino Stampede) are only downloaded the first time they are chosen (see `gamepick.js`). The games:
+The third section, **Arcade** (`#arcade`), has the Bitcoin versus gold panel and ten games, picked from a **Games** dropdown below the Bitcoin versus gold panel. Five of them (Seed Phrase, Crack the Wallet, Break the Bank, Cross the Chain, Rhino Stampede) are only downloaded the first time they are chosen (see `gamepick.js`). The games:
 
-- **Roots Rhinos mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a link to @rootsrhinos on X.
 - **Bitcoin versus gold**: satire, clearly labelled. With real arithmetic, it shows how far Bitcoin's total value is from the total value of all gold above ground. Bitcoin value = live Binance price × an estimate of coins in existence (19,687,500 at the April 2024 halving plus about 450 a day). Gold value = PAXG price on Binance (a token backed by one troy ounce of gold) × 224,200 tonnes (World Gold Council estimate, end of Q3 2026; `GOLD_TONNES` in `dashboard.js`, updated by hand) × 32,150.7466 ounces per tonne.
 - **Stack Sats**: a small catching game in `arcade.js`. Three rhinos slide back and forth across the top and drop things from wherever they are: the one in the purple jacket drops Rhino Buck coins, drawn in code as a purple-to-green coin marked "RB" (catch them; Rhino Bucks are made-up game coins, not money), the one in the pinstripe suit drops gold bars and the one in the leather jacket drops oil barrels (both cost a life). Their pictures are Roots Rhinos artwork in `img/`.
 - **Catch the Scammer**: a tapping game in `scammer.js`. Tap the scammers (Preserved Wooly, the skeleton rhino) and leave the honest ones (Sumatran, the brown rhino) alone. Their pictures are Roots Rhinos artwork in `img/`.
@@ -144,6 +151,11 @@ Open `localhost:8000` in your browser.
 - `db/2026-12-07_clear_exit_liquidity_scores.sql` — the one-time clearing of the Exit Liquidity top 10, with a record of the scores removed
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
+- `suits.js` — the Suits slideshow in the Root.S section
+- `suits-admin.html`, `suits-admin.js`, `suits-admin.css` — the private suits picker page (not linked from the site)
+- `scripts/fetch_suits.py` — run by the publish job: copies the picked suit pictures onto the site, shrunk for phones, and writes the slideshow's list (needs `pillow`, see `scripts/requirements.txt`)
+- `supabase/functions/suits-list/` — the small server program that lists the NFTs in the owner's wallets for the picker. It runs on Supabase, not in the publish job
+- `db/2026-12-19_add_suits_picker.sql` — the database change for the picker. Applied on 2026-12-19 and kept as a record; the publish job does not run it
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
 ## Ownership
@@ -167,3 +179,23 @@ The top 10 scores per game from all players are kept in a Supabase database (pro
 - `mint-player.html` is the small live timer X is asked to show. `mint.js` and `mint.css` run both pages. `img/mint-card.png` is the picture X shows where it will not show the live timer.
 - The mint time lives in two places, `mint.js` and `dashboard.js`. Change both together.
 - X says its "player" card is meant for audio and video, so X may decline to show a live timer. If it does, change `player` to `summary_large_image` in `mint.html` and delete the three `twitter:player` lines; the post then shows the picture, and a tap opens the live page.
+
+## Suits slideshow and private picker
+
+The owner chooses which NFTs count as "suits" himself, because a trait name like "Suit" does not say whether a picture shows a tie.
+
+**The picker** is `suits-admin.html` on the published site. It is not linked anywhere and asks search engines not to list it.
+
+- **Log in** with a code only: no username or email. The code is 12 to 64 letters and numbers. It is never stored; the database keeps only a bcrypt hash of it.
+- **First time:** tap "First time? Set your code", enter the one-time setup key, and choose the code. The setup key stops working once used.
+- **After 5 wrong tries** (code or setup key), the picker locks for 15 minutes. A login lasts 12 hours at most, and only in that browser tab.
+- **Picking:** every NFT in the owner's wallets is shown, whatever its traits say. Tap each one that counts as a suit, then press **Save**. Items with no picture can't be picked, because the slideshow needs one.
+- **Lost code:** someone with access to the Supabase project can make a new setup key: put a new bcrypt hash in `public.suits_admin.setup_hash` and clear `code_hash`.
+
+**Where the NFTs come from.** The server program `suits-list` (Supabase Edge Function) reads the wallets listed in two Supabase secrets, `SUITS_SOL_WALLETS` and `SUITS_EVM_WALLETS` (comma-separated). It checks the picker session first, then reads Solana wallets from Magic Eden's free public API. Its reply never contains a wallet address. The 0x wallets are not read yet: that needs a free OpenSea data key, added later as another secret.
+
+**The public slideshow** (Root.S section) only ever loads pictures from this site. When the site is published (daily, or when a change is merged), `scripts/fetch_suits.py` reads the picks from the database (name, collection, picture address and order only), downloads each picture, shrinks it to 600 pixels for phones and saves it in `img/suits/`. A picture that fails is left out; the rest still publish. So a new pick shows up after the next publish. To publish at once: GitHub > Actions > "Publish site" > "Run workflow".
+
+The slideshow scrolls sideways by itself, stops while touched, and has a Pause button. People who ask their device for less motion get no automatic scrolling and can swipe instead.
+
+**Privacy limit.** The site never shows a wallet address. But each NFT's name and picture are public, and anyone can look an NFT up on a marketplace to see which wallet holds it.

@@ -64,17 +64,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install reader for EIA spreadsheets
+      - name: Install reader for EIA spreadsheets, and the picture library for the suits slideshow
         run: python -m pip install --no-deps --require-hashes -r scripts/requirements.txt
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp index.html styles.css dashboard.js festive.js scores.js arcade.js scammer.js inout.js rugscan.js runner.js seed.js crack.js bank.js cross.js stampede.js gamepick.js mint.html mint-player.html mint.css mint.js LICENSE _site/
+          cp index.html styles.css dashboard.js festive.js scores.js arcade.js scammer.js inout.js rugscan.js runner.js seed.js crack.js bank.js cross.js stampede.js gamepick.js suits.js suits-admin.html suits-admin.js suits-admin.css mint.html mint-player.html mint.css mint.js LICENSE _site/
           cp -r img _site/
           touch _site/.nojekyll
           # Stamp this build's id onto the script and style links so phones never mix an old script with a new page.
-          sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" _site/index.html
-          if grep -q "__BUILD__" _site/index.html; then echo "build id not stamped" >&2; exit 1; fi
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" _site/index.html _site/suits-admin.html
+          if grep -q "__BUILD__" _site/index.html _site/suits-admin.html; then echo "build id not stamped" >&2; exit 1; fi
       - name: Fetch EIA oil and gas prices
         run: python scripts/fetch_oil.py _site/data
       - name: Fetch older NVIDIA token history (CoinGecko, optional)
@@ -104,6 +104,9 @@ jobs:
           else
             python scripts/fetch_outside.py _site/data
           fi
+      - name: Copy the picked suit pictures onto the site for the Root.S slideshow (optional)
+        continue-on-error: true   # if the database or a picture host is unreachable, the site still publishes; the slideshow then says so
+        run: python scripts/fetch_suits.py _site
       - name: Read the shared high score table once (keeps the free database from being paused for inactivity)
         continue-on-error: true   # the site publishes even if the database is unreachable
         run: |
