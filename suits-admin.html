@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0a1512" />
+  <!-- Private page: keep it out of search engines. It is not linked from the site. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <!-- Only this site's own script and styles. It may talk to the site's database and show NFT pictures from any https address. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://dkvvbdijmhjkdlnoubwg.supabase.co; img-src https: data:; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Suits picker</title>
+  <link rel="stylesheet" href="./styles.css?v=__BUILD__" />
+  <link rel="stylesheet" href="./suits-admin.css?v=__BUILD__" />
+  <script src="./suits-admin.js?v=__BUILD__" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <p class="eyebrow">QSEW Foundation · private</p>
+    <h1>Suits picker</h1>
+
+    <!-- Log in -->
+    <section class="panel sp-box" id="loginView" hidden>
+      <form id="loginForm" novalidate>
+        <label class="sp-label" for="code">Your code</label>
+        <input class="sp-input" id="code" name="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" required />
+        <button type="submit" class="sp-main" id="loginBtn">Open</button>
+      </form>
+      <p class="sp-msg" id="loginMsg" role="alert"></p>
+      <p class="muted small">After 5 wrong tries the picker locks for 15 minutes.</p>
+      <button type="button" class="sp-link" id="toSetup">First time? Set your code</button>
+    </section>
+
+    <!-- First-time setup -->
+    <section class="panel sp-box" id="setupView" hidden>
+      <h2>Set your code</h2>
+      <p class="muted small">Use the one-time setup key you were given, then choose your code: 12 to 64 letters and numbers, no spaces or symbols. The setup key stops working once your code is set.</p>
+      <form id="setupForm" novalidate>
+        <label class="sp-label" for="setupKey">One-time setup key</label>
+        <input class="sp-input" id="setupKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" required />
+        <label class="sp-label" for="newCode">Your new code</label>
+        <input class="sp-input" id="newCode" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" required />
+        <label class="sp-label" for="newCode2">Type your new code again</label>
+        <input class="sp-input" id="newCode2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" required />
+        <button type="submit" class="sp-main" id="setupBtn">Set my code</button>
+      </form>
+      <p class="sp-msg" id="setupMsg" role="alert"></p>
+      <button type="button" class="sp-link" id="toLogin">Back to log in</button>
+    </section>
+
+    <!-- Picking -->
+    <section id="pickView" hidden>
+      <div class="sp-bar">
+        <p class="sp-count" id="pickCount" aria-live="polite">0 picked</p>
+        <button type="button" class="sp-main" id="saveBtn" disabled>Save</button>
+        <button type="button" id="logoutBtn">Log out</button>
+      </div>
+      <p class="sp-msg" id="pickMsg" role="status"></p>
+      <ul class="sp-notes" id="notes"></ul>
+      <div class="sp-tools">
+        <label class="sp-label" for="search">Search names and collections</label>
+        <input class="sp-input" id="search" type="search" autocomplete="off" />
+        <label class="sp-check"><input type="checkbox" id="onlyPicked" /> Show only picked</label>
+      </div>
+      <p class="muted small" id="shown"></p>
+      <ul class="sp-grid" id="grid"></ul>
+    </section>
+
+    <p class="muted small" id="loading">Loading…</p>
+  </main>
+</body>
+</html>

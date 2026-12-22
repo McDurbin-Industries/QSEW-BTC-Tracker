@@ -21,6 +21,7 @@
   <script src="./rugscan.js?v=__BUILD__" defer></script>
   <script src="./runner.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
+  <script src="./suits.js?v=__BUILD__" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -36,6 +37,8 @@
       <button type="button" role="tab" id="secLiquidity" data-section="liquidity" aria-selected="true">Liquidity</button>
       <button type="button" role="tab" id="secTracker" data-section="tracker" aria-selected="false">Asset tracker</button>
       <button type="button" role="tab" id="secArcade" data-section="arcade" aria-selected="false">Arcade</button>
+      <button type="button" role="tab" id="secRhinos" data-section="rhinos" aria-selected="false">Roots Rhinos</button>
+      <button type="button" role="tab" id="secRoots" data-section="roots" aria-selected="false">Root.S</button>
     </nav>
 
     <div id="liquidityView">
@@ -119,15 +122,6 @@
     </div>
 
     <div id="arcadeView" hidden>
-      <section class="panel doom" aria-labelledby="doomTitle">
-        <h2 id="doomTitle">Roots Rhinos mint countdown</h2>
-        <p class="muted small" id="doomTarget"></p>
-        <p class="doom-timer" id="doomTimer" role="timer" aria-live="off">—</p>
-        <div class="doom-units" aria-hidden="true"><span>days</span><span>hours</span><span>minutes</span><span>seconds</span></div>
-        <p class="mint-where"><span class="mint-where-tag">Where to mint</span>The Roots Rhinos mint will be on <a href="https://shinigamilabs.com" target="_blank" rel="noopener noreferrer">shinigamilabs.com</a></p>
-        <p class="muted small">Roots Rhinos is an NFT collection. Updates: <a href="https://x.com/rootsrhinos" target="_blank" rel="noopener noreferrer">@rootsrhinos on X</a>. Not financial advice.</p>
-      </section>
-
       <section class="panel doom" aria-labelledby="goldTitle">
         <p class="satire-tag">Satire · the numbers are real</p>
         <h2 id="goldTitle">Bitcoin versus gold</h2>
@@ -607,6 +601,31 @@
         <p class="muted small">Saving a name sends only the three letters and the score to the shared table.</p>
       </section>
 
+    </div>
+
+    <div id="rhinosView" hidden>
+      <section class="panel doom" aria-labelledby="doomTitle">
+        <h2 id="doomTitle">Roots Rhinos mint countdown</h2>
+        <p class="muted small" id="doomTarget"></p>
+        <p class="doom-timer" id="doomTimer" role="timer" aria-live="off">—</p>
+        <div class="doom-units" aria-hidden="true"><span>days</span><span>hours</span><span>minutes</span><span>seconds</span></div>
+        <p class="mint-where"><span class="mint-where-tag">Where to mint</span>The Roots Rhinos mint will be on <a href="https://shinigamilabs.com" target="_blank" rel="noopener noreferrer">shinigamilabs.com</a></p>
+        <p class="muted small">Roots Rhinos is an NFT collection. Updates: <a href="https://x.com/rootsrhinos" target="_blank" rel="noopener noreferrer">@rootsrhinos on X</a>. Not financial advice.</p>
+      </section>
+    </div>
+
+    <div id="rootsView" hidden>
+      <section class="panel" aria-labelledby="builderTitle">
+        <h2 id="builderTitle">About the builder</h2>
+        <h3 class="suits-title" id="suitsTitle">Suits</h3>
+        <div class="suits" id="suits" role="region" aria-roledescription="slideshow" aria-labelledby="suitsTitle" tabindex="0">
+          <ul class="suits-track" id="suitsTrack"></ul>
+        </div>
+        <div class="suits-bar">
+          <button type="button" id="suitsPause" aria-pressed="false" hidden>Pause</button>
+          <p class="muted small" id="suitsNote" aria-live="polite">Loading…</p>
+        </div>
+      </section>
     </div>
 
     <div id="trackerView" hidden>
