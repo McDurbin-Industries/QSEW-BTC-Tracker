@@ -75,6 +75,18 @@ jobs:
           # Stamp this build's id onto the script and style links so phones never mix an old script with a new page.
           sed -i "s/__BUILD__/${GITHUB_SHA::12}/g" _site/index.html _site/suits-admin.html
           if grep -q "__BUILD__" _site/index.html _site/suits-admin.html; then echo "build id not stamped" >&2; exit 1; fi
+      # Munchies (Projects tab) is a Phaser game that has to be built. Exact versions come from munchies/package-lock.json;
+      # install scripts are switched off so no package can run its own code during the install.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Build Munchies
+        working-directory: munchies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          mkdir -p ../_site/munchies
+          cp -r dist/. ../_site/munchies/
       - name: Fetch EIA oil and gas prices
         run: python scripts/fetch_oil.py _site/data
       - name: Fetch older NVIDIA token history (CoinGecko, optional)
