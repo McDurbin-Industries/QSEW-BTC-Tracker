@@ -7,9 +7,16 @@ export interface Save {
   munchies: number;  // the in-game money, earned from level 5 on
   missions: number;  // missions played
   best: number;      // best dish score, 0 to 100
+  bags: Bags;        // paper bags won from Potato Chef, by rarity
 }
 
-const EMPTY: Save = { xp: 0, munchies: 0, missions: 0, best: 0 };
+export type BagKey = "common" | "rare" | "epic" | "legendary";
+export type Bags = Record<BagKey, number>;
+export const BAG_KEYS: BagKey[] = ["common", "rare", "epic", "legendary"];
+
+function emptyBags(): Bags { return { common: 0, rare: 0, epic: 0, legendary: 0 }; }
+const EMPTY: Save = { xp: 0, munchies: 0, missions: 0, best: 0, bags: emptyBags() };
+function fresh(): Save { return { ...EMPTY, bags: emptyBags() }; }
 
 function whole(n: unknown, max: number): number {
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
@@ -18,11 +25,14 @@ function whole(n: unknown, max: number): number {
 export function load(): Save {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...EMPTY };
+    if (!raw) return fresh();
     const d = JSON.parse(raw) as Partial<Save>;
-    return { xp: whole(d.xp, 1e7), munchies: whole(d.munchies, 1e7), missions: whole(d.missions, 1e7), best: whole(d.best, 100) };
+    const b = (d.bags && typeof d.bags === "object" ? d.bags : {}) as Partial<Bags>; // older saves have no bags
+    const bags = emptyBags();
+    BAG_KEYS.forEach(k => { bags[k] = whole(b[k], 1e7); });
+    return { xp: whole(d.xp, 1e7), munchies: whole(d.munchies, 1e7), missions: whole(d.missions, 1e7), best: whole(d.best, 100), bags };
   } catch {
-    return { ...EMPTY }; // private browsing or a damaged save: start fresh rather than crash
+    return fresh(); // private browsing or a damaged save: start fresh rather than crash
   }
 }
 

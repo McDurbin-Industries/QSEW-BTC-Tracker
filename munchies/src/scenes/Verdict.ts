@@ -1,57 +1,80 @@
-// The Chef tastes your dish, insults it, and gives you a little XP.
+// Potato Chef tastes your dish, shouts at it, and gives you a little XP.
 // From level 5 on, a high-scoring dish (60 or more) also earns Munchies, the in-game money.
+// A finished dish scoring 40 or more also wins a paper bag. You only see which kind when it is handed to you.
+//
+// Made for a phone: big letters and two big buttons, all inside the 540 x 360 safe area (see view.ts).
+// Wider screens just show more kitchen wall on both sides.
 
 import Phaser from "phaser";
-import { text, button } from "../ui";
-import { paperBox } from "../art";
-import { load, store, levelOf, xpForLevel, MAX_LEVEL } from "../save";
+import { uiCamera, H } from "../view";
+import { markScene, vibrate } from "../shell";
+import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
+import { paperBox, brickTile, BAGS } from "../art";
+import { load, store, levelOf, xpForLevel, MAX_LEVEL, type BagKey } from "../save";
 import { wasTapped, clearAll } from "../input";
 import type { Dish } from "./Cook";
 import type { Result } from "./Level";
 
-// The Chef's lines. Original jokes, written for this game.
+const READY_AFTER = 1500; // ms before "go again" works, so a tap meant for the last flip can't skip what Potato Chef said
+const LEFT = 78;          // middle of the left column: Potato Chef, and the bag under him
+const RIGHT = 160;        // left edge of the right column: the numbers
+const BAG_Y = 238;        // middle of the bag
+
+// Potato Chef's lines. Original jokes, written for this game.
+// He owns the kitchen, shouts at everything, and cries when nobody looks.
 const LINES = {
   failed: [
-    "You didn't even reach the stove. The ants are laughing at you.",
-    "Out of hearts before the cooking started? Impressive. Impressively bad.",
-    "I waited at the pan. Nobody came. Story of my life.",
+    "YOU DIDN'T EVEN REACH THE STOVE! The ants are laughing at you. I can hear them!",
+    "OUT OF HEARTS? Before the COOKING? Get out of my kitchen. ...Then come back.",
+    "I waited at the pan. Nobody came. I'm NOT crying. It's onion. I'm a potato.",
   ],
   empty: [
-    "An empty bottle cap. Bold choice. Wrong, but bold.",
-    "You served me air. Warm air. From a candle.",
+    "AN EMPTY BOTTLE CAP?! You served me AIR! Warm air! From a CANDLE!",
+    "Where is the food?! I can see the bottom of the pan! I HATE seeing the bottom!",
   ],
   burnt: [
-    "This isn't food, it's evidence.",
-    "Did you cook this, or just threaten it with fire?",
-    "Charcoal called. It wants its look back.",
+    "THIS ISN'T FOOD! THIS IS EVIDENCE!",
+    "Did you cook it or set it on FIRE? Don't answer. I can SMELL the answer!",
+    "BURNT! Charcoal! Ashes! I'm a potato, I know what a fryer does to you!",
   ],
   raw: [
-    "It's so raw it's still asking for directions.",
-    "Warm it up? I said COOK it. Those are different words.",
+    "IT'S RAW! It's so raw it's still asking for DIRECTIONS!",
+    "I said COOK it, not WARM it! Those are DIFFERENT WORDS!",
   ],
   bad: [
-    "Edible. Barely. The way a sock is edible.",
-    "My plastic base has more flavour than this.",
-    "I've tasted better from the bottom of the toy box.",
+    "Edible. BARELY. The way a sock is edible!",
+    "My HAT has more flavour than this! And my hat is PAPER!",
+    "Who taught you to cook? I want their NAME! I want to SHOUT at them too!",
   ],
   ok: [
-    "Hmph. Not terrible. Don't let it go to your hat.",
-    "Almost good. 'Almost' is the saddest word in a kitchen.",
-    "I've had worse. Not recently, but I have.",
+    "Hmph. Not terrible. DON'T let it go to your head!",
+    "Almost good. ALMOST! The saddest word in my kitchen!",
+    "I've had worse. Not today. But I HAVE.",
   ],
   great: [
-    "...Fine. That's actually good. Tell no one I said so.",
-    "Golden. Crispy. I hate that I like it.",
-    "Well. Somebody's been practising. Don't get comfortable.",
+    "...Fine. That's actually GOOD. Tell NO ONE I said so!",
+    "Golden. Crispy. I'm not crying. YOU'RE crying. Get out.",
+    "WELL. Somebody's been practising. Don't get COMFORTABLE!",
   ],
 };
 
 function pick(list: string[]) { return list[Math.floor(Math.random() * list.length)]; }
 
+/** Which bag a dish wins (or none below 40). One roll: better dishes have a chance at rarer bags. */
+export function rollBag(score: number, roll = Math.random()): BagKey | null {
+  if (score < 40) return null;
+  if (score >= 90 && roll < 0.05) return "legendary";
+  if (score >= 75 && roll < 0.20) return "epic";
+  if (score >= 55 && roll < 0.45) return "rare";
+  return "common";
+}
+
 export class Verdict extends Phaser.Scene {
   constructor() { super("verdict"); }
   private d!: Dish;
-  private readyAt = 0;
+  private age = 0;        // ms since this screen opened. (Counted here because the scene's own clock is stale inside create.)
+  private ready = false;  // true once the buttons and keys work
+  private buttons: Phaser.GameObjects.Container[] = [];
 
   init(d: Dish | Result) {
     const x = d as Partial<Dish> & Result; // a failed mission arrives without cooking results
@@ -59,8 +82,10 @@ export class Verdict extends Phaser.Scene {
   }
 
   create() {
+    markScene("verdict");
+    uiCamera(this);
     clearAll();
-    this.readyAt = this.time.now + 1500;
+    this.age = 0; this.ready = false; this.buttons = [];
     const d = this.d;
     const save = load();
     const before = levelOf(save.xp);
@@ -68,9 +93,11 @@ export class Verdict extends Phaser.Scene {
     // Tiny XP, as asked: a little for trying, more for a good dish.
     const xp = d.failed ? 3 : 5 + Math.round(d.score / 4);
     const munchies = before >= 5 && !d.failed && d.score >= 60 ? Math.round(d.score / 10) : 0;
+    const bag = d.failed ? null : rollBag(d.score);
     save.xp += xp; save.munchies += munchies; save.missions += 1;
     if (!d.failed) save.best = Math.max(save.best, d.score);
-    store(save);
+    if (bag) save.bags[bag] += 1;
+    store(save); // saved now, so leaving early never loses the bag
     const after = levelOf(save.xp);
 
     const line = d.failed ? pick(LINES.failed)
@@ -81,40 +108,128 @@ export class Verdict extends Phaser.Scene {
       : d.raw >= 2 ? pick(LINES.raw)
       : pick(LINES.bad);
 
-    this.cameras.main.setBackgroundColor("#0c0b10");
+    // Purple brick kitchen wall (from -270 to 810: covers the widest screen), with a dark card in the middle.
+    this.cameras.main.setBackgroundColor("#0b0916");
+    brickTile(this);
+    this.add.tileSprite(-270, 0, 1080, H, "bricks").setOrigin(0, 0);
     const g = this.add.graphics();
-    paperBox(g, 20, 16, 600, 328, 0x17151f, false);
+    g.fillStyle(0x000000, 0.3); g.fillRect(-270, 0, 1080, H);
+    g.fillStyle(0x14121a, 1); g.fillRect(4, 4, 532, 352);
+    g.fillStyle(0x15112a, 0.93); g.fillRect(6, 6, 528, 348); // dark card, bricks just showing through
 
-    // The Chef, big, with a little head shake while he talks.
-    const chef = this.add.image(118, 200, "boss").setScale(2);
-    this.tweens.add({ targets: chef, angle: { from: -3, to: 3 }, duration: 260, yoyo: true, repeat: 3 });
+    // Potato Chef, with a little angry shake while he shouts.
+    const chef = this.add.image(LEFT, 84, "boss").setScale(1.4);
+    this.tweens.add({ targets: chef, angle: { from: -3, to: 3 }, duration: 200, yoyo: true, repeat: 4, onComplete: () => chef.setAngle(0) });
 
-    // Speech bubble, cut from paper.
-    paperBox(g, 226, 36, 370, 96, 0xfbf7ee);
-    g.fillStyle(0xfbf7ee, 1); g.fillTriangle(226, 96, 226, 122, 200, 118);
-    text(this, 240, 44, "Chef says:", 12, "#7a4a26").setStroke("#fbf7ee", 0);
-    text(this, 240, 62, line, 15, "#1d1a22").setStroke("#fbf7ee", 0).setWordWrapWidth(344);
+    // The headline.
+    arcade(this, RIGHT - 4, 14, d.failed ? "MISSION FAILED" : `DISH ${d.score}/100`, 24, d.failed ? "#f0674c" : YELLOW);
 
-    const y0 = 150;
-    text(this, 232, y0, d.failed ? "Mission failed" : `Dish score: ${d.score} / 100`, 20, d.failed ? "#e04a2f" : "#ffb21e");
-    if (!d.failed) text(this, 232, y0 + 28, `Crumbs ${d.crumbs}/${d.crumbsTotal}   Pests popped ${d.pests}   Hearts left ${d.hearts}/${d.heartsMax}`, 11, "#b9b2a5");
-    text(this, 232, y0 + 48, `+${xp} XP` + (munchies ? `   +${munchies} Munchies` : ""), 16, "#6fcf4a");
+    // What he says, in a speech bubble. The bubble grows to fit up to three lines.
+    const BX = 154, BY = 52, BW = 376;
+    arcade(this, BX + 12, BY + 9, "POTATO CHEF", 12, "#c0392b").setStroke("#f3efe4", 0);
+    let size = 17;
+    const say = text(this, BX + 12, BY + 28, line, size, "#14121a").setStroke("#f3efe4", 0).setWordWrapWidth(BW - 24);
+    while (say.height > 62 && size > 13) say.setFontSize(--size); // a long line on a phone with wide letters: shrink a little rather than spill out
+    const BH = Math.max(88, 28 + say.height + 10);
+    paperBox(g, BX, BY, BW, BH, 0xf3efe4);
+    g.fillStyle(0x14121a, 1); g.fillTriangle(BX - 2, BY + 30, BX - 2, BY + 58, BX - 22, BY + 47);
+    g.fillStyle(0xf3efe4, 1); g.fillTriangle(BX, BY + 34, BX, BY + 54, BX - 16, BY + 46);
+
+    // What you earned.
+    const y0 = 158;
+    const xpText = arcade(this, RIGHT, y0, `+${xp} XP`, 16, "#6fcf4a");
+    if (munchies) arcade(this, RIGHT + xpText.width + 20, y0, `+${munchies} MUNCHIES`, 16, YELLOW);
     if (after > before) {
-      const up = text(this, 232, y0 + 72, `Level up! You are now level ${after}.`, 16, "#ffb21e");
+      const up = arcade(this, RIGHT, y0 + 26, `LEVEL UP! NOW LEVEL ${after}`, 16, YELLOW);
       this.tweens.add({ targets: up, scale: { from: 0.7, to: 1 }, duration: 300, ease: "Back.easeOut" });
     } else if (after < MAX_LEVEL) {
-      text(this, 232, y0 + 72, `${xpForLevel(after + 1) - save.xp} XP to level ${after + 1}.`, 12, "#b9b2a5");
+      text(this, RIGHT, y0 + 26, `${xpForLevel(after + 1) - save.xp} XP to level ${after + 1}.`, 16, CREAM);
     }
-    if (after >= 5 && !munchies && !d.failed) text(this, 232, y0 + 94, "Score 60 or more to earn Munchies.", 11, "#b9b2a5");
-    if (after < 5) text(this, 232, y0 + 94, "Munchies (the in-game money) start at level 5.", 11, "#b9b2a5");
+    // One short hint at most, the most useful one: how to earn a bag, or when Munchies start.
+    const hint = !d.failed && !bag ? "Score 40 or more to earn a bag."
+      : after < 5 ? "Munchies (game money) start at level 5."
+      : !munchies && !d.failed ? "Score 60 or more to earn Munchies."
+      : "";
+    if (hint) text(this, RIGHT, y0 + 52, hint, 16, DIM).setWordWrapWidth(366);
 
-    button(this, 330, 300, 190, 44, "Go again", () => this.scene.start("level"));
-    button(this, 520, 300, 140, 44, "Menu", () => this.scene.start("menu"), 0xc9c3b5);
+    // How the mission went, as small pictures with numbers: crumbs brought, hearts left, pests popped.
+    if (!d.failed) {
+      const sy = hint ? 246 : 224;
+      let sx = RIGHT;
+      const stat = (key: string, scale: number, s: string) => {
+        g.fillStyle(0x3a2f63, 1); g.fillRect(sx - 3, sy - 2, 26, 22); // a lighter tile, so dark pictures (the ant) still show
+        this.add.image(sx + 10, sy + 9, key).setScale(scale);
+        const t = arcade(this, sx + 30, sy + 1, s, 12, CREAM);
+        sx += 30 + t.width + 18;
+      };
+      stat("crumb", 0.55, `${d.crumbs}/${d.crumbsTotal}`);
+      stat("heart", 1, `${d.hearts}/${d.heartsMax}`);
+      stat("antA", 0.5, String(d.pests));
+    }
+
+    // Under Potato Chef: the bag he hands over, or why there is none.
+    if (bag) this.revealBag(bag);
+    else if (!d.failed) {
+      arcade(this, LEFT, 172, "NO BAG", 12, DIM, "center");
+      this.add.image(LEFT, BAG_Y, "bagMystery").setScale(1.3).setAlpha(0.3);
+    } else {
+      arcade(this, LEFT, 166, "OUT OF\nHEARTS", 12, DIM, "center");
+      for (let i = 0; i < d.heartsMax; i++) this.add.image(LEFT + (i - (d.heartsMax - 1) / 2) * 30, BAG_Y, "heartOff").setScale(1.5);
+    }
+
+    // Two big buttons. They wake up after a moment (see READY_AFTER), so a stray tap can't skip this screen.
+    this.buttons = [
+      button(this, 354, 316, 348, 60, "Go again", () => this.go("level"), undefined, 20),
+      button(this, 86, 316, 150, 60, "Menu", () => this.go("menu"), 0xc9c3b5, 16),
+    ];
+    this.buttons.forEach(b => b.setAlpha(0.4));
   }
 
-  update(time: number) {
-    // Keys only work after a moment, so a flip pressed too late doesn't skip what the Chef said.
-    const go = wasTapped("jump") || wasTapped("shoot");
-    if (go && time > this.readyAt) this.scene.start("level");
+  private go(scene: string) {
+    if (this.ready) this.scene.start(scene);
+  }
+
+  /** The closed bag shakes, then pops open to show which kind it is. */
+  private revealBag(kind: BagKey) {
+    const info = BAGS.find(b => b.key === kind)!;
+    const label = text(this, LEFT, 158, "He hands\nyou a bag...", 16, CREAM, "center");
+    const bag = this.add.image(LEFT, BAG_Y, "bagMystery").setScale(1.3).setDepth(1);
+    this.tweens.add({
+      targets: bag, angle: { from: -10, to: 10 }, duration: 90, yoyo: true, repeat: 3,
+      onComplete: () => {
+        bag.setAngle(0);
+        this.tweens.add({
+          targets: bag, scale: 0, duration: 120, ease: "Quad.easeIn",
+          onComplete: () => {
+            bag.setTexture("bag_" + kind);
+            const glow = this.add.graphics().setDepth(0.5); // a coloured tile behind the bag, like on the team's site
+            glow.fillStyle(0x14121a, 1); glow.fillRect(LEFT - 42, BAG_Y - 38, 84, 76);
+            glow.fillStyle(info.color, 1); glow.fillRect(LEFT - 40, BAG_Y - 36, 80, 72);
+            glow.fillStyle(0xffffff, 0.16); glow.fillRect(LEFT - 40, BAG_Y - 36, 80, 4);
+            this.tweens.add({ targets: bag, scale: 1.3, duration: 260, ease: "Back.easeOut" });
+            label.destroy();
+            arcade(this, LEFT, 162, info.name.toUpperCase() + "\nBAG!", 12, info.m, "center");
+            vibrate([20, 40, 30]);
+            if (kind === "epic" || kind === "legendary") this.sparkle(LEFT, BAG_Y, info.m);
+          },
+        });
+      },
+    });
+  }
+
+  private sparkle(x: number, y: number, color: string) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const s = text(this, x, y, "*", 16, color, "center").setDepth(2);
+      this.tweens.add({ targets: s, x: x + Math.cos(a) * 48, y: y + Math.sin(a) * 40 - 8, alpha: 0, duration: 700, ease: "Quad.easeOut", onComplete: () => s.destroy() });
+    }
+  }
+
+  update(_t: number, delta: number) {
+    this.age += delta;
+    if (!this.ready && this.age >= READY_AFTER) { this.ready = true; this.buttons.forEach(b => b.setAlpha(1)); }
+    // Keys and buttons only work after a moment, so a flip pressed too late doesn't skip what the Chef said.
+    const jump = wasTapped("jump"), shoot = wasTapped("shoot");
+    if ((jump || shoot) && this.ready) this.scene.start("level");
   }
 }

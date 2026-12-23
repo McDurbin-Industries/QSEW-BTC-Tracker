@@ -1,56 +1,168 @@
-/* Munchies page. Dark, like the logo's background. */
-:root { --bg: #0c0b10; --panel: #17151f; --line: #2c2838; --text: #f4efe6; --dim: #b9b2a5; --gold: #ffb21e; --red: #e04a2f; }
+/* Munchies page. Dark purple, red and yellow, like the Munchies team's site.
+   The page never scrolls and never zooms: it is laid out to fit the screen exactly, upright or sideways.
+   Four layouts, in this order below:
+     1. Upright phone: top bar, the picture (a 3:2 box across the screen), then big thumb controls filling the rest.
+     2. Sideways: the picture fills the whole stage and see-through thumb controls float over its bottom corners.
+        On a phone the top bar shrinks to three small buttons in the top right corner.
+     3. Half-folded phone (Flex mode): picture on the top half, controls on the bottom half.
+     4. Computer with a mouse: no thumb controls. */
+:root { --bg: #0b0916; --panel: #1f1838; --arm: #33295c; --line: #3a2f63; --text: #f4efe6; --dim: #b9b2d0; --gold: #ffd23f; --red: #d2322a; --ink: #14121a;
+  --arcade: "Press Start 2P", monospace; --bar-h: 40px;
+  /* Parts of the screen edge covered by a camera hole or rounded corners (mostly zero; matters in full screen). */
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-body { display: flex; flex-direction: column; min-height: 100dvh; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { display: flex; flex-direction: column; }
+@supports (height: 1dvh) { body { height: 100dvh; } }
 
-.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.bar .back { color: var(--gold); text-decoration: none; font-weight: 700; white-space: nowrap; }
-.bar .name { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; letter-spacing: .02em; }
-.bar .name img { image-rendering: pixelated; border-radius: 4px; }
-.bar .name em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--bg); background: var(--gold); padding: 1px 6px; border-radius: 6px; text-transform: uppercase; }
-button.small { font: inherit; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
-button.small[aria-pressed=true] { background: var(--gold); color: var(--bg); }
+/* ---------- Top bar: back, name, full screen, pause ---------- */
+.bar { flex: 0 0 auto; height: calc(var(--bar-h) + var(--st)); display: flex; align-items: center; gap: 4px; min-width: 0;
+  padding: var(--st) max(4px, var(--sr)) 0 max(4px, var(--sl)); border-bottom: 1px solid var(--line); background: var(--bg); }
+/* Each button is a 40 x 40 touch target; the drawn "face" inside it is a little smaller. */
+.ibtn { flex: 0 0 auto; min-width: 40px; height: 40px; margin: 0; padding: 0 2px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 0; color: var(--gold); text-decoration: none; font: inherit; cursor: pointer; touch-action: manipulation; }
+.ibtn .face { min-width: 36px; height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: var(--panel); border: 2px solid var(--ink); border-radius: 4px; box-shadow: 0 2px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, .09); }
+.ibtn svg { display: block; flex: 0 0 auto; }
+.ibtn .lbl { display: none; font-family: var(--arcade); font-size: 9px; white-space: nowrap; }
+.ibtn .i-on { display: none; }
+.ibtn[aria-pressed=true] .i-on { display: block; }
+.ibtn[aria-pressed=true] .i-off { display: none; }
+.ibtn[aria-pressed=true] .face { background: var(--gold); color: var(--ink); }
+.ibtn:active .face { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .09); }
+.ibtn:focus-visible { outline: none; }
+.ibtn:focus-visible .face { outline: 2px solid var(--gold); outline-offset: 1px; }
+.bar .name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden; white-space: nowrap;
+  font-family: var(--arcade); font-size: 11px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+.bar .name b { font-weight: 400; }
+.bar .name img { image-rendering: pixelated; border-radius: 4px; flex: 0 0 auto; }
+.bar .name em { flex: 0 0 auto; font-style: normal; font-size: 8px; color: var(--ink); background: var(--gold); padding: 4px 5px 3px; border-radius: 3px; text-transform: uppercase; text-shadow: none; }
+.bar .tools { flex: 0 0 auto; display: flex; }
+/* Pause only means something during the mission and the cooking. On the other screens the button hides (its space stays, so nothing jumps about). */
+body:not([data-scene=level]):not([data-scene=cook]) #pauseBtn { visibility: hidden; }
+@media (max-width: 359px) { .bar .name em { display: none; } }      /* very narrow phones: no room for the "prototype" tag */
+@media (min-width: 560px) { .bar .back .lbl { display: inline; } }  /* wide screens: the back arrow gets its word */
 
-#stage { position: relative; flex: 0 0 auto; }
-#game { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 60px); margin: 0 auto; background: #000; }
-#game canvas { display: block; image-rendering: pixelated; touch-action: none; }
-#turnHint { margin: 6px 12px 0; text-align: center; color: var(--dim); font-size: 13px; }
+/* ---------- The stage: the picture, a tip, and the thumb controls ---------- */
+#stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+/* Upright: the picture is a 3:2 box across the full width. main.ts fits the canvas inside this box. */
+#game { flex: 0 0 auto; width: 100%; aspect-ratio: 3 / 2; max-height: calc(100% - 170px); display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg); }
+#game canvas { display: block; touch-action: none; }
 
-/* Phone buttons. Below the game when the phone is upright. */
-#pad { flex: 1 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-#pad button { font: inherit; font-weight: 800; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
-  touch-action: none; -webkit-tap-highlight-color: transparent; }
-#pad button.on { background: var(--gold); color: var(--bg); border-color: var(--gold); }
-.dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
-.dpad [data-key=up] { grid-column: 2; grid-row: 1; }
-.dpad [data-key=left] { grid-column: 1; grid-row: 2; }
-.dpad [data-key=right] { grid-column: 3; grid-row: 2; }
-.dpad [data-key=down] { grid-column: 2; grid-row: 3; }
-.dpad button { font-size: 20px; }
-.acts { display: grid; grid-template-columns: 84px 84px; gap: 10px; align-items: end; }
-.acts button { height: 84px; border-radius: 50%; font-size: 15px; }
-.acts .jump { transform: translateY(-26px); }
-.acts .shoot { border-color: #7d2a1d; }
+#turnHint { flex: 0 0 auto; margin: 0; padding: 7px 14px 0; text-align: center; color: var(--dim); font-size: 13px; line-height: 1.4; }
+#turnHint svg { display: inline-block; vertical-align: -2px; color: var(--gold); }
+#turnHint .fs-only { display: none; }
+body.can-fs #turnHint .fs-only { display: inline; }
+body.is-fullscreen #turnHint .fs-only { display: none; } /* already full screen: only the "turn it sideways" half of the tip still applies */
+
+/* ---------- Thumb controls ----------
+   Each half is ONE touch area (.zone). input.ts works out the buttons from where the thumb is, so the drawings
+   below are only pictures: they light up (.on) when their button is held. */
+#pad { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; padding: 0 var(--sr) var(--sb) var(--sl); touch-action: none; }
+.zone { flex: 1 1 50%; min-width: 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  touch-action: none; container-type: size; }
+body:not([data-scene=level]) #stick { opacity: .4; } /* menus only use SHOOT and JUMP (as "OK"), so the arrows fade */
+
+/* The d-pad: a cross on a round plate. Up to 170 px across, smaller if its half of the screen is smaller. */
+.dpad { --d: min(170px, 44vw); width: var(--d); height: var(--d); padding: 6%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  border-radius: 50%; background: rgba(31, 24, 56, .7); box-shadow: inset 0 0 0 2px var(--line); pointer-events: none; }
+.dpad i { display: grid; place-items: center; background: var(--arm); color: var(--gold); box-shadow: inset 0 0 0 2px var(--ink); }
+.dpad .up { grid-area: 1 / 2; border-radius: 9px 9px 0 0; }
+.dpad .left { grid-area: 2 / 1; border-radius: 9px 0 0 9px; }
+.dpad .hub { grid-area: 2 / 2; box-shadow: none; }
+.dpad .right { grid-area: 2 / 3; border-radius: 0 9px 9px 0; }
+.dpad .down { grid-area: 3 / 2; border-radius: 0 0 9px 9px; }
+/* Little arrow heads, drawn with borders. */
+.dpad .arm::after { content: ""; --t: calc(var(--d) * .065); border: var(--t) solid transparent; }
+.dpad .up::after { border-top-width: 0; border-bottom-color: currentColor; }
+.dpad .down::after { border-bottom-width: 0; border-top-color: currentColor; }
+.dpad .left::after { border-left-width: 0; border-right-color: currentColor; }
+.dpad .right::after { border-right-width: 0; border-left-color: currentColor; }
+.dpad .arm.on { background: var(--gold); color: var(--ink); }
+
+/* SHOOT (lower left) and JUMP (upper right), set on a slant so one thumb can lie across both. Up to 92 px each. */
+.pair { --b: min(92px, 24vw); --g: 6px; position: relative; flex: 0 0 auto; pointer-events: none;
+  width: calc(var(--b) + .82 * (var(--b) + var(--g))); height: calc(var(--b) + .574 * (var(--b) + var(--g))); }
+.pair .btn { position: absolute; width: var(--b); height: var(--b); display: grid; place-items: center; border-radius: 50%;
+  font-style: normal; font-family: var(--arcade); font-size: clamp(8px, calc(var(--b) * .115), 10px); text-transform: uppercase;
+  color: var(--gold); text-shadow: 1px 1px 0 var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink), inset 0 3px 0 rgba(255, 255, 255, .2); }
+.pair .shoot { left: 0; bottom: 0; background: #8a2233; }
+.pair .jump { right: 0; top: 0; background: var(--red); }
+.pair .btn.on { background: var(--gold); color: var(--ink); text-shadow: none; transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+/* Where the browser can measure each half (all current phones), size the drawings to fit their half exactly. */
+@supports (width: 1cqw) {
+  .dpad { --d: min(170px, 92cqw, 88cqh); }
+  .pair { --b: min(92px, 50cqw, 58cqh); }
+}
+
+/* ---------- Paused curtain: covers the stage; tap anywhere on it to carry on ---------- */
+#paused { position: absolute; inset: 0; z-index: 6; margin: 0; padding: 0 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  border: 0; cursor: pointer; background: rgba(11, 9, 22, .82); color: var(--gold);
+  font-family: var(--arcade); font-size: clamp(18px, 7vmin, 30px); text-transform: uppercase; text-shadow: 3px 3px 0 var(--ink); }
+#paused small { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; font-weight: 700; color: var(--text); text-transform: none; text-shadow: none; }
+
 .warn { padding: 20px; text-align: center; }
 
-/* Phone on its side: the game fills the screen and the buttons float over its bottom corners. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .bar { padding: 4px 10px; }
-  #game { height: calc(100dvh - 42px); width: auto; max-width: 100%; }
+/* ---------- Sideways (or a wide window): the picture fills the stage; see-through controls float over its bottom corners ---------- */
+@media (orientation: landscape) {
+  #game { position: absolute; inset: 0; width: auto; aspect-ratio: auto; max-height: none; }
   #turnHint { display: none; }
-  #pad { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
-  #pad button { pointer-events: auto; background: rgba(23, 21, 31, .55); border-color: rgba(255, 255, 255, .25); }
-  /* Sized to sit in the dark strips beside the game, so they cover as little of it as possible. */
-  .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 3px; }
-  .acts { grid-template-columns: 62px 62px; gap: 8px; }
-  .acts button { height: 62px; font-size: 13px; }
-  .acts .jump { transform: translateY(-40px); }
+  #pad { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
+  body:not([data-scene=level]) #pad { display: none; } /* menus are tapped directly on the picture, so the controls step aside */
+  .zone { position: absolute; bottom: 0; width: 40%; pointer-events: auto; opacity: .6; }
+  .dpad { background: rgba(31, 24, 56, .28); } /* the plate is nearly clear here, so the game shows between the arrows */
+  /* Left 40% of the screen, below the hearts: the d-pad sits in the corner, clear of any camera hole. */
+  #stick { left: 0; top: 18%; align-items: flex-end; justify-content: flex-start; padding: 0 0 max(10px, calc(var(--sb) + 6px)) max(14px, calc(var(--sl) + 8px)); }
+  /* Right 40%, below the corner buttons. */
+  #acts { right: 0; top: 56px; align-items: flex-end; justify-content: flex-end; padding: 0 max(14px, calc(var(--sr) + 8px)) max(14px, calc(var(--sb) + 8px)) 0; }
+  .dpad { --d: clamp(104px, 44vh, 156px); }
+  .pair { --b: clamp(56px, 23vh, 84px); }
 }
-/* Computers with a mouse: hide the phone buttons, the keyboard does the job. */
+@supports (height: 1dvh) {
+  @media (orientation: landscape) {
+    .dpad { --d: clamp(104px, 44dvh, 156px); }
+    .pair { --b: clamp(56px, 23dvh, 84px); }
+  }
+}
+/* A phone on its side: no top bar at all. Back, full screen and pause become three 40 x 40 buttons in the top right corner
+   (136 x 44 px with their margin), so the picture gets the full height. They stay above the paused curtain. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .bar { position: fixed; z-index: 7; top: 0; right: 0; height: auto; gap: 4px; padding: calc(var(--st) + 4px) calc(var(--sr) + 8px) 0 0; border: 0; background: none; pointer-events: none; }
+  .bar .name { display: none; }
+  .bar .tools { gap: 4px; }
+  .bar .back .lbl { display: none; }
+  .ibtn { pointer-events: auto; width: 40px; padding: 0; }
+  .ibtn .face { width: 38px; min-width: 0; height: 36px; padding: 0; background: rgba(20, 17, 38, .8); }
+  .ibtn[aria-pressed=true] .face { background: var(--gold); }
+}
+
+/* ---------- Half-folded phone held upright (Flex mode): picture on the top half, controls on the bottom half ---------- */
+/* First a good guess (the fold is about half way down)... */
+@media (device-posture: folded) and (orientation: portrait) {
+  #game { aspect-ratio: auto; height: calc(50vh - var(--bar-h) - var(--st)); max-height: none; }
+  #turnHint { display: none; }
+}
+@supports (height: 1dvh) {
+  @media (device-posture: folded) and (orientation: portrait) {
+    #game { height: calc(50dvh - var(--bar-h) - var(--st)); }
+  }
+}
+/* ...then the exact fold, where the browser reports it. */
+@media (vertical-viewport-segments: 2) and (orientation: portrait) {
+  #game { aspect-ratio: auto; height: calc(env(viewport-segment-height 0 0, 50vh) - var(--bar-h) - var(--st)); max-height: none; }
+  #turnHint { display: none; }
+  #pad { margin-top: calc(env(viewport-segment-top 0 1, 0px) - env(viewport-segment-bottom 0 0, 0px)); } /* skips a hinge gap, if the phone has one */
+}
+
+/* ---------- Computers with a mouse: no thumb controls, the keyboard does the job ---------- */
 @media (hover: hover) and (pointer: fine) {
-  #pad { display: none; }
-  #turnHint { display: none; }
+  #pad, #turnHint { display: none; }
 }
+
+/* Invisible ruler: lets the game read how much of the screen edge is covered by a camera hole or rounded corners. */
+#safeProbe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
