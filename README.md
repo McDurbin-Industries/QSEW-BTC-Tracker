@@ -41,7 +41,15 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 ## Sections
 
-The site has five top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Roots Rhinos** and **Root.S**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#rhinos` and `#roots` open those sections; `#liquidity` or no link opens Liquidity. On a phone the five buttons sit in two rows.
+The site has six top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Projects**, **Roots Rhinos** and **Root.S**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#projects`, `#rhinos` and `#roots` open those sections; `#liquidity` or no link opens Liquidity. On a phone the six buttons sit in two rows.
+
+## Projects
+
+The **Projects** section (`#projects`) lists bigger games that have their own page. Today that is **Munchies** (prototype), opened at `munchies/`.
+
+**Munchies** is a side-scrolling run-and-gun game. The player is a tiny plastic toy chef on a plastic base with a broken plastic fork that flicks peas. The mission runs along a messy kitchen counter: jump onto cereal boxes, books and jars, shoot ants and flies, dodge water drops from leaky pipes and rolling apples, don't fall into the sink or the gap, and collect crumbs. At the end the crumbs are cooked in a bottle cap over a birthday candle: a needle swings across a heat bar and the player presses Flip three times, aiming for the golden zone. At low levels the golden zone is thin and the needle fast, so food burns easily. The Chef (an original character) scores the dish out of 100, insults it, and gives a little XP. From level 5 a dish scoring 60 or more also earns Munchies, the in-game money. Progress (XP, level, Munchies) is saved on the device only; there is no login in this version. Aprons are shown but only the starting brown one is in use; the shop, gear and other kitchen zones come later. The logo is the owner's, used exactly as supplied.
+
+Munchies is built with Phaser 4.3.0 (a free 2D game toolkit, MIT licence), TypeScript and Vite, in the `munchies/` folder. The publish job builds it from the locked package list (`munchies/package-lock.json`) and puts it at `munchies/` on the site. To build it yourself: `cd munchies && npm ci && npm run build` (needs Node.js 22), then open `munchies/dist/index.html` through a web server.
 
 ## Roots Rhinos
 
@@ -114,7 +122,7 @@ The four largest cryptocurrencies by market value after Bitcoin, not counting st
 
 ## Publishing
 
-`.github/workflows/pages.yml` publishes the site to GitHub Pages on every change to `main` and once a day. It stamps each build's id onto the script and style links (`?v=`), so browsers never mix an old script with a new page. In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**.
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every change to `main` and once a day. It also builds the Munchies game (see Projects). It stamps each build's id onto the script and style links (`?v=`), so browsers never mix an old script with a new page. In the repository settings, **Pages > Build and deployment > Source** must be set to **GitHub Actions**.
 
 ## Run locally
 
@@ -156,6 +164,8 @@ Open `localhost:8000` in your browser.
 - `scripts/fetch_suits.py` — run by the publish job: copies the picked suit pictures onto the site, shrunk for phones, and writes the slideshow's list (needs `pillow`, see `scripts/requirements.txt`)
 - `supabase/functions/suits-list/` — the small server program that lists the NFTs in the owner's wallets for the picker. It runs on Supabase, not in the publish job
 - `db/2026-12-19_add_suits_picker.sql` — the database change for the picker. Applied on 2026-12-19 and kept as a record; the publish job does not run it
+- `munchies/` — the Munchies game (Phaser, TypeScript, Vite). `munchies/src/` holds the code: `scenes/Level.ts` (the counter mission), `scenes/Cook.ts` (cooking), `scenes/Verdict.ts` (the Chef), `art.ts` (all pixel art, drawn in code), `save.ts` (progress on the device, levels, aprons), `input.ts` (keyboard and phone buttons)
+- `img/munchies-logo.png`, `munchies/public/munchies-logo.png` — the Munchies logo, exactly as supplied by the owner
 - `.github/workflows/pages.yml` — publishes the site with fresh oil data
 
 ## Ownership

@@ -238,3 +238,12 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .suits-track .coll{display:block;color:var(--muted);font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .suits-bar{display:flex;align-items:center;gap:12px;margin-top:12px}
 @media (min-width:700px){.suits-track li{width:220px}.suits-track img{width:220px;height:220px}}
+
+/* Projects section */
+.project{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.project-logo{width:160px;height:160px;border-radius:12px;image-rendering:pixelated;flex:0 0 auto}
+.project-text{flex:1 1 240px;min-width:0}
+.project-text h2{margin-top:0}
+.project-tag{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:6px;background:var(--accent);color:#0a1512;font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+.project-play{display:inline-block;margin-top:6px;padding:12px 22px;border-radius:10px;background:var(--accent);color:#0a1512;font-weight:800;text-decoration:none}
+@media (max-width:520px){.project-logo{width:120px;height:120px}}

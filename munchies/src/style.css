@@ -1,0 +1,56 @@
+/* Munchies page. Dark, like the logo's background. */
+:root { --bg: #0c0b10; --panel: #17151f; --line: #2c2838; --text: #f4efe6; --dim: #b9b2a5; --gold: #ffb21e; --red: #e04a2f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100dvh; overscroll-behavior: none; }
+
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.bar .back { color: var(--gold); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.bar .name { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; letter-spacing: .02em; }
+.bar .name img { image-rendering: pixelated; border-radius: 4px; }
+.bar .name em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--bg); background: var(--gold); padding: 1px 6px; border-radius: 6px; text-transform: uppercase; }
+button.small { font: inherit; font-weight: 700; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+button.small[aria-pressed=true] { background: var(--gold); color: var(--bg); }
+
+#stage { position: relative; flex: 0 0 auto; }
+#game { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 60px); margin: 0 auto; background: #000; }
+#game canvas { display: block; image-rendering: pixelated; touch-action: none; }
+#turnHint { margin: 6px 12px 0; text-align: center; color: var(--dim); font-size: 13px; }
+
+/* Phone buttons. Below the game when the phone is upright. */
+#pad { flex: 1 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#pad button { font: inherit; font-weight: 800; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+  touch-action: none; -webkit-tap-highlight-color: transparent; }
+#pad button.on { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+.dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
+.dpad [data-key=up] { grid-column: 2; grid-row: 1; }
+.dpad [data-key=left] { grid-column: 1; grid-row: 2; }
+.dpad [data-key=right] { grid-column: 3; grid-row: 2; }
+.dpad [data-key=down] { grid-column: 2; grid-row: 3; }
+.dpad button { font-size: 20px; }
+.acts { display: grid; grid-template-columns: 84px 84px; gap: 10px; align-items: end; }
+.acts button { height: 84px; border-radius: 50%; font-size: 15px; }
+.acts .jump { transform: translateY(-26px); }
+.acts .shoot { border-color: #7d2a1d; }
+.warn { padding: 20px; text-align: center; }
+
+/* Phone on its side: the game fills the screen and the buttons float over its bottom corners. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .bar { padding: 4px 10px; }
+  #game { height: calc(100dvh - 42px); width: auto; max-width: 100%; }
+  #turnHint { display: none; }
+  #pad { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
+  #pad button { pointer-events: auto; background: rgba(23, 21, 31, .55); border-color: rgba(255, 255, 255, .25); }
+  /* Sized to sit in the dark strips beside the game, so they cover as little of it as possible. */
+  .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 3px; }
+  .acts { grid-template-columns: 62px 62px; gap: 8px; }
+  .acts button { height: 62px; font-size: 13px; }
+  .acts .jump { transform: translateY(-40px); }
+}
+/* Computers with a mouse: hide the phone buttons, the keyboard does the job. */
+@media (hover: hover) and (pointer: fine) {
+  #pad { display: none; }
+  #turnHint { display: none; }
+}

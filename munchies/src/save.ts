@@ -1,0 +1,56 @@
+// Progress is kept on this device only (no login in this version). Clearing the browser's site data wipes it.
+
+const KEY = "munchies.save.v1";
+
+export interface Save {
+  xp: number;        // total experience ever earned
+  munchies: number;  // the in-game money, earned from level 5 on
+  missions: number;  // missions played
+  best: number;      // best dish score, 0 to 100
+}
+
+const EMPTY: Save = { xp: 0, munchies: 0, missions: 0, best: 0 };
+
+function whole(n: unknown, max: number): number {
+  return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
+}
+
+export function load(): Save {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return { ...EMPTY };
+    const d = JSON.parse(raw) as Partial<Save>;
+    return { xp: whole(d.xp, 1e7), munchies: whole(d.munchies, 1e7), missions: whole(d.missions, 1e7), best: whole(d.best, 100) };
+  } catch {
+    return { ...EMPTY }; // private browsing or a damaged save: start fresh rather than crash
+  }
+}
+
+export function store(s: Save) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full or blocked: the game still plays */ }
+}
+
+// ---------- Levels ----------
+// XP needed to REACH each level. Level 1 starts at 0. Gaps grow so each level takes a little longer.
+export const MAX_LEVEL = 20;
+export function xpForLevel(level: number): number {
+  const l = Math.max(1, Math.min(MAX_LEVEL, level));
+  return 20 * (l - 1) * l; // 2: 40, 3: 120, 4: 240, 5: 400 ...
+}
+export function levelOf(xp: number): number {
+  let l = 1;
+  while (l < MAX_LEVEL && xp >= xpForLevel(l + 1)) l++;
+  return l;
+}
+
+// ---------- Aprons (from the owner's list). How they are got (bought, unlocked, or both) is not decided yet. ----------
+export const APRONS: { name: string; level: number; color: number }[] = [
+  { name: "Brown", level: 1, color: 0x7a4a26 },   // everyone starts with this one
+  { name: "Tan", level: 2, color: 0xc9a46b },
+  { name: "Green", level: 5, color: 0x3f8a3a },
+  { name: "Red", level: 10, color: 0xc0392b },
+  { name: "Blue", level: 15, color: 0x2f62b8 },
+  { name: "Black", level: 17, color: 0x24222a },
+  { name: "Gold", level: 18, color: 0xd9a514 },
+  { name: "Classic white", level: 20, color: 0xf2f2ee },
+];
