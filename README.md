@@ -41,7 +41,7 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 ## Sections
 
-The site has six top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Projects**, **Roots Rhinos** and **Root.S**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#projects`, `#rhinos` and `#roots` open those sections; `#liquidity` or no link opens Liquidity. On a phone the six buttons sit in two rows.
+The site has five top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Projects** and **Roots Rhinos**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#projects` and `#rhinos` open those sections; `#liquidity` or no link opens Liquidity. The old `#roots` link still works and opens Roots Rhinos. On a phone the five buttons sit in two rows.
 
 ## Projects
 
@@ -55,9 +55,7 @@ Munchies is built with Phaser 4.3.0 (a free 2D game toolkit, MIT licence), TypeS
 
 The **Roots Rhinos** section (`#rhinos`) holds the NFT collection's own things. Today that is the **mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a "Where to mint" box (shinigamilabs.com) and a link to @rootsrhinos on X. It used to sit at the top of the Arcade.
 
-## Root.S
-
-The **Root.S** section (`#roots`) has an **About the builder** panel. In it, a **Suits** slideshow shows the builder's NFTs that wear a suit-style neckpiece (bow tie or necktie). See "Suits slideshow and private picker" below.
+Below the countdown is the Root.S **About the builder** panel. In it, a **Suits** slideshow shows the builder's NFTs that wear a suit-style neckpiece (bow tie or necktie). See "Suits slideshow and private picker" below. This panel had its own Root.S tab until 2026-12-23.
 
 ## Projections (Liquidity)
 
@@ -159,7 +157,7 @@ Open `localhost:8000` in your browser.
 - `db/2026-12-07_clear_exit_liquidity_scores.sql` — the one-time clearing of the Exit Liquidity top 10, with a record of the scores removed
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
-- `suits.js` — the Suits slideshow in the Root.S section
+- `suits.js` — the Suits slideshow in the Roots Rhinos section
 - `suits-admin.html`, `suits-admin.js`, `suits-admin.css` — the private suits picker page (not linked from the site)
 - `scripts/fetch_suits.py` — run by the publish job: copies the picked suit pictures onto the site, shrunk for phones, and writes the slideshow's list (needs `pillow`, see `scripts/requirements.txt`)
 - `supabase/functions/suits-list/` — the small server program that lists the NFTs in the owner's wallets for the picker. It runs on Supabase, not in the publish job
@@ -204,7 +202,7 @@ The owner chooses which NFTs count as "suits" himself, because a trait name like
 
 **Where the NFTs come from.** The server program `suits-list` (Supabase Edge Function) reads the wallets listed in two Supabase secrets, `SUITS_SOL_WALLETS` and `SUITS_EVM_WALLETS` (comma-separated). It checks the picker session first, then reads Solana wallets from Magic Eden's free public API. Its reply never contains a wallet address. The 0x wallets are not read yet: that needs a free OpenSea data key, added later as another secret.
 
-**The public slideshow** (Root.S section) only ever loads pictures from this site. When the site is published (daily, or when a change is merged), `scripts/fetch_suits.py` reads the picks from the database (name, collection, picture address and order only), downloads each picture, shrinks it to 600 pixels for phones and saves it in `img/suits/`. A picture that fails is left out; the rest still publish. So a new pick shows up after the next publish. To publish at once: GitHub > Actions > "Publish site" > "Run workflow".
+**The public slideshow** (Roots Rhinos section) only ever loads pictures from this site. When the site is published (daily, or when a change is merged), `scripts/fetch_suits.py` reads the picks from the database (name, collection, picture address and order only), downloads each picture, shrinks it to 600 pixels for phones and saves it in `img/suits/`. A picture that fails is left out; the rest still publish. So a new pick shows up after the next publish. To publish at once: GitHub > Actions > "Publish site" > "Run workflow".
 
 The slideshow scrolls sideways by itself, stops while touched, and has a Pause button. People who ask their device for less motion get no automatic scrolling and can swipe instead.
 

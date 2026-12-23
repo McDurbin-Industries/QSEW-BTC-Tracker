@@ -1,4 +1,4 @@
-// "Suits" slideshow (Root.S tab, About the builder).
+// "Suits" slideshow (Roots Rhinos tab, About the builder panel).
 // Shows the NFTs the owner picked in the private picker page. The publish job copies each picked picture onto this
 // site (img/suits/) and writes the list to data/suits.json, so this page never loads anything from another website.
 // It scrolls sideways by itself, stops while touched, and has a Pause button. People who ask their device for
@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const box = $("suits"), track = $("suitsTrack"), pauseBtn = $("suitsPause"), note = $("suitsNote"), view = $("rootsView");
+  const box = $("suits"), track = $("suitsTrack"), pauseBtn = $("suitsPause"), note = $("suitsNote"), view = $("rhinosView");
   if (!box || !track || !pauseBtn || !note || !view) return;
 
   const SPEED = 40;            // pixels per second

@@ -1310,38 +1310,39 @@
       GOLD_TONNES.toLocaleString("en-US") + " tonnes (World Gold Council estimate, September 2026).");
   }
 
-  // ---------- Sections: Liquidity | Asset tracker | Arcade | Projects | Roots Rhinos | Root.S ----------
+  // ---------- Sections: Liquidity | Asset tracker | Arcade | Projects | Roots Rhinos ----------
 
-  // Sections that have their own link (#arcade, #projects, #rhinos, #roots). The asset tracker uses the asset's name instead (#btc, #fx ...).
-  const PLAIN_SECTIONS = ["liquidity", "arcade", "projects", "rhinos", "roots"];
+  // Sections that have their own link (#arcade, #projects, #rhinos). The asset tracker uses the asset's name instead (#btc, #fx ...).
+  const PLAIN_SECTIONS = ["liquidity", "arcade", "projects", "rhinos"];
+  // Old links that now open another section. Root.S (About the builder) moved into Roots Rhinos on 2026-12-23.
+  const MOVED = { roots: "rhinos" };
 
   function setSection(section) {
+    if (hasOwn(MOVED, section)) section = MOVED[section];
     state.section = section === "tracker" || PLAIN_SECTIONS.includes(section) ? section : "liquidity";
-    const liq = state.section === "liquidity", arcade = state.section === "arcade", projects = state.section === "projects", rhinos = state.section === "rhinos", roots = state.section === "roots";
+    const liq = state.section === "liquidity", arcade = state.section === "arcade", projects = state.section === "projects", rhinos = state.section === "rhinos";
     $("liquidityView").hidden = !liq;
     $("trackerView").hidden = state.section !== "tracker";
     $("arcadeView").hidden = !arcade;
     $("projectsView").hidden = !projects;
     $("rhinosView").hidden = !rhinos;
-    $("rootsView").hidden = !roots;
     $("secLiquidity").setAttribute("aria-selected", String(liq));
     $("secTracker").setAttribute("aria-selected", String(state.section === "tracker"));
     $("secArcade").setAttribute("aria-selected", String(arcade));
     $("secProjects").setAttribute("aria-selected", String(projects));
     $("secRhinos").setAttribute("aria-selected", String(rhinos));
-    $("secRoots").setAttribute("aria-selected", String(roots));
     document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause, and the slideshow start or stop
     if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
     else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderDoom(); refreshDoom(); refreshPrice("btc"); }
     else if (projects) { document.title = "Projects | QSEW Foundation"; }
     else if (rhinos) { document.title = "Roots Rhinos | QSEW Foundation"; renderTimer(); }
-    else if (roots) { document.title = "Root.S | QSEW Foundation"; }
     else { document.title = I().title + " | QSEW Foundation"; if (I().candles.length) renderChart(); } // redraw: the chart can't size itself while hidden
   }
 
   // Link format: #btc, #fx, #fx-JPY, #crypto-SOL. Anything unknown falls back to Bitcoin.
   function openFromHash(hash) {
-    const h = String(hash || "").replace(/^#/, "");
+    let h = String(hash || "").replace(/^#/, "");
+    if (hasOwn(MOVED, h)) { h = MOVED[h]; history.replaceState(null, "", "#" + h); }
     const wantTracker = h !== "" && !PLAIN_SECTIONS.includes(h) && (hasOwn(TABS, h) || hasOwn(INSTRUMENTS, h));
     if (hasOwn(TABS, h)) { state.tab = h; }
     else if (hasOwn(INSTRUMENTS, h)) {
