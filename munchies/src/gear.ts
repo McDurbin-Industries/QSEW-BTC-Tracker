@@ -5,6 +5,10 @@
 
 import { type Save, type BagKey, levelOf, APRONS } from "./save";
 
+/** The owner's rule (2026-12-23): "3 hearts is one life. There are 5 lives per game." */
+export const HEARTS_PER_LIFE = 3;
+export const LIVES = 5;
+
 /** Potato Chef hands over the toothpick spear at this level. It is free, and the only free item in the game. */
 export const SPEAR_LEVEL = 3;
 /** From this level a fridge magnet is hidden in the kitchen. It is found, never bought, and can be missed. */
@@ -15,7 +19,7 @@ export const MUNCHIES_LEVEL = 5;
 /** Gear sold in the shop for Munchies. Once bought it is always on. */
 export type ShopKey = "foil" | "hook" | "flame";
 export const GEAR: { key: ShopKey; name: string; price: number; does: string }[] = [
-  { key: "foil", name: "Tin-foil armour", price: 30, does: "One extra heart every mission." },
+  { key: "foil", name: "Tin-foil armour", price: 30, does: "One extra heart on every life." },
   { key: "hook", name: "Rubber-band hook", price: 60, does: "Tap Jump in the air to fling yourself up once more." },
   { key: "flame", name: "Matchstick flamethrower", price: 100, does: "While you shoot, it burns whatever is right in front of you." },
 ];
