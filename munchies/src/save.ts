@@ -1,6 +1,19 @@
 // Progress is kept on this device only (no login in this version). Clearing the browser's site data wipes it.
 
-const KEY = "munchies.save.v1";
+// A tester's save. Open the game with ?tester at the end of its address and it uses a separate save that starts at
+// level 6 with 200 Munchies, so the spear, the hidden item and the shop can be tried at once. (Played normally the
+// spear takes at least 4 missions, the magnet 8 and the shop 14, because one mission gives 30 XP at the very most.)
+// The real save is not touched. ?tester=new starts the tester's save over.
+const asked = new URLSearchParams(location.search);
+export const TESTER = asked.has("tester");
+const KEY = TESTER ? "munchies.save.tester" : "munchies.save.v1";
+if (TESTER && asked.get("tester") === "new") {
+  try {
+    localStorage.removeItem(KEY);
+    asked.set("tester", "");                                       // then turn "?tester=new" into plain "?tester",
+    history.replaceState(null, "", location.pathname + "?" + asked.toString().replace(/=(?=&|$)/g, "") + location.hash); // so reloading the page does not start it over again
+  } catch { /* storage blocked: nothing to clear */ }
+}
 
 export interface Save {
   xp: number;        // total experience ever earned
@@ -28,6 +41,14 @@ function fresh(): Save {
   return { xp: 0, munchies: 0, missions: 0, best: 0, bags: emptyBags(), gear: emptyGear(), aprons: APRONS.map((_, i) => i === 0), apron: 0 };
 }
 
+function testerStart(): Save {
+  const s = fresh();
+  s.xp = xpForLevel(6);   // level 6: the spear is yours, the magnet can be found, the shop is open
+  s.munchies = 200;       // enough for all three pieces of gear and the first apron
+  return s;
+}
+const blank = () => (TESTER ? testerStart() : fresh());
+
 function whole(n: unknown, max: number): number {
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
 }
@@ -35,7 +56,7 @@ function whole(n: unknown, max: number): number {
 export function load(): Save {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return fresh();
+    if (!raw) return blank();
     const d = JSON.parse(raw) as Partial<Save>;
     const b = (d.bags && typeof d.bags === "object" ? d.bags : {}) as Partial<Bags>; // older saves have no bags
     const bags = emptyBags();
@@ -52,7 +73,7 @@ export function load(): Save {
       bags, gear, aprons, apron: aprons[worn] ? worn : 0,
     };
   } catch {
-    return fresh(); // private browsing or a damaged save: start fresh rather than crash
+    return blank(); // private browsing or a damaged save: start fresh rather than crash
   }
 }
 

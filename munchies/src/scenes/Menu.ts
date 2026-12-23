@@ -7,7 +7,7 @@ import Phaser from "phaser";
 import { uiCamera, viewW, onResize, SAFE_W, H } from "../view";
 import { markScene, isTouch, canFullscreen, isFullscreen, toggleFullscreen } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
-import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS } from "../save";
+import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS, TESTER } from "../save";
 import { paperBox, brickTile, wornChef, BAGS } from "../art";
 import { MUNCHIES_LEVEL } from "../gear";
 import { wasTapped } from "../input";
@@ -49,6 +49,9 @@ export class Menu extends Phaser.Scene {
     g.fillStyle(0x6fcf4a, 1).fillRect(x0, 46, Math.round(348 * pct), 16);
     g.fillStyle(0xffffff, 0.25).fillRect(x0, 46, Math.round(348 * pct), 4);
     arcade(this, x0, 69, top ? `XP ${s.xp} MAX` : `XP ${s.xp} / ${next}`, 16, CREAM);
+    // Opened with ?tester at the end of the address: say so, because this is not the player's real progress.
+    // (It sits at the end of the XP line, clear of the logo and of the page's own buttons in the top right corner.)
+    if (TESTER) arcade(this, 496, 71, "TEST SAVE", 12, YELLOW, "right");
 
     if (lvl >= MUNCHIES_LEVEL) {
       const label = text(this, x0, 96, "Munchies", 16, CREAM);
