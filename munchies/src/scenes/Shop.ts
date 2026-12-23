@@ -12,7 +12,7 @@ import Phaser from "phaser";
 import { uiCamera, H, SAFE_W } from "../view";
 import { markScene, vibrate } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
-import { paperBox, brickTile, wornChef } from "../art";
+import { paperBox, brickTile, wornChef, FRIES, CHAR_FULL } from "../art";
 import { load, store, levelOf, APRONS, type Save } from "../save";
 import {
   GEAR, APRON_PRICE, SPEAR_LEVEL, MAGNET_LEVEL, MUNCHIES_LEVEL,
@@ -83,8 +83,8 @@ export class Shop extends Phaser.Scene {
     APRONS.forEach((_, i) => this.tile(g, "apron" + i, APRON_X + i * STEP, APRON_Y));
 
     // Fries Guy, standing on a little shelf, wearing the apron you are looking at.
-    paperBox(g, 420, 128, 112, 6, 0x9aa3ad, false);
-    this.you = this.add.image(476, 129, wornChef(this, this.save.apron).stand).setOrigin(0.5, 1);
+    paperBox(g, 420, 134, 112, 6, 0x9aa3ad, false);
+    this.you = this.add.image(476, 135, wornChef(this, this.save.apron).stand).setOrigin(0.5, FRIES.oy).setScale(CHAR_FULL);
     this.tryOn = arcade(this, 426, 84, "TRY\nON", 12, FAINT, "right").setVisible(false);
 
     // ----- The card, the frame round the tapped tile, and the bottom buttons -----

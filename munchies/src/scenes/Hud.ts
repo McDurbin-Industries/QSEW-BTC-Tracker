@@ -1,4 +1,4 @@
-// The mission's on-screen display: hearts, the crumb count, and the big message at the end.
+// The mission's on-screen display: hearts, lives, the crumb count, and the big message at the end.
 // It is its own scene, drawn on top of the mission, so it sits still in the corner of the screen
 // while the mission's camera moves and zooms underneath.
 //
@@ -13,8 +13,9 @@ export const HUD_KEY = "hud";
 
 /** What the mission wants shown. A new object is written every time something changes. */
 export interface HudState {
-  hearts: number;
+  hearts: number;                          // hearts left in this life
   heartsMax: number;
+  lives: number;                           // lives left, counting the one being played
   crumbs: number;
   crumbsTotal: number;
   foil?: boolean;                          // true when the last heart is the extra one from tin-foil armour (drawn in silver)
@@ -34,6 +35,8 @@ export class Hud extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Rectangle;
   private icon!: Phaser.GameObjects.Image;
   private count!: Phaser.GameObjects.Text;
+  private lifeIcon!: Phaser.GameObjects.Image;
+  private lifeCount!: Phaser.GameObjects.Text;
   private bannerBand: Phaser.GameObjects.Rectangle | null = null;
   private bannerText: Phaser.GameObjects.Text | null = null;
   private shown: HudState | null = null;
@@ -53,6 +56,9 @@ export class Hud extends Phaser.Scene {
     this.panel = this.add.rectangle(0, 0, PANEL_W, PANEL_H, 0x1f1838).setOrigin(0, 0);
     this.icon = this.add.image(0, 0, "crumb").setScale(0.9);
     this.count = arcade(this, 0, 0, "0/0", 16, CREAM);
+    // Lives, under the hearts: Fries Guy's head and how many are left, the way old arcade games show it.
+    this.lifeIcon = this.add.image(0, 0, "life").setScale(0.5);
+    this.lifeCount = arcade(this, 0, 0, "x" + (first?.lives ?? 5), 12, CREAM);
 
     this.layout();
     onResize(this, () => this.layout());
@@ -70,6 +76,8 @@ export class Hud extends Phaser.Scene {
     this.panel.setPosition(px, py);
     this.icon.setPosition(px + 22, py + PANEL_H / 2);
     this.count.setPosition(px + 44, py + 10);
+    this.lifeIcon.setPosition(x0 + 12, y0 + 48);
+    this.lifeCount.setPosition(x0 + 27, y0 + 43);
     const w = viewW(this);
     this.bannerBand?.setPosition(0, 96).setSize(w, 68);
     this.bannerText?.setPosition(w / 2, 119);
@@ -101,6 +109,7 @@ export class Hud extends Phaser.Scene {
     this.hearts.forEach((h, i) => h.setTexture(i >= s.hearts ? "heartOff" : s.foil && i === last ? "heartFoil" : "heart"));
     if (s.toast && s.toast.id !== this.toastId) this.showToast(s.toast);
     this.count.setText(s.crumbs + "/" + s.crumbsTotal);
+    this.lifeCount.setText("x" + s.lives);
     if (s.banner && !this.bannerText) {
       const w = viewW(this);
       // A dark band across the screen, so the message reads over a busy kitchen.

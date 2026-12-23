@@ -8,7 +8,7 @@ import { uiCamera, viewW, onResize, SAFE_W, H } from "../view";
 import { markScene, isTouch, canFullscreen, isFullscreen, toggleFullscreen } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
 import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS, TESTER } from "../save";
-import { paperBox, brickTile, wornChef, BAGS } from "../art";
+import { paperBox, brickTile, wornChef, BAGS, FRIES, POTATO, CHAR_BIG } from "../art";
 import { MUNCHIES_LEVEL } from "../gear";
 import { wasTapped } from "../input";
 
@@ -132,8 +132,8 @@ export class Menu extends Phaser.Scene {
       l.fillStyle(0xffe066, 1).fillRect(-10, top + 22, 20, 5);                                                                // bulb
       return l;
     };
-    const fries = this.add.image(0, COUNTER_Y + 6, wornChef(this, apron).stand).setOrigin(0.5, 1).setScale(2);
-    const potato = this.add.image(0, COUNTER_Y + 5, "boss").setOrigin(0.5, 1);
+    const fries = this.add.image(0, COUNTER_Y + 6, wornChef(this, apron).stand).setOrigin(0.5, FRIES.oy);
+    const potato = this.add.image(0, COUNTER_Y + 5, "boss").setOrigin(0.5, POTATO.oy);
     const left = this.add.container(0, 0, [lamp(), fries]);
     const right = this.add.container(0, 0, [lamp(), potato]);
     this.tweens.add({ targets: fries, y: fries.y - 4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });   // Fries Guy bounces on his toes
@@ -144,7 +144,8 @@ export class Menu extends Phaser.Scene {
       const show = side >= 124;
       left.setVisible(show).setX(-side / 2);
       right.setVisible(show).setX(SAFE_W + side / 2);
-      potato.setScale(Phaser.Math.Clamp((side - 16) / 90, 1, 1.6));
+      const size = side >= 200 ? 5 / 3 : CHAR_BIG;   // whole thirds, so each art pixel lands on whole screen pixels on a phone
+      fries.setScale(size); potato.setScale(size);
     };
     place();
     onResize(this, place);
@@ -163,6 +164,7 @@ export class Menu extends Phaser.Scene {
       ["DUCK", "Slide down to duck. Hold it to look ahead."],
       ["RIDE", "Jump onto a thread spool to ride it.\nJump flips it. Down hops off."],
       ["GOAL", "Grab crumbs and reach the bottle-cap pan.\nCook, then face Potato Chef."],
+      ["LIVES", "3 hearts is one life. You get 5 lives."],
     ] : [
       ["RUN", "Arrow keys or WASD."],
       ["AIM", "Hold Up to aim up. Add a side key for diagonal."],
@@ -171,6 +173,7 @@ export class Menu extends Phaser.Scene {
       ["DUCK", "Hold Down to duck. Keep holding to look ahead."],
       ["RIDE", "Jump onto a thread spool to ride it.\nJump flips it. Down hops off."],
       ["GOAL", "Grab crumbs and reach the bottle-cap pan.\nCook, then face Potato Chef."],
+      ["LIVES", "3 hearts is one life. You get 5 lives."],
     ];
 
     const add = <T extends Phaser.GameObjects.GameObject & { setDepth(d: number): unknown }>(o: T, depth: number): T => { o.setDepth(depth); this.how.push(o); return o; };

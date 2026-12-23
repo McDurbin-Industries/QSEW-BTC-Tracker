@@ -9,9 +9,10 @@ import Phaser from "phaser";
 import { uiCamera, H } from "../view";
 import { markScene, isTouch, vibrate } from "../shell";
 import { text, arcade, button, CREAM, YELLOW } from "../ui";
-import { paperBox, brickTile, wornChef } from "../art";
+import { paperBox, brickTile, wornChef, FRIES } from "../art";
 import { wasTapped, clearAll } from "../input";
 import { load, levelOf } from "../save";
+import { LIVES } from "../gear";
 import type { Result } from "./Level";
 
 const FLIPS = 3;
@@ -99,7 +100,7 @@ export class Cook extends Phaser.Scene {
     // Only seen on wide screens (these sit outside the 540-wide safe area):
     // another lamp, Fries Guy watching his crumbs cook, and paper bags waiting on the counter.
     this.lamp(g, -124, 0.1);
-    this.add.image(-96, COUNTER_Y + 6, wornChef(this, load().apron).stand).setOrigin(0.5, 1);
+    this.add.image(-96, COUNTER_Y + 6, wornChef(this, load().apron).stand).setOrigin(0.5, FRIES.oy);
     this.add.image(612, COUNTER_Y + 6, "bagMystery").setOrigin(0.5, 1);
     this.add.image(668, COUNTER_Y + 6, "bagMystery").setOrigin(0.5, 1);
     this.add.image(640, COUNTER_Y - 30, "bagMystery").setOrigin(0.5, 1);
@@ -227,7 +228,9 @@ export class Cook extends Phaser.Scene {
   private serve() {
     const avg = this.flips.length ? this.flips.reduce((a, b) => a + b, 0) / this.flips.length : 0;
     const crumbPct = this.r.crumbsTotal ? this.r.crumbs / this.r.crumbsTotal : 0;
-    const heartPct = this.r.heartsMax ? Math.min(1, this.r.hearts / this.r.heartsMax) : 0;
+    // How unhurt you are: the hearts you still have, counting whole spare lives, out of all you started with.
+    const perLife = this.r.heartsMax || 1;
+    const heartPct = Math.max(0, Math.min(1, (((this.r.lives ?? LIVES) - 1) * perLife + this.r.hearts) / (LIVES * perLife)));
     // The dish score out of 100: how well it was cooked counts most, then how many crumbs you brought, then how unhurt you are.
     const score = this.r.crumbs ? Math.max(0, Math.min(100, Math.round(0.55 * avg + 35 * Math.min(1, crumbPct) + 10 * heartPct))) : 0;
     const dish: Dish = { ...this.r, flips: this.flips, burnt: this.labels.filter(l => l === "Burnt!").length, raw: this.labels.filter(l => l === "Raw!").length, score };

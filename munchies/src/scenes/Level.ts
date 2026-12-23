@@ -1,5 +1,5 @@
 // The mission: a side-scrolling run-and-gun along the counter of a fast-food kitchen.
-// You are Fries Guy with a broken plastic fork that flicks peas.
+// You are Fries Guy, spatula in one hand and a broken plastic fork in the other. The fork flicks peas.
 // Grab crumbs, dodge water drops and rolling apples, pop the ants and flies, and reach the bottle-cap pan at the end.
 //
 // How the picture is put together (this matters for speed on phones):
@@ -17,9 +17,9 @@ import Phaser from "phaser";
 import { H, viewW, zoomOf, setLeft, onResize } from "../view";
 import { markScene, vibrate } from "../shell";
 import { arcade } from "../ui";
-import { paperBox, pixelTexture, wornChef } from "../art";
+import { paperBox, pixelTexture, wornChef, FRIES, CHAR_SMALL } from "../art";
 import { load, store, levelOf } from "../save";
-import { kitOf, MAGNET_LEVEL, type Kit } from "../gear";
+import { kitOf, MAGNET_LEVEL, HEARTS_PER_LIFE, LIVES, type Kit } from "../gear";
 import { isDown, wasTapped, clearAll } from "../input";
 import { HUD_KEY, type HudState } from "./Hud";
 
@@ -40,7 +40,13 @@ const CAM_RATE = 7.7, PEEK_RATE = 4, CAM_SLACK = 40;
 // The thread spool you can ride: rolls faster than you run, keeps rolling, and is slow to turn round.
 const SPOOL_TOP = 290, SPOOL_ACCEL = 260, SPOOL_DRAG = 110, SPOOL_SKID = 380, SPOOLS = [150, 2040];
 const SHOT_SPEED = 430, SHOT_GAP = 220, SHOT_LIFE = 900; // peas: speed, milliseconds between shots, how long one flies
-const HEARTS = 3, SAFE_TIME = 1400; // after a hit you blink and can't be hit again for this long
+const HEARTS = HEARTS_PER_LIFE;      // the owner's rule: 3 hearts is one life, and there are 5 lives per game (the numbers are in gear.ts)
+const SAFE_TIME = 1400;              // after a hit you blink and can't be hit again for this long
+const LIFE_SAFE_TIME = 2400;         // a longer breather when a new life starts
+// Fries Guy's picture is separate from the box the physics moves (see "His picture" below).
+const FEET = 33;                     // the box is 78 tall, drawn round its middle; his soles are 33 below that
+const HAND_X = 6;                    // peas leave from a point this far ahead of his middle (and 34 further along the aim)
+const GRIP_X = 9, GRIP_UP = 6;       // the fork or spear is drawn in his front hand: a little further out and higher than that point
 const APPLE_SPEED = 130, APPLE_HOP = 430; // apples roll at you, and hop over boxes instead of getting stuck behind them
 const PUFF_SKID_MS = 35, PUFF_ROLL_MS = 55; // dust: one puff every so many milliseconds (by the clock, so 60 Hz and 120 Hz screens look alike)
 
@@ -95,7 +101,7 @@ const FLIES = [1250, 2050, 2700, 3120];
 const APPLE_TRIGGERS = [1660, 2480];
 const DRIPS = [940, 1520, 2470, 3060]; // leaky pipes above
 
-export interface Result { crumbs: number; crumbsTotal: number; hearts: number; heartsMax: number; pests: number; failed: boolean; }
+export interface Result { crumbs: number; crumbsTotal: number; hearts: number; heartsMax: number; lives: number; pests: number; failed: boolean; }
 
 type Body = Phaser.Physics.Arcade.Body;
 type Img = Phaser.Physics.Arcade.Image;
@@ -156,7 +162,11 @@ class Pen {
 export class Level extends Phaser.Scene {
   constructor() { super("level"); }
 
-  private player!: Img;
+  private player!: Img;                       // an unseen box: the physics moves it, and his picture follows it
+  private look!: Phaser.GameObjects.Image;    // his picture
+  private aim = 0;                            // where the fork points (an angle), and whether that is to the left
+  private aimLeft = false;
+  private handY = 14;                         // how far below the box's middle the fork is held
   private fork!: Phaser.GameObjects.Image;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private shelves!: Phaser.Physics.Arcade.StaticGroup;
@@ -177,6 +187,7 @@ export class Level extends Phaser.Scene {
 
   private facing = 1;
   private hearts = HEARTS;
+  private lives = LIVES;
   private safeUntil = 0;
   private nextShot = 0;
   private nextPuff = 0;
@@ -197,7 +208,7 @@ export class Level extends Phaser.Scene {
 
   // What Fries Guy has with him this mission (see gear.ts).
   private kit: Kit = { spear: false, magnet: false, foil: false, hook: false, flame: false, apron: 0 };
-  private heartsMax = HEARTS;   // one more with tin-foil armour
+  private heartsMax = HEARTS;   // hearts in one life: one more with tin-foil armour
   private stand = "chef";       // his pictures, in the apron he is wearing
   private duck = "chefDuck";
   private flames!: Phaser.Physics.Arcade.Group;
@@ -207,7 +218,7 @@ export class Level extends Phaser.Scene {
 
   create() {
     markScene("level");
-    this.facing = 1; this.hearts = HEARTS; this.safeUntil = 0; this.nextShot = 0; this.nextPuff = 0;
+    this.facing = 1; this.hearts = HEARTS; this.lives = LIVES; this.safeUntil = 0; this.nextShot = 0; this.nextPuff = 0;
     this.got = 0; this.popped = 0; this.applesDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
     this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.camLeft = 0; this.riding = null; this.mountAfter = 0; this.spoolRest = 0;
     this.nextFlame = 0; this.hookReady = true; this.toast = undefined;
@@ -231,11 +242,18 @@ export class Level extends Phaser.Scene {
     this.buildCounter();
     this.buildPickups();
 
-    this.player = this.physics.add.image(CHECKPOINTS[0], GROUND - 40, this.stand);
-    this.player.setDepth(10);
+    // His picture. The physics moves an unseen box ("chefBox", 54 x 78, the size his old picture had, so every jump
+    // and gap still measures the same). His real picture is finer-grained and a different shape (it includes the tall
+    // spatula), so it is a separate image that is put on the box's feet after every physics step (see placeLook).
+    this.player = this.physics.add.image(CHECKPOINTS[0], GROUND - 40, "chefBox");
     this.player.setCollideWorldBounds(true);
+    this.look = this.add.image(0, 0, this.stand).setOrigin(FRIES.ox, FRIES.oy).setDepth(10);
     this.standBody();
-    this.fork = this.add.image(0, 0, this.kit.spear ? "spear" : "fork").setOrigin(0.15, 0.5).setDepth(11); // from level 3 he holds the toothpick spear
+    this.fork = this.add.image(0, 0, this.kit.spear ? "handSpear" : "handFork").setOrigin(0.15, 0.5).setScale(CHAR_SMALL).setDepth(11); // from level 3 he holds the toothpick spear
+    this.aim = 0; this.aimLeft = false; this.handY = 14;
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.placeLook, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.placeLook, this));
+    this.placeLook();
     // The little power bar over your head while you charge a jump.
     this.chargeBack = this.add.rectangle(0, 0, 44, 9, 0x14121a).setOrigin(0, 0).setDepth(12).setVisible(false);
     this.chargeFill = this.add.rectangle(0, 0, 40, 5, 0x6fcf4a).setOrigin(0, 0).setDepth(12).setVisible(false);
@@ -541,7 +559,10 @@ export class Level extends Phaser.Scene {
 
   /** Writes the numbers the "hud" scene shows (hearts, crumbs, and the end message once there is one). */
   private tellHud(banner?: HudState["banner"]) {
-    const s: HudState = { hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, foil: this.kit.foil, crumbs: this.got, crumbsTotal: CRUMBS.length, banner, toast: this.toast };
+    const s: HudState = {
+      hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, foil: this.kit.foil, lives: Math.max(0, this.lives),
+      crumbs: this.got, crumbsTotal: CRUMBS.length, banner, toast: this.toast,
+    };
     this.registry.set(HUD_KEY, s);
   }
 
@@ -588,7 +609,6 @@ export class Level extends Phaser.Scene {
       if (Math.abs(vx) > 20 && onGround) { this.hop += delta * 0.022; p.setAngle(skidding ? -dir * 10 : Math.sin(this.hop) * 6); }
       else { this.hop = 0; p.setAngle(0); }
     }
-    p.setFlipX(this.facing < 0);
     this.updateCamera(time, dt);
 
     // Aim in 8 directions, like the classic run-and-gun games.
@@ -598,7 +618,7 @@ export class Level extends Phaser.Scene {
     if (U && !L && !R) ax = 0;
     const ang = Math.atan2(ay, ax);
     const shoulderY = this.ducking ? p.y + 20 : p.y + 14; // the fork is held low enough that a straight shot hits an ant
-    this.fork.setPosition(p.x + this.facing * 6, shoulderY).setRotation(ang).setFlipY(ax < 0);
+    this.aim = ang; this.aimLeft = ax < 0; this.handY = shoulderY - p.y; // placeLook puts the fork there once the physics has moved him
 
     if (isDown("shoot") && time >= this.nextShot) { this.nextShot = time + SHOT_GAP; this.shoot(ang, shoulderY); }
     if (this.kit.flame && isDown("shoot") && time >= this.nextFlame) { this.nextFlame = time + FLAME_GAP; this.flame(ang, shoulderY); }
@@ -616,7 +636,17 @@ export class Level extends Phaser.Scene {
 
     // Blink while safe after a hit.
     p.setAlpha(time < this.safeUntil ? (Math.floor(time / 90) % 2 ? 0.35 : 1) : 1);
-    this.fork.setAlpha(p.alpha);
+  }
+
+  /**
+   * Puts Fries Guy's picture (and what he holds) on the unseen box. Runs after every physics step, so the picture
+   * never trails behind. The picture stands on its feet, turns to face the way he faces, and copies the box's
+   * squash (charging a jump), lean (running, skidding) and blink (just been hit).
+   */
+  private placeLook() {
+    const p = this.player;
+    this.look.setPosition(p.x, p.y + FEET).setScale(this.facing * CHAR_SMALL * p.scaleX, CHAR_SMALL * p.scaleY).setAngle(p.angle).setAlpha(p.alpha);
+    this.fork.setPosition(p.x + this.facing * GRIP_X, p.y + this.handY - GRIP_UP).setRotation(this.aim).setFlipY(this.aimLeft).setAlpha(p.alpha);
   }
 
   // ---------- Jumping (hold to charge, let go to jump) ----------
@@ -813,12 +843,12 @@ export class Level extends Phaser.Scene {
     this.tweens.add({ targets: d, y: y - 8, x: x + Phaser.Math.Between(-6, 6), alpha: 0, scale: 1.8, duration: 320, onComplete: () => d.destroy() });
   }
 
-  private standBody() { this.player.setTexture(this.stand); (this.player.body as Body).setSize(30, 60).setOffset(12, 12); } // Fries Guy: 54 x 78 px, feet at 72
-  private duckBody() { this.player.setTexture(this.duck); (this.player.body as Body).setSize(34, 48).setOffset(10, 24); }
+  private standBody() { this.look.setTexture(this.stand); (this.player.body as Body).setSize(30, 60).setOffset(12, 12); } // the box is 54 x 78, his feet at 72
+  private duckBody() { this.look.setTexture(this.duck); (this.player.body as Body).setSize(34, 48).setOffset(10, 24); }
 
   private shoot(ang: number, y: number) {
     if (this.peas.countActive() >= 6) return;
-    const x = this.player.x + this.facing * 6 + Math.cos(ang) * 34, yy = y + Math.sin(ang) * 34; // from the fork tip
+    const x = this.player.x + this.facing * HAND_X + Math.cos(ang) * 34, yy = y + Math.sin(ang) * 34; // from the fork tip
     const spear = this.kit.spear;
     const pea = this.peas.create(x, yy, spear ? "pick" : "pea") as Img;
     pea.setDepth(9);
@@ -828,7 +858,7 @@ export class Level extends Phaser.Scene {
     } else (pea.body as Body).setAllowGravity(false).setCircle(4, 1, 1);
     pea.setVelocity(Math.cos(ang) * SHOT_SPEED, Math.sin(ang) * SHOT_SPEED);
     this.time.delayedCall(SHOT_LIFE, () => pea.destroy());
-    this.tweens.add({ targets: this.fork, scaleX: 0.8, duration: 50, yoyo: true });
+    this.tweens.add({ targets: this.fork, scaleX: CHAR_SMALL * 0.8, duration: 50, yoyo: true });
   }
 
   private movePests(delta: number) {
@@ -1011,25 +1041,40 @@ export class Level extends Phaser.Scene {
     if (this.riding) this.dismount(false);
     this.hearts--;
     this.safeUntil = now + SAFE_TIME;
-    this.tellHud();
     vibrate(40); // the phone buzzes when you are hit
     // A short shake of about 4 px, whatever the zoom (Phaser's shake grows with the picture's real size and its zoom).
     this.cameras.main.shake(120, 4 / (this.scale.width * zoomOf(this)));
     (this.player.body as Body).setVelocity(-this.facing * 160, -240);
-    if (this.hearts <= 0) this.finish(true);
+    if (this.hearts <= 0 && !this.nextLife()) return;
+    this.tellHud();
+  }
+
+  /**
+   * The last heart of a life is gone (the owner's rule: 3 hearts is one life, 5 lives per game).
+   * With a life to spare you carry on where you are with fresh hearts and a moment in which nothing can hurt you.
+   * Returns false when that was the last life: the game is over.
+   */
+  private nextLife(): boolean {
+    this.lives--;
+    if (this.lives <= 0) { this.finish(true); return false; }
+    this.hearts = this.heartsMax;       // three, or four with tin-foil armour
+    this.safeUntil = this.time.now + LIFE_SAFE_TIME;
+    this.toast = { id: Date.now(), title: "LIFE LOST", text: this.lives === 1 ? "This is your last life." : this.lives + " lives left." };
+    return true;
   }
 
   private fall() {
     if (this.riding) this.dismount(false);
     this.charge = -1;
     this.hearts--;
-    this.tellHud();
     vibrate(40);
-    if (this.hearts <= 0) { this.finish(true); return; }
+    const newLife = this.hearts <= 0;
+    if (newLife && !this.nextLife()) return;
     const back = CHECKPOINTS.filter(c => c < this.player.x).pop() ?? CHECKPOINTS[0];
     this.player.setPosition(back, GROUND - 60);
     (this.player.body as Body).setVelocity(0, 0);
-    this.safeUntil = this.time.now + SAFE_TIME;
+    if (!newLife) this.safeUntil = this.time.now + SAFE_TIME;
+    this.tellHud();
     this.snapCamera();
   }
 
@@ -1040,8 +1085,8 @@ export class Level extends Phaser.Scene {
     this.showCharge(0, 0, 0);
     (this.player.body as Body).setVelocity(0, 0);
     this.physics.pause();
-    const r: Result = { crumbs: this.got, crumbsTotal: CRUMBS.length, hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, pests: this.popped, failed };
-    this.tellHud({ text: failed ? "Out of hearts!" : "Made it to the pan!", bad: failed });
+    const r: Result = { crumbs: this.got, crumbsTotal: CRUMBS.length, hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, lives: Math.max(0, this.lives), pests: this.popped, failed };
+    this.tellHud({ text: failed ? "Out of lives!" : "Made it to the pan!", bad: failed });
     this.time.delayedCall(1100, () => this.scene.start(failed ? "verdict" : "cook", r));
   }
 }

@@ -11,10 +11,10 @@ import Phaser from "phaser";
 import { uiCamera, H } from "../view";
 import { markScene, vibrate } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
-import { paperBox, brickTile, BAGS } from "../art";
+import { paperBox, brickTile, BAGS, CHAR_BIG } from "../art";
 import { load, store, levelOf, xpForLevel, MAX_LEVEL, type BagKey } from "../save";
 import { wasTapped, clearAll } from "../input";
-import { SPEAR_LEVEL, MAGNET_LEVEL, MUNCHIES_LEVEL, BAG_MUNCHIES } from "../gear";
+import { SPEAR_LEVEL, MAGNET_LEVEL, MUNCHIES_LEVEL, BAG_MUNCHIES, LIVES } from "../gear";
 import type { Dish } from "./Cook";
 import type { Result } from "./Level";
 
@@ -28,7 +28,7 @@ const BAG_Y = 238;        // middle of the bag
 const LINES = {
   failed: [
     "YOU DIDN'T EVEN REACH THE STOVE! The ants are laughing at you. I can hear them!",
-    "OUT OF HEARTS? Before the COOKING? Get out of my kitchen. ...Then come back.",
+    "FIVE LIVES and you used them ALL? Before the COOKING? Get out of my kitchen. ...Then come back.",
     "I waited at the pan. Nobody came. I'm NOT crying. It's onion. I'm a potato.",
   ],
   empty: [
@@ -126,7 +126,7 @@ export class Verdict extends Phaser.Scene {
     g.fillStyle(0x15112a, 0.93); g.fillRect(6, 6, 528, 348); // dark card, bricks just showing through
 
     // Potato Chef, with a little angry shake while he shouts.
-    const chef = this.add.image(LEFT, 84, "boss").setScale(1.4);
+    const chef = this.add.image(LEFT, 84, "boss").setScale(CHAR_BIG);
     this.tweens.add({ targets: chef, angle: { from: -3, to: 3 }, duration: 200, yoyo: true, repeat: 4, onComplete: () => chef.setAngle(0) });
 
     // The headline.
@@ -169,7 +169,7 @@ export class Verdict extends Phaser.Scene {
       text(this, RIGHT, y0 + 69, NEWS[news][1], 16, CREAM).setWordWrapWidth(366);
     } else if (hint) text(this, RIGHT, y0 + 52, hint, 16, DIM).setWordWrapWidth(366);
 
-    // How the mission went, as small pictures with numbers: crumbs brought, hearts left, pests popped.
+    // How the mission went, as small pictures with numbers: crumbs brought, lives left, pests popped.
     if (!d.failed) {
       const sy = news ? 254 : hint ? 246 : 224;
       let sx = RIGHT;
@@ -180,7 +180,7 @@ export class Verdict extends Phaser.Scene {
         sx += 30 + t.width + 18;
       };
       stat("crumb", 0.55, `${d.crumbs}/${d.crumbsTotal}`);
-      stat("heart", 1, `${d.hearts}/${d.heartsMax}`);
+      stat("life", 0.5, `${d.lives ?? LIVES}/${LIVES}`);
       stat("antA", 0.5, String(d.pests));
     }
 
@@ -190,8 +190,8 @@ export class Verdict extends Phaser.Scene {
       arcade(this, LEFT, 172, "NO BAG", 12, DIM, "center");
       this.add.image(LEFT, BAG_Y, "bagMystery").setScale(1.3).setAlpha(0.3);
     } else {
-      arcade(this, LEFT, 166, "OUT OF\nHEARTS", 12, DIM, "center");
-      for (let i = 0; i < d.heartsMax; i++) this.add.image(LEFT + (i - (d.heartsMax - 1) / 2) * 30, BAG_Y, "heartOff").setScale(1.5);
+      arcade(this, LEFT, 166, "OUT OF\nLIVES", 12, DIM, "center");
+      for (let i = 0; i < LIVES; i++) this.add.image(LEFT + (i - (LIVES - 1) / 2) * 24, BAG_Y, "life").setScale(0.5).setAlpha(0.3);
     }
 
     // Two big buttons. They wake up after a moment (see READY_AFTER), so a stray tap can't skip this screen.

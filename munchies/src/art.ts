@@ -1,10 +1,11 @@
-// All Munchies art is drawn here in code, as pixel maps. No downloaded art.
+// All Munchies art is drawn here in code, as pixel maps. No downloaded picture files.
 // Look: chunky pixel art with a dark outline, in a purple-brick fast-food kitchen,
-// matching the look of the Munchies team's own site. Fries Guy and Potato Chef are the team's characters,
-// redrawn here by hand in code.
+// matching the look of the Munchies team's own site. Fries Guy and Potato Chef are the team's characters:
+// their pixel maps are in chars.ts, copied square by square from the owner's recording of the team's page.
 
 import Phaser from "phaser";
 import { APRONS } from "./save";
+import { FRIES_GUY, FRIES_GUY_DUCK, FRIES_HEAD, POTATO_CHEF, CLOTH, type Sprite } from "./chars";
 
 
 type Palette = Record<string, string>;
@@ -43,87 +44,79 @@ export function pixelTexture(scene: Phaser.Scene, key: string, rows: string[], p
   tex.refresh();
 }
 
-function hex(n: number) { return "#" + n.toString(16).padStart(6, "0"); }
-function shade(n: number, f: number) {
-  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
-  return hex((Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b));
+// ---------- The player: Fries Guy, and Potato Chef who judges the food (pixel maps in chars.ts) ----------
+
+/** Turns a character's pixel map into a picture: one picture pixel per art pixel, nothing added round it. */
+function spriteTexture(scene: Phaser.Scene, key: string, sp: Sprite, pal: Palette = sp.pal) {
+  if (scene.textures.exists(key)) return;
+  const tex = scene.textures.createCanvas(key, sp.w, sp.h);
+  if (!tex) return;
+  const ctx = tex.getContext();
+  sp.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const c = row[x];
+      if (c === "." || !pal[c]) continue;
+      ctx.fillStyle = pal[c];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
+  tex.refresh();
 }
 
-// ---------- The player: Fries Guy (fries for hair, red mask, dark glasses, black clothes, apron) ----------
-const FRIES_GUY = [
-  "...Y.Y..Y.....",
-  "..YY.YY.YY.Y..",
-  ".YYY.YYYYY.YY.",
-  ".YYYYYYYYYYYY.",
-  ".yYYYyYYYyYYy.",
-  ".RRRRRRRRRRRR.",
-  ".RRKKKKRKKKKR.",
-  ".RRKgKKRKgKKR.",
-  ".RRRRRRRRRRRR.",
-  ".rRRRRRRRRRRr.",
-  "..rRRRRRRRRr..",
-  "..BBAAAAAABB..",
-  ".BBBAAAAAABBB.",
-  ".YBBALLLLABBY.",
-  ".YBBALFFLABBY.",
-  "...BALLLLAB...",
-  "...BAAAAAAB...",
-  "...BaAAAAaB...",
-  "...BBBBBBBB...",
-  "...BBB..BBB...",
-  "...BBB..BBB...",
-  "..KKKK..KKKK..",
-];
-const FRIES_GUY_DUCK = [
-  "..............",
-  "..............",
-  "..............",
-  "..............",
-  "..............",
-  "..............",
-  "...Y.Y..Y.....",
-  "..YY.YY.YY.Y..",
-  ".YYYYYYYYYYYY.",
-  ".yYYYyYYYyYYy.",
-  ".RRRRRRRRRRRR.",
-  ".RRKKKKRKKKKR.",
-  ".RRKgKKRKgKKR.",
-  ".rRRRRRRRRRRr.",
-  "..BBAAAAAABB..",
-  ".YBBALLLLABBY.",
-  ".YBBALFFLABBY.",
-  "..BBAAAAAABB..",
-  "..BBBBBBBBBB..",
-  "..BBBB..BBBB..",
-  "..BBBB..BBBB..",
-  ".KKKKK..KKKKK.",
-];
+/**
+ * Sizes of the character pictures, in art pixels, and where their feet are as a share of the picture
+ * (hand ox and oy to setOrigin and the picture stands on the point you give it, centred on the body,
+ * not on the spatula or the fry basket the character carries).
+ */
+export const FRIES = { w: FRIES_GUY.w, h: FRIES_GUY.h, ox: FRIES_GUY.footX / FRIES_GUY.w, oy: FRIES_GUY.footY / FRIES_GUY.h };
+export const POTATO = { w: POTATO_CHEF.w, h: POTATO_CHEF.h, ox: POTATO_CHEF.footX / POTATO_CHEF.w, oy: POTATO_CHEF.footY / POTATO_CHEF.h };
+/**
+ * How big to draw them. The art is fine-grained (Fries Guy is 99 art pixels tall), so it is shown at simple fractions:
+ * two thirds in the mission and the shop (66 game pixels tall; on a Galaxy Z Flip 6 in full screen that is exactly
+ * 2 real pixels per art pixel), full size beside the stove, and four thirds on the menu and for Potato Chef's verdict.
+ */
+export const CHAR_SMALL = 2 / 3, CHAR_FULL = 1, CHAR_BIG = 4 / 3;
 
-/** Draws Fries Guy wearing the chosen apron colour. suffix lets several aprons exist side by side ("chef", "chef_a3", ...). */
-export function chefTextures(scene: Phaser.Scene, apron: number, suffix = "") {
-  const pal: Palette = {
-    Y: "#ffd23f", y: "#e0a91c", R: "#d2322a", r: "#9e2119", K: "#14121a", g: "#5d6f96",
-    B: "#2a2730", A: hex(apron), a: shade(apron, 0.75),
-    L: apron === 0xc0392b ? "#f3efe4" : "#d2322a", // the badge on his chest is red, except on the red apron, where it would vanish
-    F: "#ffd23f",
-  };
-  pixelTexture(scene, "chef" + suffix, FRIES_GUY, pal);
-  pixelTexture(scene, "chefDuck" + suffix, FRIES_GUY_DUCK, pal);
+const lum = (hex6: string) => 0.299 * parseInt(hex6.slice(1, 3), 16) + 0.587 * parseInt(hex6.slice(3, 5), 16) + 0.114 * parseInt(hex6.slice(5, 7), 16);
+
+/** Fries Guy's colours with the apron cloth dyed. The classic white apron is the team's own and is left exactly as drawn. */
+function apronPalette(apronIndex: number): Palette {
+  const pal: Palette = { ...FRIES_GUY.pal };
+  if (apronIndex === APRONS.length - 1) return pal;
+  const top = lum(pal[CLOTH[0]]); // the lightest cloth shade becomes the apron's own colour, the folds and hems stay darker
+  for (const c of CLOTH) pal[c] = tone(APRONS[apronIndex].color, lum(pal[c]) / top);
+  return pal;
 }
 
 /** The picture names for Fries Guy in the apron at this place in APRONS (made the first time they are asked for). */
 export function wornChef(scene: Phaser.Scene, apronIndex: number): { stand: string; duck: string } {
   const i = APRONS[apronIndex] ? apronIndex : 0;
   const suffix = i ? "_a" + i : "";
-  chefTextures(scene, APRONS[i].color, suffix);
+  const pal = apronPalette(i);
+  spriteTexture(scene, "chef" + suffix, FRIES_GUY, pal);
+  spriteTexture(scene, "chefDuck" + suffix, FRIES_GUY_DUCK, pal);
   return { stand: "chef" + suffix, duck: "chefDuck" + suffix };
 }
 
-// ---------- The weapon: a broken plastic fork (the handle snapped short) ----------
-const FORK = [
-  "......W.W.W",
-  "WWWWWWWWWWW",
-  "WWWWWW.....",
+// ---------- What he holds in his front hand, drawn as finely as he is ----------
+// K = dark line, W and w = white plastic and its shadow, T and t = wood and its shadow.
+const dots = (n: number) => ".".repeat(n);
+/** A broken plastic fork (the handle snapped short): it flicks the peas. */
+const HAND_FORK = [
+  dots(44) + "K".repeat(16),
+  dots(43) + "K" + "W".repeat(15) + "K",
+  "." + "K".repeat(43) + "WWWW" + "K".repeat(11) + ".",
+  "K" + "W".repeat(58) + "K",
+  "K" + "w".repeat(43) + "WWWW" + "K".repeat(11) + ".",
+  "." + "K".repeat(43) + "W".repeat(15) + "K",
+  dots(43) + "K".repeat(17),
+];
+/** The toothpick spear he is given at level 3. */
+const HAND_SPEAR = [
+  "." + "K".repeat(61) + dots(4),
+  "K" + "T".repeat(61) + "KK" + "..",
+  "K" + "t".repeat(61) + "TT" + "K" + ".",
+  "." + "K".repeat(63) + "..",
 ];
 
 // ---------- Kitchen pests and hazards ----------
@@ -219,39 +212,6 @@ const HEART_OFF = [".kk.kk.", "kkkkkkk", "kkkkkkk", ".kkkkk.", "..kkk..", "...k.
 const SPLASH = ["L...L", ".L.L.", "L...L"];
 const FLAME_A = ["..Y..", ".YYY.", ".YOY.", "YOOOY", "YOROY", ".ORO."];
 const FLAME_B = [".Y...", "..YY.", ".YOY.", "YOOOY", "YOROY", ".ORO."];
-
-// ---------- Potato Chef, who judges your cooking: a potato with a chef's hat, moustache and angry brows, holding a fry basket ----------
-const POTATO_CHEF = [
-  ".......HHHHHHHH...........",
-  ".....HHHHHHHHHHHH.........",
-  "....HHHHHHHHHHHHHH........",
-  "....HHHHhHHHHhHHHH........",
-  ".....HHHHHHHHHHHH.........",
-  ".....hhhhhhhhhhhh.........",
-  "....PPPPPPPPPPPPPP........",
-  "...PPPPPPPPPPPPPPPP.......",
-  "...PKKKPPPPPPPPKKKP.......",
-  "...PPPKKKPPPPKKKPPP.......",
-  "...PPEEKPPPdPPKEEPP.......",
-  "...PPEKKPPPPPPKKEPP...Y.Y.",
-  "...PPPPPPPPPPPPPPPP..YYYYY",
-  "...PdPMMMMMMMMMMPPP..YYYYY",
-  "...PPMMMPPPPPPMMMPP..GgGgG",
-  "....PPPPKKKKKKPPPP...GgGgG",
-  ".....PPPPPPPPPPPP....GGGGG",
-  "......NNNNNNNNNN.......G..",
-  "...JJJJJNNNNNNJJJJJ....G..",
-  "..JJJJJJJNNNNJJJJJJJ..G...",
-  "..JJJJJJJJNNJJJJJJJJ.G....",
-  "..JJjJJJJJJJJJJJJjJPPG....",
-  "..PPJJJJJKJJJJJJJJJPP.....",
-  "..PPJJJJJJJJJJJJJJJJ......",
-  "...JJJJJJJKJJJJJJJJ.......",
-  "...JJJJJJJJJJJJJJJJ.......",
-  "...JJJJJJJJJJJJJJJJ.......",
-  "....BBBBB....BBBBB........",
-  "...KKKKKK...KKKKKK........",
-];
 
 // ---------- The Bags you can win: a paper bag with an "M" ----------
 const BAG = [
@@ -384,8 +344,12 @@ function spoolRows(): string[] {
 }
 
 export function makeArt(scene: Phaser.Scene) {
-  chefTextures(scene, 0x7a4a26); // brown apron to start
-  pixelTexture(scene, "fork", FORK, { W: "#ecebe6" });
+  wornChef(scene, 0); // brown apron to start
+  spriteTexture(scene, "boss", POTATO_CHEF);
+  spriteTexture(scene, "life", FRIES_HEAD);                               // his head alone: the picture for one life
+  if (!scene.textures.exists("chefBox")) scene.textures.createCanvas("chefBox", 54, 78); // an empty picture: the unseen box the physics moves (see Level.ts)
+  spriteTexture(scene, "handFork", { w: 60, h: HAND_FORK.length, footX: 0, footY: 0, pal: { K: "#020004", W: "#f2ecf5", w: "#b5b9ca" }, rows: HAND_FORK });
+  spriteTexture(scene, "handSpear", { w: 66, h: HAND_SPEAR.length, footX: 0, footY: 0, pal: { K: "#020004", T: "#e8d3a0", t: "#b99a5a" }, rows: HAND_SPEAR });
   pixelTexture(scene, "antA", ANT_A, { K: "#5a1a12", E: "#f4efe6" });
   pixelTexture(scene, "antB", ANT_B, { K: "#5a1a12", E: "#f4efe6" });
   pixelTexture(scene, "flyA", FLY_A, { w: "#cfe8ff", K: "#2b3a2b", R: "#d2322a" });
@@ -401,10 +365,6 @@ export function makeArt(scene: Phaser.Scene) {
   pixelTexture(scene, "splash", SPLASH, { L: "#9fdcff" }, false, 2);
   pixelTexture(scene, "flameA", FLAME_A, { Y: "#ffe066", O: "#ff9b21", R: "#e8452c" }, false);
   pixelTexture(scene, "flameB", FLAME_B, { Y: "#ffe066", O: "#ff9b21", R: "#e8452c" }, false);
-  pixelTexture(scene, "boss", POTATO_CHEF, {
-    H: "#f3efe4", h: "#c9c3b5", P: "#c58a4a", d: "#8a5a2a", E: "#ffffff", K: "#14121a", M: "#3a2318",
-    N: "#c0392b", J: "#f3efe4", j: "#c9c3b5", B: "#2a2730", Y: "#ffd23f", G: "#9aa0a8", g: "#6c7680",
-  });
   BAGS.forEach(b => pixelTexture(scene, "bag_" + b.key, BAG, { C: b.bag, c: b.fold, M: b.m }));
   pixelTexture(scene, "bagMystery", BAG, { C: "#c98a4a", c: "#a86a32", M: "#c98a4a" });
 
