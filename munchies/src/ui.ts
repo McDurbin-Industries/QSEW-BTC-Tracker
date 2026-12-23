@@ -2,8 +2,7 @@
 // Look: the Munchies team's site: yellow arcade lettering with a dark outline, red buttons with yellow text.
 
 import Phaser from "phaser";
-
-export const W = 640, H = 360; // the game's own drawing size; it is stretched to fit the screen
+export { H } from "./view";
 
 export const ARCADE_FONT = "'Press Start 2P', monospace"; // pixel arcade letters (SIL Open Font License 1.1)
 const PLAIN_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -11,7 +10,7 @@ const PLAIN_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 export const YELLOW = "#ffd23f", RED = "#d2322a", INK = "#14121a", CREAM = "#f4efe6", DIM = "#b9b2d0";
 
 /**
- * Plain readable text, for sentences (the Chef's lines, instructions).
+ * Plain readable text, for sentences (the Chef's lines, instructions). On phones use size 16 or more.
  * Pass arcade = true for short arcade-style labels instead.
  */
 export function text(scene: Phaser.Scene, x: number, y: number, s: string, size = 14, color = CREAM, align: "left" | "center" | "right" = "left", arcade = false) {
@@ -20,24 +19,27 @@ export function text(scene: Phaser.Scene, x: number, y: number, s: string, size 
     fontSize: size + "px", fontStyle: arcade ? "normal" : "bold", color, align,
     stroke: INK, strokeThickness: arcade ? Math.max(3, Math.round(size / 3)) : Math.max(2, Math.round(size / 5)),
     lineSpacing: arcade ? Math.round(size * 0.5) : 0,
-    resolution: 3, // sharper letters when the game is stretched on a big phone screen
+    resolution: 3, // letters are drawn at 3x, so they stay sharp when the camera is zoomed for a phone screen
   });
   if (align === "center") t.setOrigin(0.5, 0);
   if (align === "right") t.setOrigin(1, 0);
   return t;
 }
 
-/** Short arcade-style label: titles, the HUD, scores. The font is wide, so keep sizes about 8 to 16. */
+/** Short arcade-style label: titles, the HUD, scores. The font is wide. On phones use 12 or more (16, 24 and 32 look cleanest). */
 export function arcade(scene: Phaser.Scene, x: number, y: number, s: string, size = 12, color = YELLOW, align: "left" | "center" | "right" = "left") {
   return text(scene, x, y, s, size, color, align, true);
 }
 
-/** Red arcade button with yellow letters. Tap or click it. Pass another colour for a quieter button (letters turn dark). */
-export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onPress: () => void, color = 0xd2322a) {
+/**
+ * Red arcade button with yellow letters. Tap or click it. Pass another colour for a quieter button (letters turn dark).
+ * For phones, make buttons at least 56 tall. size is the letter size (defaults to a third of the height, 16 at most).
+ */
+export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onPress: () => void, color = 0xd2322a, size = Math.min(16, Math.floor(h / 3))) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   const red = color === 0xd2322a;
-  const t = text(scene, 0, 0, label.toUpperCase(), Math.min(14, Math.floor(h / 3.2)), red ? YELLOW : INK, "center", true);
+  const t = text(scene, 0, 0, label.toUpperCase(), size, red ? YELLOW : INK, "center", true);
   if (!red) t.setStroke(INK, 0);
   const draw = (down: boolean) => {
     g.clear();
@@ -51,7 +53,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   };
   c.add([g, t]);
   draw(false);
-  c.setSize(w + 6, h + 6);
+  c.setSize(w + 20, h + 16); // a finger is less exact than a mouse: the touchable area is a little bigger than the drawn button
   c.setInteractive({ useHandCursor: true });
   c.on("pointerdown", () => draw(true));
   c.on("pointerout", () => draw(false));

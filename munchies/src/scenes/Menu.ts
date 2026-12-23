@@ -1,6 +1,8 @@
 // The start screen: logo, your level and XP, your aprons, your bags, and the button to start a mission.
 
 import Phaser from "phaser";
+import { uiCamera } from "../view";
+import { markScene } from "../shell";
 import { text, button } from "../ui";
 import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS } from "../save";
 import { paperBox, brickTile, BAGS } from "../art";
@@ -10,6 +12,8 @@ export class Menu extends Phaser.Scene {
   constructor() { super("menu"); }
 
   create() {
+    markScene("menu");
+    uiCamera(this);
     wasTapped("jump"); wasTapped("shoot"); // ignore a press left over from the last screen
     const s = load();
     const lvl = levelOf(s.xp);

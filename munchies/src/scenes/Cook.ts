@@ -3,7 +3,10 @@
 // At low levels the golden zone is thin and the needle is fast, so food burns easily. It gets kinder as you level up.
 
 import Phaser from "phaser";
-import { W, H, text, arcade, button, CREAM, YELLOW, DIM } from "../ui";
+import { uiCamera } from "../view";
+import { markScene } from "../shell";
+import { H, text, arcade, button, CREAM, YELLOW, DIM } from "../ui";
+const W = 640; // TODO(mobile): old fixed width, to be replaced by viewW(this) / the 540-wide safe area
 import { paperBox, brickTile } from "../art";
 import { wasTapped, clearAll } from "../input";
 import { load, levelOf } from "../save";
@@ -37,6 +40,8 @@ export class Cook extends Phaser.Scene {
   init(r: Result) { this.r = r; }
 
   create() {
+    markScene("cook");
+    uiCamera(this);
     clearAll();
     this.flips = []; this.labels = []; this.pos = 0; this.dir = 1; this.done = false; this.food = [];
     this.zone = zoneFor(levelOf(load().xp));

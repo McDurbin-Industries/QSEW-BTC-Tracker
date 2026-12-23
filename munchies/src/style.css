@@ -1,63 +1,70 @@
-/* Munchies page. Dark purple, red and yellow, like the Munchies team's site. */
-:root { --bg: #0b0916; --panel: #1f1838; --line: #3a2f63; --text: #f4efe6; --dim: #b9b2d0; --gold: #ffd23f; --red: #d2322a; --arcade: "Press Start 2P", monospace; }
+/* Munchies page. Dark purple, red and yellow, like the Munchies team's site.
+   The page never scrolls and never zooms: it is laid out to fit the screen exactly, upright or sideways. */
+:root { --bg: #0b0916; --panel: #1f1838; --line: #3a2f63; --text: #f4efe6; --dim: #b9b2d0; --gold: #ffd23f; --red: #d2322a;
+  --arcade: "Press Start 2P", monospace; --bar-h: 40px; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-body { display: flex; flex-direction: column; min-height: 100dvh; overscroll-behavior: none; overflow-x: hidden; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { display: flex; flex-direction: column; height: 100dvh; }
 
-.bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.bar .back { color: var(--gold); text-decoration: none; font-family: var(--arcade); font-size: 11px; white-space: nowrap; }
-.bar .name { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--arcade); font-size: 13px; color: var(--gold); text-shadow: 2px 2px 0 #14121a; }
-.bar .name img { image-rendering: pixelated; border-radius: 4px; }
+/* Top bar: back link, name, full screen and pause. */
+.bar { flex: 0 0 var(--bar-h); display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.bar .back { color: var(--gold); text-decoration: none; font-family: var(--arcade); font-size: 11px; white-space: nowrap; padding: 8px 4px; }
+.bar .name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; white-space: nowrap;
+  font-family: var(--arcade); font-size: 12px; color: var(--gold); text-shadow: 2px 2px 0 #14121a; }
+.bar .name img { image-rendering: pixelated; border-radius: 4px; flex: 0 0 auto; }
 .bar .name em { font-style: normal; font-size: 8px; color: #14121a; background: var(--gold); padding: 4px 6px; border-radius: 3px; text-transform: uppercase; text-shadow: none; }
-button.small { font-family: var(--arcade); font-size: 10px; color: var(--gold); background: var(--red); border: 2px solid #14121a; border-radius: 4px; padding: 8px 10px; box-shadow: 0 3px 0 #14121a; }
+.bar .tools { flex: 0 0 auto; display: flex; gap: 6px; }
+button.small { font-family: var(--arcade); font-size: 9px; color: var(--gold); background: var(--red); border: 2px solid #14121a; border-radius: 4px; padding: 8px 8px; box-shadow: 0 3px 0 #14121a; touch-action: manipulation; }
 button.small[aria-pressed=true] { background: var(--gold); color: #14121a; }
 
-#stage { position: relative; flex: 0 0 auto; }
-#game { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 60px); margin: 0 auto; background: #000; }
-#game canvas { display: block; image-rendering: pixelated; touch-action: none; }
-#turnHint { margin: 6px 12px 0; text-align: center; color: var(--dim); font-size: 13px; }
+/* The stage holds the game picture and the thumb buttons. */
+#stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+/* Upright: the picture is a 3:2 box across the full width, with the buttons below it. main.ts fits the canvas inside this box. */
+#game { flex: 0 0 auto; width: 100%; aspect-ratio: 3 / 2; max-height: calc(100% - 170px); display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; }
+#game canvas { display: block; touch-action: none; }
 
-/* Phone buttons. Below the game when the phone is upright. */
-#pad { flex: 1 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-#pad button { padding: 0; font-family: var(--arcade); font-size: 11px; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 3px 0 #14121a;
-  touch-action: none; -webkit-tap-highlight-color: transparent; }
+#paused { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0;
+  background: rgba(11, 9, 22, .78); color: var(--gold); font-family: var(--arcade); font-size: 22px; text-shadow: 3px 3px 0 #14121a; }
+#paused[hidden] { display: none; }
+#paused small { font-family: system-ui, sans-serif; font-size: 15px; font-weight: 700; color: var(--text); text-shadow: none; }
+
+/* Thumb buttons (first simple version). */
+#pad { flex: 1 1 auto; min-height: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); touch-action: none; }
+#pad button { padding: 0; font-family: var(--arcade); font-size: 11px; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 3px 0 #14121a; touch-action: none; }
 #pad button.on, #pad .acts button.on { background: var(--gold); color: #14121a; border-color: var(--gold); }
-.dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
+.dpad { --c: clamp(40px, 14vw, 58px); display: grid; grid-template-columns: repeat(3, var(--c)); grid-template-rows: repeat(3, var(--c)); gap: 3px; }
 .dpad [data-key=up] { grid-column: 2; grid-row: 1; }
 .dpad [data-key=left] { grid-column: 1; grid-row: 2; }
 .dpad [data-key=right] { grid-column: 3; grid-row: 2; }
 .dpad [data-key=down] { grid-column: 2; grid-row: 3; }
-.dpad button { font-size: 20px; }
-.acts { display: grid; grid-template-columns: 84px 84px; gap: 10px; align-items: end; }
-.acts button { height: 84px; border-radius: 50%; font-size: 10px; color: var(--gold); background: var(--red); border-color: #14121a; }
+.dpad button { font-size: 18px; }
+.acts { --a: clamp(56px, 20vw, 84px); display: grid; grid-template-columns: var(--a) var(--a); gap: 8px; align-items: end; }
+.acts button { height: var(--a); border-radius: 50%; font-size: 9px; color: var(--gold); background: var(--red); border-color: #14121a; }
 .acts .jump { transform: translateY(-26px); }
 .acts .shoot { background: #7a1f2a; }
 .warn { padding: 20px; text-align: center; }
 
-/* Phone on its side: the game sits in the middle, sized to fit the screen's height AND width,
-   and the buttons sit in the dark strips on each side, so nothing is cut off or covered. */
-@media (orientation: landscape) and (max-height: 560px) {
-  html, body { overflow: hidden; }
-  body { height: 100dvh; min-height: 0; }
-  .bar { height: 40px; padding: 0 calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); }
-  .bar .name img { width: 22px; height: 22px; }
-  #stage { display: flex; justify-content: center; }
-  #game { --side: 152px;
-    width: min(calc(100vw - 2 * var(--side) - env(safe-area-inset-left) - env(safe-area-inset-right)), calc((100dvh - 44px) * 16 / 9));
-    height: auto; max-height: none; margin: 2px auto 0; }
-  #turnHint { display: none; }
-  #pad { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(6px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
-    align-items: flex-end; pointer-events: none; }
-  #pad button { pointer-events: auto; }
-  .dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 3px; }
-  .acts { grid-template-columns: 60px 60px; gap: 6px; }
-  .acts button { height: 60px; font-size: 8px; }
-  .acts .jump { transform: translateY(-36px); }
+/* Sideways (or a wide window): the picture fills the whole stage and the thumb buttons float over its bottom corners. */
+@media (orientation: landscape) {
+  #game { position: absolute; inset: 0; width: auto; aspect-ratio: auto; max-height: none; }
+  #pad { position: absolute; inset: auto 0 0 0; padding: 0 calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); align-items: flex-end; pointer-events: none; }
+  #pad button { pointer-events: auto; opacity: .6; }
+  .dpad { --c: 44px; } .acts { --a: 60px; }
+  body:not([data-scene=level]) #pad { display: none; } /* menus are tapped directly, so the thumb buttons step aside */
 }
-/* Computers with a mouse: hide the phone buttons, the keyboard does the job. */
+/* A phone on its side: no top bar at all. Its buttons shrink into the top right corner, so the picture gets the full height. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .bar { position: fixed; z-index: 5; top: 0; right: 0; height: auto; flex: none; border: 0; padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 0 0; }
+  .bar .name, .bar .back span { display: none; }
+  .bar .back { font-size: 14px; padding: 8px 10px; background: var(--panel); border: 2px solid #14121a; border-radius: 4px; }
+}
+/* Computers with a mouse: no thumb buttons, the keyboard does the job. */
 @media (hover: hover) and (pointer: fine) {
   #pad { display: none; }
-  #turnHint { display: none; }
 }
+
+/* Invisible ruler: lets the game read how much of the screen edge is covered by a camera hole or rounded corners. */
+#safeProbe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

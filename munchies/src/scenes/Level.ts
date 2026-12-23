@@ -3,7 +3,10 @@
 // Grab crumbs, dodge water drops and rolling apples, pop the ants and flies, and reach the bottle-cap pan at the end.
 
 import Phaser from "phaser";
-import { W, H, text } from "../ui";
+import { worldCamera } from "../view";
+import { markScene } from "../shell";
+import { H, text } from "../ui";
+const W = 640; // TODO(mobile): old fixed width, to be replaced by viewW(this)
 import { paperBox, brickTile } from "../art";
 import { isDown, wasTapped, clearAll } from "../input";
 
@@ -93,6 +96,8 @@ export class Level extends Phaser.Scene {
   private mountAfter = 0;       // can't jump straight back on a spool you just left
 
   create() {
+    markScene("level");
+    worldCamera(this);
     this.facing = 1; this.hearts = HEARTS; this.safeUntil = 0; this.nextShot = 0;
     this.got = 0; this.popped = 0; this.applesDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
     this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.riding = null; this.mountAfter = 0;

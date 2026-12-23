@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <!-- A game page: it always fits the screen, so zooming is switched off (a stray pinch, or turning the phone, would otherwise cut parts off). -->
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#0b0916" />
   <meta name="description" content="Munchies: Fries Guy runs the kitchen counter, cooks, and faces Potato Chef. Prototype." />
   <!-- Only this site's own files may run or load. Blocks injected scripts. -->
@@ -12,32 +13,36 @@
   <link rel="icon" href="./munchies-logo.png" />
   <script type="module" src="./src/main.ts"></script>
 </head>
-<body>
+<body data-scene="boot">
   <header class="bar">
-    <a class="back" href="../#projects">&larr; Projects</a>
+    <a class="back" href="../#projects" aria-label="Back to Projects">&larr;<span> Projects</span></a>
     <span class="name"><img src="./munchies-logo.png" alt="" width="28" height="28" />Munchies <em>prototype</em></span>
-    <button type="button" id="pauseBtn" class="small" aria-pressed="false">Pause</button>
+    <span class="tools">
+      <button type="button" id="fsBtn" class="small" aria-pressed="false" aria-label="Full screen" hidden>Full</button>
+      <button type="button" id="pauseBtn" class="small" aria-pressed="false" aria-label="Pause">Pause</button>
+    </span>
   </header>
 
-  <div id="stage">
+  <main id="stage">
     <div id="game" aria-label="Munchies game"></div>
-    <p id="turnHint">Tip: turn your phone sideways for a bigger view.</p>
-  </div>
+    <button type="button" id="paused" hidden>Paused<small>Tap to carry on</small></button>
 
-  <!-- On-screen buttons for phones. Keyboard also works: arrows or WASD to move and aim, Z or Space to jump, X or J to shoot. -->
-  <div id="pad" aria-label="Game buttons">
-    <div class="dpad">
-      <button type="button" data-key="up" aria-label="Aim up">&#9650;</button>
-      <button type="button" data-key="left" aria-label="Move left">&#9664;</button>
-      <button type="button" data-key="right" aria-label="Move right">&#9654;</button>
-      <button type="button" data-key="down" aria-label="Aim down or duck">&#9660;</button>
+    <!-- On-screen buttons for phones. Keyboard also works: arrows or WASD to move and aim, Z or Space to jump, X or J to shoot. -->
+    <div id="pad" aria-label="Game buttons">
+      <div class="dpad">
+        <button type="button" data-key="up" aria-label="Aim up">&#9650;</button>
+        <button type="button" data-key="left" aria-label="Move left">&#9664;</button>
+        <button type="button" data-key="right" aria-label="Move right">&#9654;</button>
+        <button type="button" data-key="down" aria-label="Aim down or duck">&#9660;</button>
+      </div>
+      <div class="acts">
+        <button type="button" data-key="shoot" class="shoot" aria-label="Shoot">Shoot</button>
+        <button type="button" data-key="jump" class="jump" aria-label="Jump">Jump</button>
+      </div>
     </div>
-    <div class="acts">
-      <button type="button" data-key="shoot" class="shoot" aria-label="Shoot">Shoot</button>
-      <button type="button" data-key="jump" class="jump" aria-label="Jump">Jump</button>
-    </div>
-  </div>
+  </main>
 
+  <div id="safeProbe" aria-hidden="true"></div>
   <noscript><p class="warn">Munchies needs JavaScript turned on.</p></noscript>
 </body>
 </html>

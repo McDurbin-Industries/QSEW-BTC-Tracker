@@ -3,6 +3,8 @@
 // A finished dish scoring 40 or more also wins a paper bag. You only see which kind when it is handed to you.
 
 import Phaser from "phaser";
+import { uiCamera } from "../view";
+import { markScene } from "../shell";
 import { text, button } from "../ui";
 import { paperBox, brickTile, BAGS } from "../art";
 import { load, store, levelOf, xpForLevel, MAX_LEVEL, type BagKey } from "../save";
@@ -70,6 +72,8 @@ export class Verdict extends Phaser.Scene {
   }
 
   create() {
+    markScene("verdict");
+    uiCamera(this);
     clearAll();
     this.readyAt = this.time.now + 1500;
     const d = this.d;
