@@ -43,9 +43,10 @@ export class Menu extends Phaser.Scene {
     });
     text(this, 232, 226, "Shop for gear and aprons: coming in a later step.", 10, "#b9b2a5");
 
-    button(this, 412, 270, 300, 46, "Start mission", () => this.start());
+    button(this, 412, 266, 300, 42, "Start mission", () => this.start());
     const touch = this.sys.game.device.input.touch;
-    text(this, 412, 302, touch ? "Move with the arrows. Jump and Shoot on the right." : "Arrows or WASD: move and aim.  Z / Space: jump.  X / J: shoot.", 10, "#b9b2a5", "center");
+    text(this, 412, 300, touch ? "Move with the arrows. Jump and Shoot on the right." : "Arrows or WASD: move and aim.  Z / Space: jump.  X / J: shoot.", 10, "#b9b2a5", "center");
+    text(this, 412, 316, "Hold Jump longer to jump higher. Duck and keep holding Down to look ahead.\nJump onto a thread spool to ride it. Down hops off.", 10, "#b9b2a5", "center");
     text(this, 118, 252, "Run the counter. Grab crumbs.\nDodge drops and pests.\nCook it. Survive the Chef.", 11, "#f4efe6", "center");
   }
 

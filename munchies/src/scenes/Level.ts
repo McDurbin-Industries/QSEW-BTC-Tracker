@@ -9,7 +9,15 @@ import { isDown, wasTapped, clearAll } from "../input";
 
 export const GROUND = 292;      // height of the counter top on screen
 const WORLD = 3600;             // length of the counter
-const RUN = 150, JUMP = 450, GRAVITY = 1000; // a full jump reaches about 100 px up
+const GRAVITY = 1000;
+// Movement with momentum: you speed up, slow down, and skid when you turn round (you can't spin on the spot).
+const RUN = 160, ACCEL = 900, AIR_ACCEL = 520, FRICTION = 1100, AIR_FRICTION = 300, SKID = 1700;
+// Charged jump: hold Jump to crouch and build power, let go to jump. A tap is a small hop; a full charge (half a second) jumps about 125 px.
+const JUMP_MIN = 300, JUMP_MAX = 500, CHARGE_TIME = 500, COYOTE = 110; // COYOTE: you can still jump this many ms after running off an edge
+// Peek: duck and keep holding Down, and the view slides ahead in the direction you face.
+const PEEK_AFTER = 350, PEEK_DIST = 180, LOOK_AHEAD = 70;
+// The thread spool you can ride: rolls faster than you run, keeps rolling, and is slow to turn round.
+const SPOOL_TOP = 290, SPOOL_ACCEL = 260, SPOOL_DRAG = 110, SPOOL_SKID = 380, SPOOLS = [150, 2040];
 const SHOT_SPEED = 430, SHOT_GAP = 220, SHOT_LIFE = 900; // peas: speed, milliseconds between shots, how long one flies
 const HEARTS = 3, SAFE_TIME = 1400; // after a hit you blink and can't be hit again for this long
 
@@ -74,10 +82,19 @@ export class Level extends Phaser.Scene {
   private ending = false;
   private ducking = false;
   private hop = 0;
+  private charge = -1;          // -1: not charging; otherwise ms of charge built up
+  private lastGround = 0;       // when you last stood on something (for the late-jump grace time)
+  private duckSince = 0;
+  private peek = 0;             // how far the view is pushed ahead right now
+  private chargeBar!: Phaser.GameObjects.Graphics;
+  private spools!: Phaser.Physics.Arcade.Group;
+  private riding: Spr | null = null;
+  private mountAfter = 0;       // can't jump straight back on a spool you just left
 
   create() {
     this.facing = 1; this.hearts = HEARTS; this.safeUntil = 0; this.nextShot = 0;
     this.got = 0; this.popped = 0; this.applesDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
+    this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.riding = null; this.mountAfter = 0;
     clearAll();
 
     this.physics.world.gravity.y = GRAVITY;
@@ -101,9 +118,22 @@ export class Level extends Phaser.Scene {
     this.drops = this.physics.add.group();
     this.spawnPests();
 
-    this.physics.add.collider(this.player, this.solids);
-    this.physics.add.collider(this.player, this.shelves); // shelves only block from above
+    // While riding a spool, the spool does the bumping into things, not you.
+    this.physics.add.collider(this.player, this.solids, undefined, () => !this.riding);
+    this.physics.add.collider(this.player, this.shelves, undefined, () => !this.riding); // shelves only block from above
     this.physics.add.collider(this.pests, this.solids);
+
+    // Thread spools to ride.
+    this.spools = this.physics.add.group();
+    SPOOLS.forEach(x => {
+      const sp = this.spools.create(x, GROUND - 40, "spool") as Spr;
+      sp.setData({ home: x }).setDepth(8);
+      (sp.body as Body).setCircle(29, 3, 3).setMaxVelocityX(SPOOL_TOP).setBounce(0, 0.1);
+    });
+    this.physics.add.collider(this.spools, this.solids);
+    this.physics.add.overlap(this.player, this.spools, (_p, sp) => this.mount(sp as Spr));
+    this.physics.add.overlap(this.spools, this.pests, (sp, e) => this.spoolHits(sp as Spr, e as Spr));
+    this.chargeBar = this.add.graphics().setDepth(12);
     this.physics.add.collider(this.peas, this.solids, p => (p as Img).destroy());
     this.physics.add.overlap(this.peas, this.pests, (p, e) => this.hitPest(p as Img, e as Spr));
     this.physics.add.overlap(this.peas, this.drops, (p, d) => { (p as Img).destroy(); this.popDrop(d as Img); });
@@ -114,7 +144,7 @@ export class Level extends Phaser.Scene {
 
     DRIPS.forEach((x, i) => this.time.addEvent({ delay: 1500 + i * 170, startAt: i * 400, loop: true, callback: () => this.drip(x) }));
 
-    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, -60, 40);
+    this.cameras.main.startFollow(this.player, true, 0.12, 0.12, -LOOK_AHEAD, 40);
     this.cameras.main.setDeadzone(80, 400);
 
     this.buildHud();
@@ -258,29 +288,48 @@ export class Level extends Phaser.Scene {
     const onGround = body.blocked.down || body.touching.down;
     const L = isDown("left"), R = isDown("right"), U = isDown("up"), D = isDown("down");
 
-    // Duck: hold down while standing still on the ground.
-    const duck = onGround && D && !L && !R;
-    if (duck !== this.ducking) { this.ducking = duck; if (duck) this.duckBody(); else this.standBody(); }
+    const dt = delta / 1000;
+    if (onGround) this.lastGround = time;
+    const dir = L && !R ? -1 : R && !L ? 1 : 0;
 
-    let vx = 0;
-    if (!duck) { if (L && !R) vx = -RUN; else if (R && !L) vx = RUN; }
-    body.setVelocityX(vx);
-    if (vx) this.facing = vx > 0 ? 1 : -1;
+    if (this.riding) { this.ride(dt, dir); }
+    else {
+      // Duck: hold down while (nearly) still on the ground.
+      const duck = onGround && D && !dir && Math.abs(body.velocity.x) < 40;
+      if (duck !== this.ducking) { this.ducking = duck; this.duckSince = time; if (duck) this.duckBody(); else this.standBody(); }
+
+      // Momentum: speed builds up and runs down instead of starting and stopping at once.
+      let vx = body.velocity.x;
+      const top = this.charge >= 0 ? RUN * 0.7 : RUN; // you move a bit slower while charging a jump
+      let skidding = false;
+      if (dir && !this.ducking) {
+        if (vx && Math.sign(vx) !== dir) { vx += dir * SKID * dt; skidding = onGround; }
+        else vx += dir * (onGround ? ACCEL : AIR_ACCEL) * dt;
+        vx = Phaser.Math.Clamp(vx, -top, top);
+        this.facing = dir;
+      } else {
+        const f = (onGround ? FRICTION : AIR_FRICTION) * dt;
+        vx = Math.abs(vx) <= f ? 0 : vx - Math.sign(vx) * f;
+      }
+      body.setVelocityX(vx);
+      if (skidding && Math.random() < 0.5) this.puff(p.x - dir * 10, p.y + 28);
+
+      this.jumpControl(time, dt, onGround, body);
+
+      // A toy on a base can't walk, so it hops along. It leans back when it skids.
+      if (Math.abs(vx) > 20 && onGround) { this.hop += delta * 0.022; p.setAngle(skidding ? -dir * 10 : Math.sin(this.hop) * 6); }
+      else { this.hop = 0; p.setAngle(0); }
+    }
     p.setFlipX(this.facing < 0);
-
-    if (wasTapped("jump") && onGround) body.setVelocityY(-JUMP);
-    if (!isDown("jump") && body.velocity.y < -160) body.setVelocityY(-160); // let go early for a small hop
-
-    // A toy on a base can't walk, so it hops along.
-    if (vx && onGround) { this.hop += delta * 0.022; p.setAngle(Math.sin(this.hop) * 6); }
-    else { this.hop = 0; p.setAngle(0); }
+    this.updateCamera(time, dt);
 
     // Aim in 8 directions, like the classic run-and-gun games.
-    let ax = L ? -1 : R ? 1 : 0, ay = U ? -1 : D && !onGround ? 1 : D && vx ? 1 : 0;
+    const moving = Math.abs(body.velocity.x) > 20;
+    let ax = L ? -1 : R ? 1 : 0, ay = U ? -1 : D && !onGround ? 1 : D && moving && !this.riding ? 1 : 0;
     if (!ax && !ay) ax = this.facing;
     if (U && !L && !R) ax = 0;
     const ang = Math.atan2(ay, ax);
-    const shoulderY = duck ? p.y + 16 : p.y + 8; // the fork is held low enough that a straight shot hits an ant
+    const shoulderY = this.ducking ? p.y + 16 : p.y + 8; // the fork is held low enough that a straight shot hits an ant
     this.fork.setPosition(p.x + this.facing * 6, shoulderY).setRotation(ang).setFlipY(ax < 0);
 
     if (isDown("shoot") && time >= this.nextShot) { this.nextShot = time + SHOT_GAP; this.shoot(ang, shoulderY); }
@@ -292,11 +341,145 @@ export class Level extends Phaser.Scene {
     // Fell into a gap.
     if (p.y > H + 30) this.fall();
     // Reached the bottle-cap pan.
-    if (p.x >= GOAL_X - 50 && onGround) this.finish(false);
+    if (p.x >= GOAL_X - 50 && (onGround || this.riding)) this.finish(false);
+    this.respawnSpools();
 
     // Blink while safe after a hit.
     p.setAlpha(time < this.safeUntil ? (Math.floor(time / 90) % 2 ? 0.35 : 1) : 1);
     this.fork.setAlpha(p.alpha);
+  }
+
+  // ---------- Jumping (hold to charge, let go to jump) ----------
+
+  private jumpControl(time: number, dt: number, onGround: boolean, body: Body) {
+    const canJump = onGround || time - this.lastGround < COYOTE;
+    const held = isDown("jump");
+    wasTapped("jump");
+    if (held && onGround && this.charge < 0) this.charge = 0;           // start charging (also if you land while holding)
+    if (held && this.charge >= 0) this.charge = Math.min(CHARGE_TIME, this.charge + dt * 1000);
+    if (!held && this.charge >= 0) {                                      // let go: jump
+      if (canJump && body.velocity.y >= -1) {
+        body.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
+        this.lastGround = 0;
+        this.puff(this.player.x - 8, this.player.y + 28); this.puff(this.player.x + 8, this.player.y + 28);
+      }
+      this.charge = -1;
+    }
+    if (this.charge >= 0 && !canJump) this.charge = -1;                   // walked off an edge while charging
+    // Squash down while charging, and show a small power bar over your head.
+    const k = this.charge >= 0 ? this.charge / CHARGE_TIME : 0;
+    this.player.setScale(1 + 0.08 * k, 1 - 0.14 * k);
+    this.chargeBar.clear();
+    if (this.charge >= 0) {
+      const x = this.player.x - 16, y = this.player.y - 44;
+      this.chargeBar.fillStyle(0x1d1a22, 1).fillRect(x - 1, y - 1, 34, 7);
+      this.chargeBar.fillStyle(k >= 1 ? 0xffb21e : 0x6fcf4a, 1).fillRect(x, y, 32 * k, 5);
+    }
+  }
+
+  // ---------- Camera: looks a little ahead, and further ahead when you duck and hold ----------
+
+  private updateCamera(time: number, dt: number) {
+    let want = LOOK_AHEAD;
+    if (this.ducking && isDown("down") && time - this.duckSince > PEEK_AFTER) want = PEEK_DIST;
+    if (this.riding) want = Math.max(LOOK_AHEAD, Math.abs((this.riding.body as Body).velocity.x) * 0.5);
+    this.peek += (want - this.peek) * Math.min(1, dt * 4);
+    this.cameras.main.setFollowOffset(-this.facing * this.peek, 40);
+  }
+
+  // ---------- Riding a thread spool ----------
+
+  private mount(sp: Spr) {
+    if (this.riding || this.ending || this.time.now < this.mountAfter) return;
+    if (this.ducking) return;
+    this.riding = sp;
+    this.charge = -1;
+    this.player.setScale(1).setAngle(0);
+    const b = this.player.body as Body;
+    b.setVelocity(0, 0).setAllowGravity(false);
+    b.moves = false; // the spool carries you now
+  }
+
+  private dismount(jump: boolean) {
+    const sp = this.riding;
+    if (!sp) return;
+    this.riding = null;
+    this.mountAfter = this.time.now + 600;
+    const b = this.player.body as Body;
+    b.moves = true; b.setAllowGravity(true);
+    b.setVelocity((sp.body as Body).velocity.x * 0.6, jump ? -360 : -150);
+    this.player.setAngle(0);
+  }
+
+  private ride(dt: number, dir: number) {
+    const sp = this.riding!, sb = sp.body as Body;
+    const onGround = sb.blocked.down || sb.touching.down;
+    let vx = sb.velocity.x;
+    if (dir) {
+      // Slow to turn round: pushing against the roll only brakes it at first.
+      vx += dir * (vx && Math.sign(vx) !== dir ? SPOOL_SKID : SPOOL_ACCEL) * dt;
+      this.facing = dir;
+    } else {
+      const f = SPOOL_DRAG * dt;
+      vx = Math.abs(vx) <= f ? 0 : vx - Math.sign(vx) * f;
+    }
+    sb.setVelocityX(vx);
+    sp.setAngle(sp.angle + (vx * dt) / 29 * (180 / Math.PI)); // roll the right amount for the distance moved
+    if (onGround && Math.abs(vx) > 140 && Math.random() < 0.3) this.puff(sp.x - Math.sign(vx) * 24, sp.y + 28);
+
+    // Jump flips the spool: you and the spool hop together and it does a full spin. Hold Jump longer for a bigger flip.
+    const held = isDown("jump");
+    wasTapped("jump");
+    if (held && onGround && this.charge < 0) this.charge = 0;
+    if (held && this.charge >= 0) this.charge = Math.min(CHARGE_TIME, this.charge + dt * 1000);
+    if (!held && this.charge >= 0) {
+      if (onGround) {
+        sb.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
+        this.tweens.add({ targets: sp, angle: sp.angle + 360 * (vx < 0 ? -1 : 1), duration: 520 });
+      }
+      this.charge = -1;
+    }
+    const k = this.charge >= 0 ? this.charge / CHARGE_TIME : 0;
+    this.chargeBar.clear();
+    if (this.charge >= 0) {
+      const x = sp.x - 16, y = sp.y - 104;
+      this.chargeBar.fillStyle(0x1d1a22, 1).fillRect(x - 1, y - 1, 34, 7);
+      this.chargeBar.fillStyle(k >= 1 ? 0xffb21e : 0x6fcf4a, 1).fillRect(x, y, 32 * k, 5);
+    }
+
+    // You stand on top of the spool and lean with its speed.
+    this.player.setPosition(sp.x, sp.y - 29 - 28 + 3 * k);
+    this.player.setAngle(Phaser.Math.Clamp(vx / SPOOL_TOP, -1, 1) * 8);
+
+    if (wasTapped("down")) this.dismount(true); // Down: hop off
+    if (sp.y > H + 30) { this.riding = null; const b = this.player.body as Body; b.moves = true; b.setAllowGravity(true); }
+  }
+
+  private spoolHits(sp: Spr, e: Spr) {
+    if (!e.active || sp !== this.riding) return;
+    const fast = Math.abs((sp.body as Body).velocity.x) > 90 || (sp.body as Body).velocity.y > 50;
+    if (e.getData("kind") === "ant" && fast) {             // a fast spool flattens ants
+      this.popped++;
+      this.puff(e.x, e.y); e.destroy();
+    } else if (e.getData("kind") !== "fly") {              // apples (and slow bumps) knock you off
+      this.dismount(false);
+      this.hurt();
+    }
+  }
+
+  private respawnSpools() {
+    this.spools.getChildren().forEach(o => {
+      const sp = o as Spr;
+      if (sp.y < H + 60 || sp === this.riding) return;
+      const home = sp.getData("home") as number;
+      sp.setPosition(home, GROUND - 60).setAngle(0);
+      (sp.body as Body).setVelocity(0, 0);
+    });
+  }
+
+  private puff(x: number, y: number) {
+    const d = this.add.image(x, y, "dust").setDepth(9).setAlpha(0.9);
+    this.tweens.add({ targets: d, y: y - 8, x: x + Phaser.Math.Between(-6, 6), alpha: 0, scale: 1.8, duration: 320, onComplete: () => d.destroy() });
   }
 
   private standBody() { this.player.setTexture("chef"); (this.player.body as Body).setSize(28, 51).setOffset(10, 9); }
@@ -394,6 +577,7 @@ export class Level extends Phaser.Scene {
   private hurt() {
     const now = this.time.now;
     if (this.ending || now < this.safeUntil) return;
+    if (this.riding) this.dismount(false);
     this.hearts--;
     this.safeUntil = now + SAFE_TIME;
     this.hud.hearts.forEach((h, i) => h.setTexture(i < this.hearts ? "heart" : "heartOff"));
@@ -403,6 +587,8 @@ export class Level extends Phaser.Scene {
   }
 
   private fall() {
+    if (this.riding) this.dismount(false);
+    this.charge = -1;
     this.hearts--;
     this.hud.hearts.forEach((h, i) => h.setTexture(i < this.hearts ? "heart" : "heartOff"));
     if (this.hearts <= 0) { this.finish(true); return; }

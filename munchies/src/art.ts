@@ -227,6 +227,21 @@ const BOSS = [
   "TTTTTTTTTTTTTTTTTTTT",
 ];
 
+// ---------- A wooden thread spool, seen from the side: you can ride it ----------
+function spoolRows(): string[] {
+  const n = 20, c = 9.5, rows: string[] = [];
+  for (let y = 0; y < n; y++) {
+    let r = "";
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - c, y - c);
+      const notch = x > c + 4 && Math.abs(y - c) < 1.2; // a mark on the wood, so you can see it turning
+      r += d > 9.6 ? "." : d > 7.6 ? (notch ? "N" : "W") : d > 2.2 ? (notch ? "N" : (x + y) % 4 === 0 ? "t" : "T") : d > 1.1 ? "w" : "H";
+    }
+    rows.push(r);
+  }
+  return rows;
+}
+
 export function makeArt(scene: Phaser.Scene) {
   chefTextures(scene, 0x7a4a26);
   pixelTexture(scene, "fork", FORK, { W: "#ecebe6" });
@@ -249,6 +264,9 @@ export function makeArt(scene: Phaser.Scene) {
     W: "#f3efe4", w: "#c9c3b5", S: "#f0b98d", s: "#d98f62", K: "#2a2324", E: "#ffffff", P: "#1d1a22",
     M: "#8c8a93", D: "#6b2a20", R: "#c0392b", b: "#4a4654", T: "#b9a27a",
   });
+
+  pixelTexture(scene, "spool", spoolRows(), { W: "#c99355", w: "#a86a32", N: "#7a4a26", T: "#3f6fc0", t: "#2f55a0", H: "#1d1a22" });
+  pixelTexture(scene, "dust", [".D.", "DDD", ".D."], { D: "#fbf7ee" }, false, 2);
 
   if (!scene.anims.exists("antWalk")) {
     scene.anims.create({ key: "antWalk", frames: [{ key: "antA" }, { key: "antB" }], frameRate: 8, repeat: -1 });
