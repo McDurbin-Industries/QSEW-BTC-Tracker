@@ -1,5 +1,5 @@
 // The start screen, made for a phone: the logo, your level and XP, your bags and aprons as icons,
-// one big START button, and two smaller ones (how to play, full screen).
+// a big START button with SHOP beside it, and two smaller ones (how to play, full screen).
 // Everything sits inside the 540 x 360 safe area, so it fits an upright phone, a sideways one and a computer alike.
 // On wide screens the spare room left and right shows the kitchen, with Fries Guy and Potato Chef standing by.
 
@@ -7,44 +7,13 @@ import Phaser from "phaser";
 import { uiCamera, viewW, onResize, SAFE_W, H } from "../view";
 import { markScene, isTouch, canFullscreen, isFullscreen, toggleFullscreen } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
-import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS } from "../save";
-import { paperBox, brickTile, pixelTexture, BAGS } from "../art";
+import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS, TESTER } from "../save";
+import { paperBox, brickTile, wornChef, BAGS } from "../art";
+import { MUNCHIES_LEVEL } from "../gear";
 import { wasTapped } from "../input";
 
 const QUIET = 0xb9b2d0;   // colour of the two smaller buttons (pale purple, dark letters)
 const COUNTER_Y = 312;    // top of the steel counter that runs along the bottom, behind the panel
-
-// A little apron, drawn once per colour. A = apron, a = hem, P = pocket, S = straps and ties.
-const APRON = [
-  "....SSSS....",
-  "...S....S...",
-  "...S....S...",
-  "...AAAAAA...",
-  "...AAAAAA...",
-  "SS.AAAAAA.SS",
-  ".SAAAAAAAAS.",
-  ".AAAAAAAAAA.",
-  ".AAAPPPPAAA.",
-  ".AAAPPPPAAA.",
-  ".AAAAAAAAAA.",
-  ".AAAAAAAAAA.",
-  ".aaaaaaaaaa.",
-];
-// A padlock, for aprons whose level you have not reached yet.
-const LOCK = [
-  ".GGG.",
-  "G...G",
-  "G...G",
-  "YYYYY",
-  "YYkYY",
-  "YYYYY",
-];
-
-// Darker (f below 1) or lighter (f above 1) version of a colour, as "#rrggbb".
-function tone(n: number, f: number): string {
-  const c = (v: number) => Math.max(0, Math.min(255, Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1))));
-  return "#" + ((c((n >> 16) & 255) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0");
-}
 
 export class Menu extends Phaser.Scene {
   constructor() { super("menu"); }
@@ -59,8 +28,7 @@ export class Menu extends Phaser.Scene {
     const s = load();
     const lvl = levelOf(s.xp);
 
-    this.makeIcons();
-    this.backdrop();
+    this.backdrop(s.apron);
 
     // The dark panel everything sits on. It fills the whole safe area, so an upright phone shows nothing but the menu;
     // on a wider screen its dark edges frame it against the kitchen wall.
@@ -81,12 +49,15 @@ export class Menu extends Phaser.Scene {
     g.fillStyle(0x6fcf4a, 1).fillRect(x0, 46, Math.round(348 * pct), 16);
     g.fillStyle(0xffffff, 0.25).fillRect(x0, 46, Math.round(348 * pct), 4);
     arcade(this, x0, 69, top ? `XP ${s.xp} MAX` : `XP ${s.xp} / ${next}`, 16, CREAM);
+    // Opened with ?tester at the end of the address: say so, because this is not the player's real progress.
+    // (It sits at the end of the XP line, clear of the logo and of the page's own buttons in the top right corner.)
+    if (TESTER) arcade(this, 496, 71, "TEST SAVE", 12, YELLOW, "right");
 
-    if (lvl >= 5) {
+    if (lvl >= MUNCHIES_LEVEL) {
       const label = text(this, x0, 96, "Munchies", 16, CREAM);
       arcade(this, x0 + label.width + 8, 97, String(s.munchies), 16);
     } else {
-      text(this, x0, 96, "Munchies: from level 5", 16, DIM);
+      text(this, x0, 96, `Munchies: from level ${MUNCHIES_LEVEL}`, 16, DIM);
     }
     if (s.missions) text(this, 528, 96, "Best dish " + s.best, 16, DIM, "right");
 
@@ -103,20 +74,26 @@ export class Menu extends Phaser.Scene {
       arcade(this, cx, shown.length > 3 ? 191 : 189, shown, shown.length > 3 ? 12 : 16, n ? CREAM : "#6f678c", "center");
     });
 
-    // Aprons: brown is yours from the start. The number is the level each one needs (they will also cost Munchies, once there is a shop).
+    // Aprons: brown is yours from the start. The number is the level each one needs; after that it is bought in the shop.
+    // The one you wear has a yellow frame; ones you could buy but have not are a little faded; a padlock means the level is not reached.
     arcade(this, 250, 132, "APRONS BY LEVEL", 12);
     paperBox(g, 250, 150, 278, 36, 0x2f2755, false);
     APRONS.forEach((a, i) => {
       const cx = 268 + i * 34.6;
-      const worn = i === 0, reached = lvl >= a.level;
+      const worn = i === s.apron, owned = s.aprons[i], reached = lvl >= a.level;
       if (worn) { g.fillStyle(0xffd23f, 1).fillRect(cx - 17, 150, 34, 36); g.fillStyle(0x2f2755, 1).fillRect(cx - 15, 152, 30, 32); }
-      this.add.image(cx, 168, "menuApron" + i);
+      const pic = this.add.image(cx, 168, "menuApron" + i);
+      if (reached && !owned) pic.setAlpha(0.55);
       if (!reached) this.add.image(cx + 9, 178, "menuLock");
-      arcade(this, cx + 1, 191, String(a.level), 12, worn ? YELLOW : reached ? CREAM : "#8f88ad", "center");
+      arcade(this, cx + 1, 191, String(a.level), 12, worn ? YELLOW : owned ? CREAM : "#8f88ad", "center");
     });
+    // Tapping the aprons opens the shop, where they are bought and put on.
+    this.add.zone(389, 176, 282, 62).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scene.start("shop", { pick: "apron" + s.apron }));
 
     // ----- Bottom: the buttons -----
-    button(this, 270, 248, 320, 64, "Start", () => this.start(), 0xd2322a, 24);
+    button(this, 172, 248, 320, 64, "Start", () => this.start(), 0xd2322a, 24);
+    // ({} on purpose: without it Phaser would hand the shop whatever it was given the time before.)
+    button(this, 434, 248, 188, 64, "Shop", () => this.scene.start("shop", {}), 0xffd23f, 16);
     if (canFullscreen() && isTouch()) {
       button(this, 120, 320, 220, 56, "How to play", () => this.openHow(), QUIET, 16);
       const fs = button(this, 385, 320, 290, 56, isFullscreen() ? "Exit full screen" : "Full screen", () => { void toggleFullscreen(); }, QUIET, 16);
@@ -129,17 +106,9 @@ export class Menu extends Phaser.Scene {
     }
   }
 
-  // ---------- Small pictures made just for this screen ----------
-
-  private makeIcons() {
-    APRONS.forEach((a, i) => pixelTexture(this, "menuApron" + i, APRON,
-      { A: tone(a.color, 1), a: tone(a.color, 0.72), P: tone(a.color, 0.78), S: tone(a.color, 1.35) }, false, 2));
-    pixelTexture(this, "menuLock", LOCK, { G: "#c9c3b5", Y: "#ffd23f", k: "#14121a" }, false, 2);
-  }
-
   // ---------- The kitchen behind the panel ----------
 
-  private backdrop() {
+  private backdrop(apron: number) {
     brickTile(this);
     this.add.tileSprite(-270, 0, 1080, H, "bricks").setOrigin(0, 0);          // wide enough for the widest phone
     const g = this.add.graphics();
@@ -163,7 +132,7 @@ export class Menu extends Phaser.Scene {
       l.fillStyle(0xffe066, 1).fillRect(-10, top + 22, 20, 5);                                                                // bulb
       return l;
     };
-    const fries = this.add.image(0, COUNTER_Y + 6, "chef").setOrigin(0.5, 1).setScale(2);
+    const fries = this.add.image(0, COUNTER_Y + 6, wornChef(this, apron).stand).setOrigin(0.5, 1).setScale(2);
     const potato = this.add.image(0, COUNTER_Y + 5, "boss").setOrigin(0.5, 1);
     const left = this.add.container(0, 0, [lamp(), fries]);
     const right = this.add.container(0, 0, [lamp(), potato]);

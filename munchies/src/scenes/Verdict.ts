@@ -1,6 +1,8 @@
 // Potato Chef tastes your dish, shouts at it, and gives you a little XP.
 // From level 5 on, a high-scoring dish (60 or more) also earns Munchies, the in-game money.
 // A finished dish scoring 40 or more also wins a paper bag. You only see which kind when it is handed to you.
+// From level 5 the bag has Munchies inside (how many is in gear.ts).
+// Reaching level 3, 4 or 5 brings news: the free toothpick spear, a hint that something is hidden, and the shop.
 //
 // Made for a phone: big letters and two big buttons, all inside the 540 x 360 safe area (see view.ts).
 // Wider screens just show more kitchen wall on both sides.
@@ -12,6 +14,7 @@ import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
 import { paperBox, brickTile, BAGS } from "../art";
 import { load, store, levelOf, xpForLevel, MAX_LEVEL, type BagKey } from "../save";
 import { wasTapped, clearAll } from "../input";
+import { SPEAR_LEVEL, MAGNET_LEVEL, MUNCHIES_LEVEL, BAG_MUNCHIES } from "../gear";
 import type { Dish } from "./Cook";
 import type { Result } from "./Level";
 
@@ -92,15 +95,20 @@ export class Verdict extends Phaser.Scene {
 
     // Tiny XP, as asked: a little for trying, more for a good dish.
     const xp = d.failed ? 3 : 5 + Math.round(d.score / 4);
-    const munchies = before >= 5 && !d.failed && d.score >= 60 ? Math.round(d.score / 10) : 0;
+    const munchies = before >= MUNCHIES_LEVEL && !d.failed && d.score >= 60 ? Math.round(d.score / 10) : 0;
     const bag = d.failed ? null : rollBag(d.score);
-    save.xp += xp; save.munchies += munchies; save.missions += 1;
+    const inBag = bag && before >= MUNCHIES_LEVEL ? BAG_MUNCHIES[bag] : 0; // Munchies inside the bag, once Munchies have started
+    save.xp += xp; save.munchies += munchies + inBag; save.missions += 1;
     if (!d.failed) save.best = Math.max(save.best, d.score);
     if (bag) save.bags[bag] += 1;
     store(save); // saved now, so leaving early never loses the bag
     const after = levelOf(save.xp);
+    // News that comes with a new level (only one at a time: the levels are far apart).
+    const reached = (level: number) => before < level && after >= level;
+    const news = reached(SPEAR_LEVEL) ? "spear" : reached(MAGNET_LEVEL) ? "magnet" : reached(MUNCHIES_LEVEL) ? "shop" : "";
 
-    const line = d.failed ? pick(LINES.failed)
+    const line = news === "spear" ? "HERE. A TOOTHPICK. Stop TICKLING the ants with peas!" // he hands over the spear himself
+      : d.failed ? pick(LINES.failed)
       : !d.crumbs ? pick(LINES.empty)
       : d.score >= 85 ? pick(LINES.great)
       : d.score >= 60 ? pick(LINES.ok)
@@ -145,16 +153,25 @@ export class Verdict extends Phaser.Scene {
     } else if (after < MAX_LEVEL) {
       text(this, RIGHT, y0 + 26, `${xpForLevel(after + 1) - save.xp} XP to level ${after + 1}.`, 16, CREAM);
     }
-    // One short hint at most, the most useful one: how to earn a bag, or when Munchies start.
-    const hint = !d.failed && !bag ? "Score 40 or more to earn a bag."
-      : after < 5 ? "Munchies (game money) start at level 5."
+    // Under that: news if a new level brought some; otherwise one short hint at most (how to earn a bag, or when Munchies start).
+    const NEWS: Record<string, [string, string]> = {
+      spear: ["NEW: TOOTHPICK SPEAR!", "Your shots hit harder and go through pests."],
+      magnet: ["PSST...", "Something useful is hidden in the kitchen."],
+      shop: ["THE SHOP IS OPEN!", "Good dishes and bags now pay Munchies."],
+    };
+    const hint = news ? ""
+      : !d.failed && !bag ? "Score 40 or more to earn a bag."
+      : after < MUNCHIES_LEVEL ? `Munchies (game money) start at level ${MUNCHIES_LEVEL}.`
       : !munchies && !d.failed ? "Score 60 or more to earn Munchies."
       : "";
-    if (hint) text(this, RIGHT, y0 + 52, hint, 16, DIM).setWordWrapWidth(366);
+    if (news) {
+      arcade(this, RIGHT, y0 + 53, NEWS[news][0], 12, YELLOW);
+      text(this, RIGHT, y0 + 69, NEWS[news][1], 16, CREAM).setWordWrapWidth(366);
+    } else if (hint) text(this, RIGHT, y0 + 52, hint, 16, DIM).setWordWrapWidth(366);
 
     // How the mission went, as small pictures with numbers: crumbs brought, hearts left, pests popped.
     if (!d.failed) {
-      const sy = hint ? 246 : 224;
+      const sy = news ? 254 : hint ? 246 : 224;
       let sx = RIGHT;
       const stat = (key: string, scale: number, s: string) => {
         g.fillStyle(0x3a2f63, 1); g.fillRect(sx - 3, sy - 2, 26, 22); // a lighter tile, so dark pictures (the ant) still show
@@ -168,7 +185,7 @@ export class Verdict extends Phaser.Scene {
     }
 
     // Under Potato Chef: the bag he hands over, or why there is none.
-    if (bag) this.revealBag(bag);
+    if (bag) this.revealBag(bag, inBag);
     else if (!d.failed) {
       arcade(this, LEFT, 172, "NO BAG", 12, DIM, "center");
       this.add.image(LEFT, BAG_Y, "bagMystery").setScale(1.3).setAlpha(0.3);
@@ -190,7 +207,7 @@ export class Verdict extends Phaser.Scene {
   }
 
   /** The closed bag shakes, then pops open to show which kind it is. */
-  private revealBag(kind: BagKey) {
+  private revealBag(kind: BagKey, inside: number) {
     const info = BAGS.find(b => b.key === kind)!;
     const label = text(this, LEFT, 158, "He hands\nyou a bag...", 16, CREAM, "center");
     const bag = this.add.image(LEFT, BAG_Y, "bagMystery").setScale(1.3).setDepth(1);
@@ -208,7 +225,11 @@ export class Verdict extends Phaser.Scene {
             glow.fillStyle(0xffffff, 0.16); glow.fillRect(LEFT - 40, BAG_Y - 36, 80, 4);
             this.tweens.add({ targets: bag, scale: 1.3, duration: 260, ease: "Back.easeOut" });
             label.destroy();
-            arcade(this, LEFT, 162, info.name.toUpperCase() + "\nBAG!", 12, info.m, "center");
+            // Its name, and from level 5 how many Munchies were inside (with a coin beside the number).
+            const second = inside ? `BAG! +${inside}` : "BAG!";
+            const cx = inside ? LEFT - 10 : LEFT;
+            arcade(this, cx, 162, info.name.toUpperCase() + "\n" + second, 12, info.m, "center");
+            if (inside) this.add.image(cx + second.length * 6 + 11, 191, "coin").setScale(0.8);
             vibrate([20, 40, 30]);
             if (kind === "epic" || kind === "legendary") this.sparkle(LEFT, BAG_Y, info.m);
           },
