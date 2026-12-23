@@ -8,6 +8,7 @@ import { setupInput } from "./input";
 import { wirePage } from "./shell";
 import { Boot } from "./scenes/Boot";
 import { Menu } from "./scenes/Menu";
+import { Shop } from "./scenes/Shop";
 import { Level } from "./scenes/Level";
 import { Hud } from "./scenes/Hud";
 import { Cook } from "./scenes/Cook";
@@ -65,7 +66,7 @@ function startGame() {
     scale: { mode: Phaser.Scale.NONE, autoRound: false, expandParent: false },
     // 120 physics steps a second: smooth on 120 Hz phone screens, and the same game on 60 Hz ones.
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1000 }, fps: 120, debug: false } },
-    scene: [Boot, Menu, Level, Hud, Cook, Verdict],
+    scene: [Boot, Menu, Shop, Level, Hud, Cook, Verdict],
   });
 
   // The exact number of real screen pixels the canvas covers, when the browser can tell us (Chrome can).

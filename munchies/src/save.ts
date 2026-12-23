@@ -8,15 +8,25 @@ export interface Save {
   missions: number;  // missions played
   best: number;      // best dish score, 0 to 100
   bags: Bags;        // paper bags won from Potato Chef, by rarity
+  gear: Gear;        // things you found or bought (the toothpick spear is not here: it simply comes with level 3)
+  aprons: boolean[]; // which aprons you own, in the order of APRONS below (the first, brown, is always yours)
+  apron: number;     // which apron you are wearing (a place in APRONS)
 }
 
 export type BagKey = "common" | "rare" | "epic" | "legendary";
 export type Bags = Record<BagKey, number>;
 export const BAG_KEYS: BagKey[] = ["common", "rare", "epic", "legendary"];
 
+// magnet: found in the kitchen. foil, hook, flame: bought in the shop. (What they do and cost is in gear.ts.)
+export type GearKey = "magnet" | "foil" | "hook" | "flame";
+export type Gear = Record<GearKey, boolean>;
+export const GEAR_KEYS: GearKey[] = ["magnet", "foil", "hook", "flame"];
+
 function emptyBags(): Bags { return { common: 0, rare: 0, epic: 0, legendary: 0 }; }
-const EMPTY: Save = { xp: 0, munchies: 0, missions: 0, best: 0, bags: emptyBags() };
-function fresh(): Save { return { ...EMPTY, bags: emptyBags() }; }
+function emptyGear(): Gear { return { magnet: false, foil: false, hook: false, flame: false }; }
+function fresh(): Save {
+  return { xp: 0, munchies: 0, missions: 0, best: 0, bags: emptyBags(), gear: emptyGear(), aprons: APRONS.map((_, i) => i === 0), apron: 0 };
+}
 
 function whole(n: unknown, max: number): number {
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0;
@@ -30,7 +40,17 @@ export function load(): Save {
     const b = (d.bags && typeof d.bags === "object" ? d.bags : {}) as Partial<Bags>; // older saves have no bags
     const bags = emptyBags();
     BAG_KEYS.forEach(k => { bags[k] = whole(b[k], 1e7); });
-    return { xp: whole(d.xp, 1e7), munchies: whole(d.munchies, 1e7), missions: whole(d.missions, 1e7), best: whole(d.best, 100), bags };
+    // Older saves have no gear or aprons: they start with none, and the brown apron on.
+    const gr = (d.gear && typeof d.gear === "object" ? d.gear : {}) as Partial<Gear>;
+    const gear = emptyGear();
+    GEAR_KEYS.forEach(k => { gear[k] = gr[k] === true; });
+    const own: unknown[] = Array.isArray(d.aprons) ? d.aprons : [];
+    const aprons = APRONS.map((_, i) => i === 0 || own[i] === true);
+    const worn = whole(d.apron, APRONS.length - 1);
+    return {
+      xp: whole(d.xp, 1e7), munchies: whole(d.munchies, 1e7), missions: whole(d.missions, 1e7), best: whole(d.best, 100),
+      bags, gear, aprons, apron: aprons[worn] ? worn : 0,
+    };
   } catch {
     return fresh(); // private browsing or a damaged save: start fresh rather than crash
   }
@@ -53,7 +73,7 @@ export function levelOf(xp: number): number {
   return l;
 }
 
-// ---------- Aprons (from the owner's list). How they are got (bought, unlocked, or both) is not decided yet. ----------
+// ---------- Aprons (from the owner's list). To get one you must reach its level AND then buy it with Munchies (prices are in gear.ts). ----------
 export const APRONS: { name: string; level: number; color: number }[] = [
   { name: "Brown", level: 1, color: 0x7a4a26 },   // everyone starts with this one
   { name: "Tan", level: 2, color: 0xc9a46b },

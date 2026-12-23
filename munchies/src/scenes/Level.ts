@@ -8,6 +8,8 @@
 //     which makes them look further away.
 //   - The camera is one number, camLeft: how far along the counter the view starts.
 //   - Hearts and the crumb count are drawn by a separate scene ("hud") that sits still on top.
+//   - What Fries Guy has with him (toothpick spear, fridge magnet, armour, hook, flamethrower, apron) is read from
+//     the save when the mission starts. What each thing is, and what it costs, is in gear.ts.
 // The view is always 360 high but its width changes with the screen (540 upright, about 880 to 1055 sideways),
 // so nothing here may assume a fixed width: ask viewW(this).
 
@@ -15,7 +17,9 @@ import Phaser from "phaser";
 import { H, viewW, zoomOf, setLeft, onResize } from "../view";
 import { markScene, vibrate } from "../shell";
 import { arcade } from "../ui";
-import { paperBox, pixelTexture } from "../art";
+import { paperBox, pixelTexture, wornChef } from "../art";
+import { load, store, levelOf } from "../save";
+import { kitOf, MAGNET_LEVEL, type Kit } from "../gear";
 import { isDown, wasTapped, clearAll } from "../input";
 import { HUD_KEY, type HudState } from "./Hud";
 
@@ -39,6 +43,13 @@ const SHOT_SPEED = 430, SHOT_GAP = 220, SHOT_LIFE = 900; // peas: speed, millise
 const HEARTS = 3, SAFE_TIME = 1400; // after a hit you blink and can't be hit again for this long
 const APPLE_SPEED = 130, APPLE_HOP = 430; // apples roll at you, and hop over boxes instead of getting stuck behind them
 const PUFF_SKID_MS = 35, PUFF_ROLL_MS = 55; // dust: one puff every so many milliseconds (by the clock, so 60 Hz and 120 Hz screens look alike)
+
+// Gear (what each thing is and what it costs is in gear.ts; these are only the numbers for how it behaves here).
+const SPEAR_DAMAGE = 2, SPEAR_PIERCE = 3;         // toothpick spear: hits twice as hard as a pea and goes through up to 3 pests
+const MAGNET_REACH = 84, MAGNET_PULL = 320;       // fridge magnet: crumbs this close fly to you, this fast
+const MAGNET_AT = { x: -9, y: GROUND - 150 };     // where the magnet hides: stuck on the fridge BEHIND your starting spot (needs a fair jump)
+const HOOK_LIFT = 400;                            // rubber-band hook: how hard it yanks you up (about 80 px higher)
+const FLAME_GAP = 80, FLAME_LIFE = 260, FLAME_SPEED = 190, FLAME_BURN_MS = 200; // matchstick flamethrower: a short stream of flame (about 90 px) while you shoot
 
 // Scenery behind the counter.
 const BELT_Y = 238, BELT_SPEED = 20, BAG_GAP = 210, BAG_FROM = -330, BAG_LOOP = 3570; // the conveyor belt and the paper bags riding on it
@@ -184,12 +195,31 @@ export class Level extends Phaser.Scene {
   private mountAfter = 0;       // can't jump straight back on a spool you just left
   private spoolRest = 0;        // ms the spool you ride has been sitting still (it can rest on a box corner, which the physics does not call "ground")
 
+  // What Fries Guy has with him this mission (see gear.ts).
+  private kit: Kit = { spear: false, magnet: false, foil: false, hook: false, flame: false, apron: 0 };
+  private heartsMax = HEARTS;   // one more with tin-foil armour
+  private stand = "chef";       // his pictures, in the apron he is wearing
+  private duck = "chefDuck";
+  private flames!: Phaser.Physics.Arcade.Group;
+  private nextFlame = 0;
+  private hookReady = true;     // the rubber-band hook works once per jump
+  private toast: HudState["toast"]; // a short message for the on-screen display (for example when you find something)
+
   create() {
     markScene("level");
     this.facing = 1; this.hearts = HEARTS; this.safeUntil = 0; this.nextShot = 0; this.nextPuff = 0;
     this.got = 0; this.popped = 0; this.applesDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
     this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.camLeft = 0; this.riding = null; this.mountAfter = 0; this.spoolRest = 0;
+    this.nextFlame = 0; this.hookReady = true; this.toast = undefined;
     clearAll();
+
+    // What you own, read from the save.
+    const save = load();
+    this.kit = kitOf(save);
+    this.heartsMax = HEARTS + (this.kit.foil ? 1 : 0);
+    this.hearts = this.heartsMax;
+    const pics = wornChef(this, this.kit.apron);
+    this.stand = pics.stand; this.duck = pics.duck;
 
     this.physics.world.gravity.y = GRAVITY;
     this.physics.world.setBounds(0, -200, WORLD, H + 400);
@@ -201,11 +231,11 @@ export class Level extends Phaser.Scene {
     this.buildCounter();
     this.buildPickups();
 
-    this.player = this.physics.add.image(CHECKPOINTS[0], GROUND - 40, "chef");
+    this.player = this.physics.add.image(CHECKPOINTS[0], GROUND - 40, this.stand);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
     this.standBody();
-    this.fork = this.add.image(0, 0, "fork").setOrigin(0.15, 0.5).setDepth(11);
+    this.fork = this.add.image(0, 0, this.kit.spear ? "spear" : "fork").setOrigin(0.15, 0.5).setDepth(11); // from level 3 he holds the toothpick spear
     // The little power bar over your head while you charge a jump.
     this.chargeBack = this.add.rectangle(0, 0, 44, 9, 0x14121a).setOrigin(0, 0).setDepth(12).setVisible(false);
     this.chargeFill = this.add.rectangle(0, 0, 40, 5, 0x6fcf4a).setOrigin(0, 0).setDepth(12).setVisible(false);
@@ -234,13 +264,21 @@ export class Level extends Phaser.Scene {
     this.physics.add.overlap(this.spools, this.pests, (sp, e) => this.spoolHits(sp as Spr, e as Spr));
     this.physics.add.collider(this.peas, this.solids, p => (p as Img).destroy());
     this.physics.add.overlap(this.peas, this.pests, (p, e) => this.hitPest(p as Img, e as Spr));
-    this.physics.add.overlap(this.peas, this.drops, (p, d) => { (p as Img).destroy(); this.popDrop(d as Img); });
+    // A pea is stopped by a water drop; a toothpick pops it and flies on.
+    this.physics.add.overlap(this.peas, this.drops, (p, d) => { if (!(p as Img).getData("seen")) (p as Img).destroy(); this.popDrop(d as Img); });
+    // Matchstick flamethrower: its flames burn pests and boil away water drops.
+    this.flames = this.physics.add.group({ allowGravity: false });
+    this.physics.add.overlap(this.flames, this.pests, (_f, e) => this.burn(e as Spr));
+    this.physics.add.overlap(this.flames, this.drops, (_f, d) => this.popDrop(d as Img));
     this.physics.add.overlap(this.player, this.pests, () => this.hurt());
     this.physics.add.overlap(this.player, this.drops, (_p, d) => { this.popDrop(d as Img); this.hurt(); });
     this.physics.add.collider(this.drops, this.solids, d => this.popDrop(d as Img));
     this.physics.add.overlap(this.player, this.crumbs, (_p, c) => this.collect(c as Phaser.Physics.Arcade.Image));
 
     DRIPS.forEach((x, i) => this.time.addEvent({ delay: 1500 + i * 170, startAt: i * 400, loop: true, callback: () => this.drip(x) }));
+
+    // From level 4 a fridge magnet waits to be found, until you have found it.
+    if (levelOf(save.xp) >= MAGNET_LEVEL && !save.gear.magnet) this.hideMagnet();
 
     // Hearts and crumbs are shown by the "hud" scene on top; it reads what we write here.
     this.tellHud();
@@ -503,7 +541,7 @@ export class Level extends Phaser.Scene {
 
   /** Writes the numbers the "hud" scene shows (hearts, crumbs, and the end message once there is one). */
   private tellHud(banner?: HudState["banner"]) {
-    const s: HudState = { hearts: Math.max(0, this.hearts), heartsMax: HEARTS, crumbs: this.got, crumbsTotal: CRUMBS.length, banner };
+    const s: HudState = { hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, foil: this.kit.foil, crumbs: this.got, crumbsTotal: CRUMBS.length, banner, toast: this.toast };
     this.registry.set(HUD_KEY, s);
   }
 
@@ -563,7 +601,9 @@ export class Level extends Phaser.Scene {
     this.fork.setPosition(p.x + this.facing * 6, shoulderY).setRotation(ang).setFlipY(ax < 0);
 
     if (isDown("shoot") && time >= this.nextShot) { this.nextShot = time + SHOT_GAP; this.shoot(ang, shoulderY); }
+    if (this.kit.flame && isDown("shoot") && time >= this.nextFlame) { this.nextFlame = time + FLAME_GAP; this.flame(ang, shoulderY); }
     wasTapped("shoot");
+    if (this.kit.magnet) this.pullCrumbs(dt);
 
     this.movePests(delta);
     this.triggerApples();
@@ -601,7 +641,10 @@ export class Level extends Phaser.Scene {
   private jumpControl(time: number, dt: number, onGround: boolean, body: Body) {
     const canJump = onGround || time - this.lastGround < COYOTE;
     const held = isDown("jump");
-    wasTapped("jump");
+    const pressed = wasTapped("jump");
+    if (onGround) this.hookReady = true;
+    // Rubber-band hook: a fresh press of Jump in mid-air flings you up again, once per jump.
+    if (this.kit.hook && pressed && !onGround && this.hookReady && this.charge < 0) this.fling(body);
     if (held && onGround && this.charge < 0) this.charge = 0;           // start charging (also if you land while holding)
     if (held && this.charge >= 0) this.chargeUp(dt);
     if (!held && this.charge >= 0) {                                      // let go: jump
@@ -770,15 +813,19 @@ export class Level extends Phaser.Scene {
     this.tweens.add({ targets: d, y: y - 8, x: x + Phaser.Math.Between(-6, 6), alpha: 0, scale: 1.8, duration: 320, onComplete: () => d.destroy() });
   }
 
-  private standBody() { this.player.setTexture("chef"); (this.player.body as Body).setSize(30, 60).setOffset(12, 12); } // Fries Guy: 54 x 78 px, feet at 72
-  private duckBody() { this.player.setTexture("chefDuck"); (this.player.body as Body).setSize(34, 48).setOffset(10, 24); }
+  private standBody() { this.player.setTexture(this.stand); (this.player.body as Body).setSize(30, 60).setOffset(12, 12); } // Fries Guy: 54 x 78 px, feet at 72
+  private duckBody() { this.player.setTexture(this.duck); (this.player.body as Body).setSize(34, 48).setOffset(10, 24); }
 
   private shoot(ang: number, y: number) {
     if (this.peas.countActive() >= 6) return;
     const x = this.player.x + this.facing * 6 + Math.cos(ang) * 34, yy = y + Math.sin(ang) * 34; // from the fork tip
-    const pea = this.peas.create(x, yy, "pea") as Img;
+    const spear = this.kit.spear;
+    const pea = this.peas.create(x, yy, spear ? "pick" : "pea") as Img;
     pea.setDepth(9);
-    (pea.body as Body).setAllowGravity(false).setCircle(4, 1, 1);
+    if (spear) {
+      pea.setRotation(ang).setData("seen", new Set<Spr>());           // a toothpick remembers which pests it has already gone through
+      (pea.body as Body).setAllowGravity(false).setCircle(4, 7, -1);
+    } else (pea.body as Body).setAllowGravity(false).setCircle(4, 1, 1);
     pea.setVelocity(Math.cos(ang) * SHOT_SPEED, Math.sin(ang) * SHOT_SPEED);
     this.time.delayedCall(SHOT_LIFE, () => pea.destroy());
     this.tweens.add({ targets: this.fork, scaleX: 0.8, duration: 50, yoyo: true });
@@ -857,8 +904,18 @@ export class Level extends Phaser.Scene {
 
   private hitPest(p: Img, e: Spr) {
     if (!p.active || !e.active) return;
-    p.destroy();
-    const hp = (e.getData("hp") as number) - 1;
+    const seen = p.getData("seen") as Set<Spr> | undefined;
+    if (seen) {                                   // a toothpick: goes on through, but hits each pest only once
+      if (seen.has(e)) return;
+      seen.add(e);
+      if (seen.size >= SPEAR_PIERCE) p.destroy();
+    } else p.destroy();                           // a pea: stops at the first pest
+    this.damage(e, seen ? SPEAR_DAMAGE : 1);
+  }
+
+  /** Takes points off a pest; at zero it pops. */
+  private damage(e: Spr, points: number) {
+    const hp = (e.getData("hp") as number) - points;
     e.setData("hp", hp);
     this.tweens.add({ targets: e, alpha: 0.3, duration: 60, yoyo: true });
     if (hp > 0) return;
@@ -866,6 +923,77 @@ export class Level extends Phaser.Scene {
     const pop = this.add.image(e.x, e.y, "splash").setDepth(8).setScale(1.5);
     this.tweens.add({ targets: pop, alpha: 0, scale: 2.5, duration: 260, onComplete: () => pop.destroy() });
     e.destroy();
+  }
+
+  // ---------- Gear ----------
+
+  /** Matchstick flamethrower: one puff of flame from the tip of the fork, in the direction you aim. */
+  private flame(ang: number, y: number) {
+    const x = this.player.x + this.facing * 6 + Math.cos(ang) * 42, yy = y + Math.sin(ang) * 42;
+    const f = this.flames.create(x, yy, "flameA") as Spr;
+    f.play("flame");
+    f.setDepth(9).setRotation(ang + Math.PI / 2).setScale(1.2);       // the picture's tip points up, so turn it to point where you aim
+    (f.body as Body).setAllowGravity(false).setCircle(8, -1, 0);
+    const pv = (this.riding ? this.riding.body : this.player.body) as Body; // the flame keeps up with you when you run
+    f.setVelocity(Math.cos(ang) * FLAME_SPEED + pv.velocity.x, Math.sin(ang) * FLAME_SPEED);
+    this.tweens.add({ targets: f, scale: 2.5, alpha: 0.2, duration: FLAME_LIFE, onComplete: () => f.destroy() }); // it swells and thins out as it goes
+  }
+
+  /** A flame touching a pest: it burns a little at a time, not all at once. */
+  private burn(e: Spr) {
+    if (!e.active) return;
+    const now = this.time.now;
+    if (now < ((e.getData("burnAt") as number | undefined) ?? 0)) return;
+    e.setData("burnAt", now + FLAME_BURN_MS);
+    this.damage(e, 1);
+  }
+
+  /** Rubber-band hook: flings you upward, and shows the band snapping. */
+  private fling(body: Body) {
+    this.hookReady = false;
+    body.setVelocityY(-HOOK_LIFT);
+    vibrate(8);
+    const p = this.player, ax = p.x + this.facing * 34, ay = p.y - 124; // the band catches on a point up ahead
+    const band = this.add.rectangle(p.x, p.y, Math.hypot(ax - p.x, ay - p.y), 3, 0xd9b377).setOrigin(0, 0.5).setRotation(Math.atan2(ay - p.y, ax - p.x)).setDepth(9);
+    this.tweens.add({ targets: band, alpha: 0, scaleX: 0.15, duration: 200, onComplete: () => band.destroy() });
+    this.puff(p.x - 8, p.y + 32); this.puff(p.x + 8, p.y + 32);
+  }
+
+  /** Fridge magnet (once you have it): crumbs close by fly into your hands. */
+  private pullCrumbs(dt: number) {
+    const p = this.player, list = this.crumbs.getChildren();
+    for (let i = list.length - 1; i >= 0; i--) {  // backwards, because collecting one takes it out of the list
+      const c = list[i] as Phaser.Physics.Arcade.Image;
+      if (!c.active) continue;
+      const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy);
+      if (!c.getData("pulled")) {
+        if (d > MAGNET_REACH) continue;
+        c.setData("pulled", true);
+        this.tweens.killTweensOf(c);              // it stops bobbing: it is on its way to you now
+      }
+      if (d < 18) { this.collect(c); continue; }
+      const step = Math.min(d, MAGNET_PULL * dt);
+      c.setPosition(c.x + (dx / d) * step, c.y + (dy / d) * step);
+    }
+  }
+
+  /** Puts the fridge magnet where it hides: stuck on the fridge behind the start. It glints now and then, for those who look. */
+  private hideMagnet() {
+    const m = this.physics.add.staticImage(MAGNET_AT.x, MAGNET_AT.y, "magnet").setDepth(1.6).setAngle(-18);
+    (m.body as Phaser.Physics.Arcade.StaticBody).setSize(60, 40);     // a little generous: you only have to brush it
+    const glint = this.add.image(MAGNET_AT.x + 9, MAGNET_AT.y - 11, "glint").setDepth(1.7).setAlpha(0);
+    this.tweens.add({ targets: glint, alpha: { from: 0, to: 1 }, scale: { from: 0.4, to: 1.4 }, angle: 90, duration: 380, yoyo: true, repeat: -1, repeatDelay: 2200, delay: 900 });
+    this.physics.add.overlap(this.player, m, () => {
+      if (!m.active) return;
+      m.destroy(); glint.destroy();
+      const save = load();                        // saved at once: it stays yours even if this mission goes badly
+      save.gear.magnet = true;
+      store(save);
+      this.kit.magnet = true;
+      vibrate([15, 30, 15]);
+      this.toast = { id: Date.now(), title: "FRIDGE MAGNET!", text: "Crumbs near you now fly into your hands." };
+      this.tellHud();
+    });
   }
 
   private collect(c: Phaser.Physics.Arcade.Image) {
@@ -912,7 +1040,7 @@ export class Level extends Phaser.Scene {
     this.showCharge(0, 0, 0);
     (this.player.body as Body).setVelocity(0, 0);
     this.physics.pause();
-    const r: Result = { crumbs: this.got, crumbsTotal: CRUMBS.length, hearts: Math.max(0, this.hearts), heartsMax: HEARTS, pests: this.popped, failed };
+    const r: Result = { crumbs: this.got, crumbsTotal: CRUMBS.length, hearts: Math.max(0, this.hearts), heartsMax: this.heartsMax, pests: this.popped, failed };
     this.tellHud({ text: failed ? "Out of hearts!" : "Made it to the pan!", bad: failed });
     this.time.delayedCall(1100, () => this.scene.start(failed ? "verdict" : "cook", r));
   }

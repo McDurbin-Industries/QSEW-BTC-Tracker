@@ -7,7 +7,7 @@
 
 import Phaser from "phaser";
 import { uiCamera, viewW, safeInsets, onResize } from "../view";
-import { arcade, YELLOW, CREAM } from "../ui";
+import { text, arcade, YELLOW, CREAM } from "../ui";
 
 export const HUD_KEY = "hud";
 
@@ -17,7 +17,9 @@ export interface HudState {
   heartsMax: number;
   crumbs: number;
   crumbsTotal: number;
+  foil?: boolean;                          // true when the last heart is the extra one from tin-foil armour (drawn in silver)
   banner?: { text: string; bad: boolean }; // the end-of-mission message, once there is one
+  toast?: { id: number; title: string; text: string }; // a short message that shows for a few seconds (a new id = a new message)
 }
 
 const HEART_SCALE = 2;      // hearts are drawn twice their art size, so they read on a phone
@@ -35,10 +37,12 @@ export class Hud extends Phaser.Scene {
   private bannerBand: Phaser.GameObjects.Rectangle | null = null;
   private bannerText: Phaser.GameObjects.Text | null = null;
   private shown: HudState | null = null;
+  private toastId = 0;
+  private toastBits: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = [];
 
   create() {
     uiCamera(this, false); // x = 0 is the left edge of the screen, viewW(this) is the right edge
-    this.hearts = []; this.bannerBand = null; this.bannerText = null; this.shown = null;
+    this.hearts = []; this.bannerBand = null; this.bannerText = null; this.shown = null; this.toastId = 0; this.toastBits = [];
 
     const first = this.registry.get(HUD_KEY) as HudState | undefined;
     const n = first?.heartsMax ?? 3;
@@ -69,6 +73,7 @@ export class Hud extends Phaser.Scene {
     const w = viewW(this);
     this.bannerBand?.setPosition(0, 96).setSize(w, 68);
     this.bannerText?.setPosition(w / 2, 119);
+    this.toastBits.forEach((o, i) => { if (i === 0) (o as Phaser.GameObjects.Rectangle).setSize(w, 62); else o.setX(w / 2); });
   }
 
   update() {
@@ -76,9 +81,25 @@ export class Hud extends Phaser.Scene {
     if (s && s !== this.shown) this.show(s);
   }
 
+  /** A short message across the screen (say, when you find something). It fades by itself. */
+  private showToast(t: NonNullable<HudState["toast"]>) {
+    this.toastId = t.id;
+    this.toastBits.forEach(o => o.destroy());
+    const w = viewW(this);
+    const bits = [
+      this.add.rectangle(0, 78, w, 62, 0x0b0916, 0.78).setOrigin(0, 0),
+      arcade(this, w / 2, 87, t.title, 16, YELLOW, "center"),
+      text(this, w / 2, 111, t.text, 16, CREAM, "center"),
+    ];
+    this.toastBits = bits;
+    this.tweens.add({ targets: bits, alpha: 0, delay: 3200, duration: 400, onComplete: () => { bits.forEach(o => o.destroy()); if (this.toastBits === bits) this.toastBits = []; } });
+  }
+
   private show(s: HudState) {
     this.shown = s;
-    this.hearts.forEach((h, i) => h.setTexture(i < s.hearts ? "heart" : "heartOff"));
+    const last = this.hearts.length - 1;
+    this.hearts.forEach((h, i) => h.setTexture(i >= s.hearts ? "heartOff" : s.foil && i === last ? "heartFoil" : "heart"));
+    if (s.toast && s.toast.id !== this.toastId) this.showToast(s.toast);
     this.count.setText(s.crumbs + "/" + s.crumbsTotal);
     if (s.banner && !this.bannerText) {
       const w = viewW(this);

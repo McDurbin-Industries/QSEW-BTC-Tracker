@@ -9,7 +9,7 @@ import Phaser from "phaser";
 import { uiCamera, H } from "../view";
 import { markScene, isTouch, vibrate } from "../shell";
 import { text, arcade, button, CREAM, YELLOW } from "../ui";
-import { paperBox, brickTile } from "../art";
+import { paperBox, brickTile, wornChef } from "../art";
 import { wasTapped, clearAll } from "../input";
 import { load, levelOf } from "../save";
 import type { Result } from "./Level";
@@ -99,7 +99,7 @@ export class Cook extends Phaser.Scene {
     // Only seen on wide screens (these sit outside the 540-wide safe area):
     // another lamp, Fries Guy watching his crumbs cook, and paper bags waiting on the counter.
     this.lamp(g, -124, 0.1);
-    this.add.image(-96, COUNTER_Y + 6, "chef").setOrigin(0.5, 1);
+    this.add.image(-96, COUNTER_Y + 6, wornChef(this, load().apron).stand).setOrigin(0.5, 1);
     this.add.image(612, COUNTER_Y + 6, "bagMystery").setOrigin(0.5, 1);
     this.add.image(668, COUNTER_Y + 6, "bagMystery").setOrigin(0.5, 1);
     this.add.image(640, COUNTER_Y - 30, "bagMystery").setOrigin(0.5, 1);

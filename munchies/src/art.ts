@@ -4,6 +4,7 @@
 // redrawn here by hand in code.
 
 import Phaser from "phaser";
+import { APRONS } from "./save";
 
 
 type Palette = Record<string, string>;
@@ -98,14 +99,24 @@ const FRIES_GUY_DUCK = [
   ".KKKKK..KKKKK.",
 ];
 
-/** Draws Fries Guy wearing the chosen apron colour. */
-export function chefTextures(scene: Phaser.Scene, apron: number) {
+/** Draws Fries Guy wearing the chosen apron colour. suffix lets several aprons exist side by side ("chef", "chef_a3", ...). */
+export function chefTextures(scene: Phaser.Scene, apron: number, suffix = "") {
   const pal: Palette = {
     Y: "#ffd23f", y: "#e0a91c", R: "#d2322a", r: "#9e2119", K: "#14121a", g: "#5d6f96",
-    B: "#2a2730", A: hex(apron), a: shade(apron, 0.75), L: "#d2322a", F: "#ffd23f",
+    B: "#2a2730", A: hex(apron), a: shade(apron, 0.75),
+    L: apron === 0xc0392b ? "#f3efe4" : "#d2322a", // the badge on his chest is red, except on the red apron, where it would vanish
+    F: "#ffd23f",
   };
-  pixelTexture(scene, "chef", FRIES_GUY, pal);
-  pixelTexture(scene, "chefDuck", FRIES_GUY_DUCK, pal);
+  pixelTexture(scene, "chef" + suffix, FRIES_GUY, pal);
+  pixelTexture(scene, "chefDuck" + suffix, FRIES_GUY_DUCK, pal);
+}
+
+/** The picture names for Fries Guy in the apron at this place in APRONS (made the first time they are asked for). */
+export function wornChef(scene: Phaser.Scene, apronIndex: number): { stand: string; duck: string } {
+  const i = APRONS[apronIndex] ? apronIndex : 0;
+  const suffix = i ? "_a" + i : "";
+  chefTextures(scene, APRONS[i].color, suffix);
+  return { stand: "chef" + suffix, duck: "chefDuck" + suffix };
 }
 
 // ---------- The weapon: a broken plastic fork (the handle snapped short) ----------
@@ -263,6 +274,100 @@ export const BAGS: { key: string; name: string; color: number; bag: string; fold
   { key: "legendary", name: "Legendary", color: 0x2f7a4a, bag: "#f3efe4", fold: "#c9c3b5", m: "#ffb21e" },
 ];
 
+// ---------- Gear ----------
+const SPEAR = ["TTTTTTTTTTTTTt"];   // the toothpick spear, held in the hand
+const PICK = ["TTTTTTTTt"];         // a thrown toothpick
+// The fridge magnet (a little horseshoe magnet with steel tips).
+const MAGNET = [
+  ".RRRRR.",
+  "RRRRRRR",
+  "RR...RR",
+  "RR...RR",
+  "RR...RR",
+  "GG...GG",
+  "GG...GG",
+];
+// Rubber-band hook: a steel hook hanging from a loop of rubber band.
+const HOOK = [
+  ".TTTT.....",
+  "TT..TT....",
+  "TT..TT....",
+  ".TTTT.....",
+  "..GG......",
+  "..GG......",
+  "..GG....GG",
+  "..GG....GG",
+  "..GGG..GGG",
+  "...GGGGGG.",
+  "....GGGG..",
+];
+// Matchstick flamethrower: a lit match.
+const MATCH = [
+  "....YY....",
+  "...YYYY...",
+  "...YOOY...",
+  "..YOOOOY..",
+  "..YORROY..",
+  "...ORRO...",
+  "...MMMM...",
+  "...MMMM...",
+  "....WW....",
+  "....WW....",
+  "....WW....",
+  "....WW....",
+];
+// A Munchies coin, a tick for "yours", and a little sparkle.
+const COIN = [
+  "..YYYYY..",
+  ".YYYYYYY.",
+  "YYmYYYmYY",
+  "YYmmYmmYY",
+  "YYmYmYmYY",
+  "YYmYYYmYY",
+  ".YYYYYYY.",
+  "..YYYYY..",
+];
+const TICK = [
+  "......G",
+  ".....GG",
+  "G...GG.",
+  "GG.GG..",
+  ".GGG...",
+  "..G....",
+];
+const GLINT = ["..W..", "..W..", "WWWWW", "..W..", "..W.."];
+
+// A little apron, drawn once per colour (for the menu and the shop). A = apron, a = hem, P = pocket, S = straps and ties.
+const APRON = [
+  "....SSSS....",
+  "...S....S...",
+  "...S....S...",
+  "...AAAAAA...",
+  "...AAAAAA...",
+  "SS.AAAAAA.SS",
+  ".SAAAAAAAAS.",
+  ".AAAAAAAAAA.",
+  ".AAAPPPPAAA.",
+  ".AAAPPPPAAA.",
+  ".AAAAAAAAAA.",
+  ".AAAAAAAAAA.",
+  ".aaaaaaaaaa.",
+];
+// A padlock, for things whose level you have not reached yet.
+const LOCK = [
+  ".GGG.",
+  "G...G",
+  "G...G",
+  "YYYYY",
+  "YYkYY",
+  "YYYYY",
+];
+// Darker (f below 1) or lighter (f above 1) version of a colour, as "#rrggbb".
+function tone(n: number, f: number): string {
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1))));
+  return "#" + ((c((n >> 16) & 255) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0");
+}
+
 // ---------- A wooden thread spool, seen from the side: you can ride it ----------
 function spoolRows(): string[] {
   const n = 20, c = 9.5, rows: string[] = [];
@@ -305,6 +410,20 @@ export function makeArt(scene: Phaser.Scene) {
 
   pixelTexture(scene, "spool", spoolRows(), { W: "#c99355", w: "#a86a32", N: "#7a4a26", T: "#3f6fc0", t: "#2f55a0", H: "#1d1a22" });
   pixelTexture(scene, "dust", [".D.", "DDD", ".D."], { D: "#fbf7ee" }, false, 2);
+
+  // Gear, and the small pictures the menu and the shop share.
+  pixelTexture(scene, "spear", SPEAR, { T: "#e8d3a0", t: "#b99a5a" });
+  pixelTexture(scene, "pick", PICK, { T: "#e8d3a0", t: "#b99a5a" }, false, 2);
+  pixelTexture(scene, "magnet", MAGNET, { R: "#d2322a", G: "#cfd5dd" });
+  pixelTexture(scene, "hookIcon", HOOK, { G: "#cfd5dd", T: "#d9b377" });
+  pixelTexture(scene, "matchIcon", MATCH, { Y: "#ffe066", O: "#ff9b21", R: "#e8452c", M: "#b02a1f", W: "#e8d3a0" });
+  pixelTexture(scene, "heartFoil", HEART, { R: "#cfd5dd" }, false, 2); // the extra heart that tin-foil armour gives
+  pixelTexture(scene, "coin", COIN, { Y: "#ffd23f", m: "#b9770e" }, false, 2);
+  pixelTexture(scene, "tick", TICK, { G: "#6fcf4a" }, false, 2);
+  pixelTexture(scene, "glint", GLINT, { W: "#ffffff" }, false, 2);
+  APRONS.forEach((a, i) => pixelTexture(scene, "menuApron" + i, APRON,
+    { A: tone(a.color, 1), a: tone(a.color, 0.72), P: tone(a.color, 0.78), S: tone(a.color, 1.35) }, false, 2));
+  pixelTexture(scene, "menuLock", LOCK, { G: "#c9c3b5", Y: "#ffd23f", k: "#14121a" }, false, 2);
 
   if (!scene.anims.exists("antWalk")) {
     scene.anims.create({ key: "antWalk", frames: [{ key: "antA" }, { key: "antB" }], frameRate: 8, repeat: -1 });
