@@ -4,7 +4,7 @@
 
 import Phaser from "phaser";
 import { W, H, text } from "../ui";
-import { paperBox } from "../art";
+import { paperBox, brickTile } from "../art";
 import { isDown, wasTapped, clearAll } from "../input";
 
 export const GROUND = 292;      // height of the counter top on screen
@@ -29,17 +29,17 @@ const GOAL_X = 3420;
 type Box = { x: number; w: number; h: number; color: number; y?: number; shelf?: boolean };
 // Things on the counter to jump on. "shelf" ones float and can be jumped up through from below.
 const BOXES: Box[] = [
-  { x: 330, w: 56, h: 78, color: 0xc0392b },            // cereal box
-  { x: 600, w: 40, h: 44, color: 0x2f62b8 },            // mug
-  { x: 1150, w: 96, h: 34, color: 0x3f8a3a },           // big book
-  { x: 1168, w: 62, h: 28, color: 0xd9a514, y: GROUND - 34 - 28 }, // book on top
-  { x: 1420, w: 48, h: 70, color: 0x8e6bbf },           // jam jar
-  { x: 1600, w: 120, h: 10, color: 0x9c6b3e, y: 216, shelf: true }, // spice shelf
-  { x: 2150, w: 96, h: 60, color: 0x9aa3ad },           // toaster
-  { x: 2350, w: 110, h: 10, color: 0x9c6b3e, y: 212, shelf: true },
-  { x: 2600, w: 140, h: 12, color: 0xd6b07a },          // cutting board
-  { x: 2760, w: 60, h: 64, color: 0x2c8a8a },           // kettle
-  { x: 3160, w: 70, h: 40, color: 0xe08a2a },           // butter dish
+  { x: 330, w: 56, h: 78, color: 0xd2322a },            // red fry carton
+  { x: 600, w: 40, h: 44, color: 0xf3efe4 },            // paper cup
+  { x: 1150, w: 96, h: 34, color: 0x9aa3ad },           // steel napkin box
+  { x: 1168, w: 62, h: 28, color: 0xffd23f, y: GROUND - 34 - 28 }, // stack of burger boxes
+  { x: 1420, w: 48, h: 70, color: 0xc0392b },           // ketchup bottle
+  { x: 1600, w: 120, h: 10, color: 0x6c7680, y: 216, shelf: true }, // steel shelf
+  { x: 2150, w: 96, h: 60, color: 0x5a5f6a },           // fryer
+  { x: 2350, w: 110, h: 10, color: 0x6c7680, y: 212, shelf: true }, // steel shelf
+  { x: 2600, w: 140, h: 12, color: 0xe08a2a },          // tray
+  { x: 2760, w: 60, h: 64, color: 0xffd23f },           // mustard bottle
+  { x: 3160, w: 70, h: 40, color: 0x8a4f1f },           // hash brown box
 ];
 
 // Crumbs to collect: [x, y above the counter, kind]
@@ -82,6 +82,7 @@ export class Level extends Phaser.Scene {
   private ending = false;
   private ducking = false;
   private hop = 0;
+  private beltBags: Phaser.GameObjects.Image[] = [];
   private charge = -1;          // -1: not charging; otherwise ms of charge built up
   private lastGround = 0;       // when you last stood on something (for the late-jump grace time)
   private duckSince = 0;
@@ -101,7 +102,7 @@ export class Level extends Phaser.Scene {
     this.physics.world.setBounds(0, -200, WORLD, H + 400);
     this.physics.world.checkCollision.down = false; // falling into a gap must be possible
     this.cameras.main.setBounds(0, 0, WORLD, H);
-    this.cameras.main.setBackgroundColor("#e9dcc4");
+    this.cameras.main.setBackgroundColor("#1a1530");
 
     this.drawBackground();
     this.buildCounter();
@@ -154,33 +155,28 @@ export class Level extends Phaser.Scene {
   // ---------- Building the kitchen ----------
 
   private drawBackground() {
-    // Far layer: wall, window and cabinets, as flat paper pieces that move slower than you (feels deep).
+    // Far layer: the purple brick wall of a fast-food kitchen, moving slower than you (feels deep).
+    brickTile(this);
+    this.add.tileSprite(0, 0, WORLD * 0.4 + W, GROUND, "bricks").setOrigin(0, 0).setScrollFactor(0.35).setDepth(-4);
     const far = this.add.graphics().setScrollFactor(0.35).setDepth(-3);
-    far.fillStyle(0xe9dcc4, 1); far.fillRect(0, 0, WORLD, H);
-    for (let x = 0; x < WORLD * 0.45 + W; x += 260) {
-      paperBox(far, x + 20, 18, 200, 92, 0xb98b5a);           // upper cabinet
-      far.fillStyle(0x8a6239, 1); far.fillRect(x + 118, 22, 4, 84); // cabinet door split
-      far.fillStyle(0xf3d9a2, 1); far.fillRect(x + 104, 92, 8, 4); far.fillRect(x + 128, 92, 8, 4); // knobs
+    // Hanging red lamps, each with a soft cone of light.
+    for (let x = 120; x < WORLD * 0.4 + W; x += 300) {
+      far.fillStyle(0xffe9a8, 0.07); far.fillTriangle(x - 8, 58, x + 8, 58, x + 70, GROUND); far.fillTriangle(x - 8, 58, x - 70, GROUND, x + 70, GROUND);
+      far.fillStyle(0x14121a, 1); far.fillRect(x - 1, 0, 2, 40);                 // cord
+      far.fillStyle(0x14121a, 1); far.fillTriangle(x, 36, x - 26, 60, x + 26, 60);
+      far.fillStyle(0xd2322a, 1); far.fillTriangle(x, 39, x - 22, 58, x + 22, 58);  // red shade
+      far.fillStyle(0xffe066, 1); far.fillRect(x - 6, 58, 12, 4);                // bulb glow
     }
-    for (let x = 140; x < WORLD * 0.45 + W; x += 780) {
-      paperBox(far, x, 130, 130, 90, 0x9fd3ef);                // window
-      far.fillStyle(0xfbf7ee, 1); far.fillRect(x + 63, 130, 4, 90); far.fillRect(x, 173, 130, 4);
-      far.fillStyle(0xffffff, 0.6); far.fillCircle(x + 30, 150, 10); far.fillCircle(x + 44, 154, 8); // a cloud
-    }
-    // Near layer: tiled backsplash just behind the counter.
-    const near = this.add.graphics().setScrollFactor(0.7).setDepth(-2);
-    const top = 214;
-    near.fillStyle(0xf4efe3, 1); near.fillRect(0, top, WORLD, GROUND - top);
-    near.lineStyle(2, 0xd8cdb8, 1);
-    for (let y = top; y < GROUND; y += 18) near.lineBetween(0, y, WORLD, y);
-    for (let y = top, r = 0; y < GROUND; y += 18, r++) for (let x = (r % 2) * 18; x < WORLD; x += 36) near.lineBetween(x, y, x, y + 18);
-    // Jars and a bottle on the back of the counter, for depth.
-    // Kept pale and see-through so they read as "far back", not as things to jump on.
-    const props = this.add.graphics().setScrollFactor(0.7).setDepth(-2).setAlpha(0.45);
-    for (let x = 90; x < WORLD * 0.7 + W; x += 340) {
-      paperBox(props, x, GROUND - 52, 30, 52, 0xd98a4a, false);
-      paperBox(props, x + 4, GROUND - 60, 22, 8, 0x6b4a2a, false);
-      paperBox(props, x + 150, GROUND - 76, 18, 76, 0x4f9a6a, false);
+    // Near layer: a conveyor belt behind the counter carrying paper bags. Kept dim so it reads as background, not something to stand on.
+    const near = this.add.graphics().setScrollFactor(0.7).setDepth(-2).setAlpha(0.7);
+    const beltY = 238;
+    near.fillStyle(0x2a2440, 1); near.fillRect(0, beltY, WORLD * 0.75 + W, GROUND - beltY);
+    near.fillStyle(0x4a4660, 1); near.fillRect(0, beltY, WORLD * 0.75 + W, 10);
+    for (let x = 6; x < WORLD * 0.75 + W; x += 26) { near.fillStyle(0x9aa0a8, 1); near.fillCircle(x, beltY + 5, 4); near.fillStyle(0xffd23f, 1); near.fillRect(x + 10, beltY + 14, 6, 3); }
+    this.beltBags = [];
+    for (let x = 60; x < WORLD * 0.75 + W; x += 210) {
+      const b = this.add.image(x, beltY - 15, "bagMystery").setScale(0.6).setScrollFactor(0.7).setDepth(-2).setAlpha(0.7);
+      this.beltBags.push(b);
     }
   }
 
@@ -194,17 +190,18 @@ export class Level extends Phaser.Scene {
     COUNTERS.forEach(([a, b], i) => {
       if (i === 0) return;
       const gapA = COUNTERS[i - 1][1], gapB = a;
-      back.fillStyle(i === 1 ? 0x6e7f8c : 0x3a2f2a, 1); back.fillRect(gapA, GROUND, gapB - gapA, H - GROUND);
+      back.fillStyle(i === 1 ? 0x6e7f8c : 0x120e1e, 1); back.fillRect(gapA, GROUND, gapB - gapA, H - GROUND);
       if (i === 1) { back.fillStyle(0x4aa8ff, 0.8); back.fillRect(gapA, GROUND + 34, gapB - gapA, H - GROUND - 34); }
       void b;
     });
 
     COUNTERS.forEach(([a, b]) => {
-      paperBox(g, a, GROUND, b - a, 14, 0xdedad2, false);           // counter top
-      paperBox(g, a, GROUND + 14, b - a, H - GROUND - 14, 0xa8794c, false); // counter front
-      for (let x = a + 16; x < b - 100; x += 150) {                   // drawers
-        g.fillStyle(0x8a6239, 1); g.fillRect(x, GROUND + 24, 120, 30);
-        g.fillStyle(0xf3d9a2, 1); g.fillRect(x + 52, GROUND + 36, 16, 5);
+      paperBox(g, a, GROUND, b - a, 14, 0xb9c0c8, false);           // stainless steel counter top
+      g.fillStyle(0xffffff, 0.35); g.fillRect(a, GROUND + 2, b - a, 2);
+      paperBox(g, a, GROUND + 14, b - a, H - GROUND - 14, 0x3a3550, false); // dark purple-grey front
+      for (let x = a + 12; x < b - 100; x += 150) {                   // panels with rivets
+        g.fillStyle(0x2e2a42, 1); g.fillRect(x, GROUND + 22, 126, 38);
+        g.fillStyle(0x6c7680, 1); [[x + 4, GROUND + 26], [x + 118, GROUND + 26], [x + 4, GROUND + 52], [x + 118, GROUND + 52]].forEach(([rx, ry]) => g.fillRect(rx, ry, 4, 4));
       }
       this.addSolid(a, GROUND, b - a, H - GROUND);
     });
@@ -229,9 +226,16 @@ export class Level extends Phaser.Scene {
     paperBox(top, gx - 64, GROUND - 120, 96, 16, 0xc7c9cf);          // bottle cap, held up on two toothpicks
     top.fillStyle(0x9aa0a8, 1); for (let x = gx - 60; x < gx + 28; x += 8) top.fillRect(x, GROUND - 108, 4, 4);
     paperBox(top, gx - 58, GROUND - 104, 4, 104, 0xe8d3a0, false); paperBox(top, gx + 22, GROUND - 104, 4, 104, 0xe8d3a0, false);
-    paperBox(g, gx + 50, GROUND - 150, 10, 150, 0xfbf7ee, false);    // a little paper flag pole
-    paperBox(g, gx + 60, GROUND - 148, 60, 32, 0xffb21e, false);
-    text(this, gx + 90, GROUND - 141, "COOK", 14, "#1d1a22", "center").setStroke("#1d1a22", 0).setDepth(2);
+    // The pick-up window behind the stove, with its sign.
+    const win = this.add.graphics().setDepth(-1);
+    paperBox(win, gx + 44, GROUND - 170, 140, 110, 0x14121a, false);
+    win.fillStyle(0xffe9a8, 0.25); win.fillRect(gx + 50, GROUND - 160, 128, 94);
+    win.fillStyle(0x9aa0a8, 1); win.fillRect(gx + 44, GROUND - 66, 140, 8);   // the window ledge
+    paperBox(win, gx + 54, GROUND - 204, 120, 28, 0xd2322a, false);
+    text(this, gx + 114, GROUND - 198, "PICK UP", 14, "#ffd23f", "center").setDepth(0);
+    paperBox(g, gx + 50, GROUND - 52, 10, 52, 0x9aa0a8, false);      // signpost
+    paperBox(g, gx + 60, GROUND - 52, 60, 26, 0xffd23f, false);
+    text(this, gx + 90, GROUND - 47, "COOK", 13, "#d2322a", "center").setStroke("#14121a", 2).setDepth(2);
 
     // Leaky pipes along the top: this is where the water drops come from.
     DRIPS.forEach(x => {
@@ -312,7 +316,7 @@ export class Level extends Phaser.Scene {
         vx = Math.abs(vx) <= f ? 0 : vx - Math.sign(vx) * f;
       }
       body.setVelocityX(vx);
-      if (skidding && Math.random() < 0.5) this.puff(p.x - dir * 10, p.y + 28);
+      if (skidding && Math.random() < 0.5) this.puff(p.x - dir * 10, p.y + 32);
 
       this.jumpControl(time, dt, onGround, body);
 
@@ -329,13 +333,14 @@ export class Level extends Phaser.Scene {
     if (!ax && !ay) ax = this.facing;
     if (U && !L && !R) ax = 0;
     const ang = Math.atan2(ay, ax);
-    const shoulderY = this.ducking ? p.y + 16 : p.y + 8; // the fork is held low enough that a straight shot hits an ant
+    const shoulderY = this.ducking ? p.y + 20 : p.y + 14; // low enough that a straight shot hits an ant // the fork is held low enough that a straight shot hits an ant
     this.fork.setPosition(p.x + this.facing * 6, shoulderY).setRotation(ang).setFlipY(ax < 0);
 
     if (isDown("shoot") && time >= this.nextShot) { this.nextShot = time + SHOT_GAP; this.shoot(ang, shoulderY); }
     wasTapped("shoot");
 
     this.movePests(delta);
+    this.beltBags.forEach(b => { b.x += delta * 0.02; if (b.x > WORLD * 0.75 + W) b.x -= WORLD * 0.75 + W; }); // the belt moves
     this.triggerApples();
 
     // Fell into a gap.
@@ -361,7 +366,7 @@ export class Level extends Phaser.Scene {
       if (canJump && body.velocity.y >= -1) {
         body.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
         this.lastGround = 0;
-        this.puff(this.player.x - 8, this.player.y + 28); this.puff(this.player.x + 8, this.player.y + 28);
+        this.puff(this.player.x - 8, this.player.y + 32); this.puff(this.player.x + 8, this.player.y + 32);
       }
       this.charge = -1;
     }
@@ -371,7 +376,7 @@ export class Level extends Phaser.Scene {
     this.player.setScale(1 + 0.08 * k, 1 - 0.14 * k);
     this.chargeBar.clear();
     if (this.charge >= 0) {
-      const x = this.player.x - 16, y = this.player.y - 44;
+      const x = this.player.x - 16, y = this.player.y - 50;
       this.chargeBar.fillStyle(0x1d1a22, 1).fillRect(x - 1, y - 1, 34, 7);
       this.chargeBar.fillStyle(k >= 1 ? 0xffb21e : 0x6fcf4a, 1).fillRect(x, y, 32 * k, 5);
     }
@@ -425,7 +430,7 @@ export class Level extends Phaser.Scene {
     }
     sb.setVelocityX(vx);
     sp.setAngle(sp.angle + (vx * dt) / 29 * (180 / Math.PI)); // roll the right amount for the distance moved
-    if (onGround && Math.abs(vx) > 140 && Math.random() < 0.3) this.puff(sp.x - Math.sign(vx) * 24, sp.y + 28);
+    if (onGround && Math.abs(vx) > 140 && Math.random() < 0.3) this.puff(sp.x - Math.sign(vx) * 24, sp.y + 32);
 
     // Jump flips the spool: you and the spool hop together and it does a full spin. Hold Jump longer for a bigger flip.
     const held = isDown("jump");
@@ -435,6 +440,8 @@ export class Level extends Phaser.Scene {
     if (!held && this.charge >= 0) {
       if (onGround) {
         sb.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
+        // From a standstill (say, pressed against a box) the flip still carries you forward, so you can get over it.
+        if (Math.abs(vx) < 150) { vx = this.facing * 150; sb.setVelocityX(vx); }
         this.tweens.add({ targets: sp, angle: sp.angle + 360 * (vx < 0 ? -1 : 1), duration: 520 });
       }
       this.charge = -1;
@@ -442,13 +449,13 @@ export class Level extends Phaser.Scene {
     const k = this.charge >= 0 ? this.charge / CHARGE_TIME : 0;
     this.chargeBar.clear();
     if (this.charge >= 0) {
-      const x = sp.x - 16, y = sp.y - 104;
+      const x = sp.x - 16, y = sp.y - 118;
       this.chargeBar.fillStyle(0x1d1a22, 1).fillRect(x - 1, y - 1, 34, 7);
       this.chargeBar.fillStyle(k >= 1 ? 0xffb21e : 0x6fcf4a, 1).fillRect(x, y, 32 * k, 5);
     }
 
     // You stand on top of the spool and lean with its speed.
-    this.player.setPosition(sp.x, sp.y - 29 - 28 + 3 * k);
+    this.player.setPosition(sp.x, sp.y - 29 - 31 + 3 * k); // feet (33 px below his middle) on top of the spool
     this.player.setAngle(Phaser.Math.Clamp(vx / SPOOL_TOP, -1, 1) * 8);
 
     if (wasTapped("down")) this.dismount(true); // Down: hop off
@@ -482,8 +489,8 @@ export class Level extends Phaser.Scene {
     this.tweens.add({ targets: d, y: y - 8, x: x + Phaser.Math.Between(-6, 6), alpha: 0, scale: 1.8, duration: 320, onComplete: () => d.destroy() });
   }
 
-  private standBody() { this.player.setTexture("chef"); (this.player.body as Body).setSize(28, 51).setOffset(10, 9); }
-  private duckBody() { this.player.setTexture("chefDuck"); (this.player.body as Body).setSize(32, 42).setOffset(8, 18); }
+  private standBody() { this.player.setTexture("chef"); (this.player.body as Body).setSize(30, 60).setOffset(12, 12); } // Fries Guy: 54 x 78 px, feet at 72
+  private duckBody() { this.player.setTexture("chefDuck"); (this.player.body as Body).setSize(34, 48).setOffset(10, 24); }
 
   private shoot(ang: number, y: number) {
     if (this.peas.countActive() >= 6) return;

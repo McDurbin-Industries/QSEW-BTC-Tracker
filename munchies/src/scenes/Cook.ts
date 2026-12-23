@@ -3,8 +3,8 @@
 // At low levels the golden zone is thin and the needle is fast, so food burns easily. It gets kinder as you level up.
 
 import Phaser from "phaser";
-import { W, text, button } from "../ui";
-import { paperBox } from "../art";
+import { W, H, text, arcade, button, CREAM, YELLOW, DIM } from "../ui";
+import { paperBox, brickTile } from "../art";
 import { wasTapped, clearAll } from "../input";
 import { load, levelOf } from "../save";
 import type { Result } from "./Level";
@@ -40,11 +40,19 @@ export class Cook extends Phaser.Scene {
     clearAll();
     this.flips = []; this.labels = []; this.pos = 0; this.dir = 1; this.done = false; this.food = [];
     this.zone = zoneFor(levelOf(load().xp));
-    this.cameras.main.setBackgroundColor("#e9dcc4");
+    this.cameras.main.setBackgroundColor("#0b0916");
+    // The back wall: purple kitchen bricks, a steel counter and a hanging red lamp over the stove.
+    brickTile(this);
+    this.add.tileSprite(0, 0, W, H, "bricks").setOrigin(0, 0);
     const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35); g.fillRect(0, 0, W, H);                   // dim the wall so text stands out
+    paperBox(g, -4, 316, W + 8, 50, 0x8c96a0, false);                       // steel counter top
+    g.fillStyle(0x14121a, 1); g.fillRect(128, 0, 2, 40);                    // lamp cord
+    paperBox(g, 108, 40, 42, 14, 0xd2322a, false);                          // red lamp shade
+    g.fillStyle(0xffe08a, 0.12); g.fillTriangle(110, 54, 148, 54, 200, 300); g.fillTriangle(110, 54, 58, 300, 200, 300);
 
     // The little stove: a saucer, a birthday candle and a bottle cap on top.
-    paperBox(g, 40, 300, 180, 16, 0xfbf7ee);
+    paperBox(g, 40, 300, 180, 16, 0xe8e4dc);
     paperBox(g, 122, 214, 14, 86, 0xf6a6c8);
     g.fillStyle(0xffffff, 0.8); for (let y = 224; y < 296; y += 16) g.fillRect(122, y, 14, 5);
     this.add.sprite(129, 203, "flameA").play("flame");
@@ -59,21 +67,21 @@ export class Cook extends Phaser.Scene {
       this.food.push(im);
     }
 
-    text(this, W / 2, 18, "Cook it!", 26, "#1d1a22", "center").setStroke("#fbf7ee", 5);
-    text(this, BAR_X, 92, this.r.crumbs ? `You brought ${this.r.crumbs} of ${this.r.crumbsTotal} crumbs.` : "You brought no crumbs at all...", 13, "#1d1a22").setStroke("#fbf7ee", 4);
-    text(this, BAR_X, 112, "Press Flip when the needle is in the golden zone.", 12, "#1d1a22").setStroke("#fbf7ee", 4);
+    arcade(this, W / 2, 20, "COOK IT!", 24, YELLOW, "center");
+    text(this, BAR_X, 66, this.r.crumbs ? `You brought ${this.r.crumbs} of ${this.r.crumbsTotal} crumbs.` : "You brought no crumbs at all...", 13, CREAM);
+    text(this, BAR_X, 86, "Press Flip when the needle is in the golden zone.", 12, DIM);
 
     // The heat bar: raw (left), golden (the target), burnt (right).
     const zx = BAR_X + BAR_W * (this.zone.center - this.zone.width / 2), zw = BAR_W * this.zone.width;
-    paperBox(g, BAR_X, BAR_Y, BAR_W, BAR_H, 0x8fa3b3);
-    g.fillStyle(0xd9a514, 1); g.fillRect(zx, BAR_Y, zw, BAR_H);
-    g.fillStyle(0x3a2622, 1); g.fillRect(zx + zw, BAR_Y, BAR_X + BAR_W - zx - zw, BAR_H);
-    text(this, BAR_X + 6, BAR_Y + 34, "Raw", 11, "#1d1a22").setStroke("#fbf7ee", 3);
-    text(this, zx + zw / 2, BAR_Y + 34, "Golden", 11, "#1d1a22", "center").setStroke("#fbf7ee", 3);
-    text(this, BAR_X + BAR_W - 6, BAR_Y + 34, "Burnt", 11, "#1d1a22", "right").setStroke("#fbf7ee", 3);
-    this.needle = this.add.rectangle(BAR_X, BAR_Y + BAR_H / 2, 6, BAR_H + 16, 0xfbf7ee).setStrokeStyle(2, 0x1d1a22);
+    paperBox(g, BAR_X, BAR_Y, BAR_W, BAR_H, 0x6f8aa8);
+    g.fillStyle(0xffd23f, 1); g.fillRect(zx, BAR_Y, zw, BAR_H);
+    g.fillStyle(0x4a2a24, 1); g.fillRect(zx + zw, BAR_Y, BAR_X + BAR_W - zx - zw, BAR_H);
+    arcade(this, BAR_X + 4, BAR_Y + 38, "RAW", 8, "#9fc3e8");
+    arcade(this, zx + zw / 2, BAR_Y + 38, "GOLDEN", 8, YELLOW, "center");
+    arcade(this, BAR_X + BAR_W - 4, BAR_Y + 38, "BURNT", 8, "#e07a5a", "right");
+    this.needle = this.add.rectangle(BAR_X, BAR_Y + BAR_H / 2, 6, BAR_H + 16, 0xf4efe6).setStrokeStyle(2, 0x14121a);
 
-    this.info = text(this, BAR_X, 214, "Flips: 0 / " + FLIPS, 15, "#1d1a22").setStroke("#fbf7ee", 4);
+    this.info = arcade(this, BAR_X, 214, "FLIPS 0/" + FLIPS, 12, CREAM);
     button(this, BAR_X + BAR_W / 2, 296, 220, 50, "Flip!", () => this.flip());
 
     if (!this.r.crumbs) { this.done = true; this.time.delayedCall(1300, () => this.serve()); }
@@ -100,10 +108,10 @@ export class Cook extends Phaser.Scene {
     // The food shows how it went: browner when burnt, paler when raw.
     const tint = label === "Burnt!" ? 0x6a4a3a : label === "Raw!" ? 0xffffff : 0xffe2a8;
     this.food.forEach(f => { f.setTint(tint); this.tweens.add({ targets: f, y: f.y - 14, duration: 140, yoyo: true, ease: "Quad.easeOut" }); });
-    const t = text(this, this.needle.x, BAR_Y - 34, label, 18, label === "Golden!" ? "#d9a514" : label === "Burnt!" ? "#3a2622" : "#4a6a80", "center").setStroke("#fbf7ee", 5);
+    const t = arcade(this, Phaser.Math.Clamp(this.needle.x, BAR_X + 50, BAR_X + BAR_W - 50), BAR_Y - 32, label.toUpperCase(), 14, label === "Golden!" ? YELLOW : label === "Burnt!" ? "#e07a5a" : "#9fc3e8", "center");
     this.tweens.add({ targets: t, y: t.y - 18, alpha: 0, delay: 350, duration: 500, onComplete: () => t.destroy() });
 
-    this.info.setText(`Flips: ${this.flips.length} / ${FLIPS}   ` + this.labels.join(" "));
+    this.info.setText(`FLIPS ${this.flips.length}/${FLIPS}  ` + this.labels.map(l => l.replace("!", "").toUpperCase()).join(" "));
     if (this.flips.length >= FLIPS) { this.done = true; this.time.delayedCall(900, () => this.serve()); }
   }
 

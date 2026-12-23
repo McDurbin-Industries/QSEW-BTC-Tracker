@@ -10,6 +10,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "5.3.1",
     "phaser": "4.3.0"
   },
   "devDependencies": {
