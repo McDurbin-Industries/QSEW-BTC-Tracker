@@ -57,6 +57,9 @@ function startGame() {
     height: firstReal.h,
     backgroundColor: "#0b0916",
     smoothPixelArt: true, // blocky pixels stay crisp at any zoom, without shimmering when the view scrolls
+    // smoothPixelArt also asks the graphics chip to smooth every edge a second time (4x the work per pixel).
+    // At a phone's full resolution that costs speed and battery for nothing we can see, so it is switched back off.
+    callbacks: { preBoot: g => { (g.config as unknown as { antialiasGL: boolean }).antialiasGL = false; } },
     banner: false,
     input: { activePointers: 3 },
     scale: { mode: Phaser.Scale.NONE, autoRound: false, expandParent: false },

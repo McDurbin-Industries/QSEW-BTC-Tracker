@@ -182,12 +182,13 @@ export class Level extends Phaser.Scene {
   private camLeft = 0;          // the camera: how far along the counter the view starts
   private riding: Spr | null = null;
   private mountAfter = 0;       // can't jump straight back on a spool you just left
+  private spoolRest = 0;        // ms the spool you ride has been sitting still (it can rest on a box corner, which the physics does not call "ground")
 
   create() {
     markScene("level");
     this.facing = 1; this.hearts = HEARTS; this.safeUntil = 0; this.nextShot = 0; this.nextPuff = 0;
     this.got = 0; this.popped = 0; this.applesDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
-    this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.camLeft = 0; this.riding = null; this.mountAfter = 0;
+    this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.camLeft = 0; this.riding = null; this.mountAfter = 0; this.spoolRest = 0;
     clearAll();
 
     this.physics.world.gravity.y = GRAVITY;
@@ -224,7 +225,9 @@ export class Level extends Phaser.Scene {
     SPOOLS.forEach(x => {
       const sp = this.spools.create(x, GROUND - 40, "spool") as Spr;
       sp.setData({ home: x }).setDepth(8);
-      (sp.body as Body).setCircle(29, 3, 3).setMaxVelocityX(SPOOL_TOP).setBounce(0, 0.1);
+      // A box-shaped body, not a round one: this physics engine lets round bodies sink into the corners of boxes
+      // and get wedged there. The picture still rolls; only the invisible shape is square.
+      (sp.body as Body).setSize(54, 62).setOffset(9, 7).setMaxVelocityX(SPOOL_TOP).setBounce(0, 0.1);
     });
     this.physics.add.collider(this.spools, this.solids);
     this.physics.add.overlap(this.player, this.spools, (_p, sp) => this.mount(sp as Spr));
@@ -671,8 +674,13 @@ export class Level extends Phaser.Scene {
   private mount(sp: Spr) {
     if (this.riding || this.ending || this.time.now < this.mountAfter) return;
     if (this.ducking) return;
+    // You get on by landing on it (jump onto it). Walking past leaves it alone, so nobody ends up riding by accident.
+    const pb = this.player.body as Body;
+    if (pb.velocity.y < 60 || pb.bottom > sp.y) return;
     this.riding = sp;
     this.charge = -1;
+    this.spoolRest = 0;
+    wasTapped("down"); // forget an old press of Down, or you would hop straight off again
     this.player.setScale(1).setAngle(0);
     const b = this.player.body as Body;
     b.setVelocity(0, 0).setAllowGravity(false);
@@ -692,7 +700,10 @@ export class Level extends Phaser.Scene {
 
   private ride(time: number, dt: number, dir: number) {
     const sp = this.riding!, sb = sp.body as Body;
-    const onGround = sb.blocked.down || sb.touching.down;
+    // Resting counts as "on the ground" too: a spool can sit wedged on the corner of a box, where the physics
+    // reports nothing underneath it, and you must still be able to flip it free.
+    this.spoolRest = Math.abs(sb.velocity.y) < 30 ? this.spoolRest + dt * 1000 : 0;
+    const onGround = sb.blocked.down || sb.touching.down || this.spoolRest > 140;
     let vx = sb.velocity.x;
     if (dir) {
       // Slow to turn round: pushing against the roll only brakes it at first.
@@ -713,6 +724,7 @@ export class Level extends Phaser.Scene {
     if (held && this.charge >= 0) this.chargeUp(dt);
     if (!held && this.charge >= 0) {
       if (onGround) {
+        this.spoolRest = 0;
         sb.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
         // From a standstill (say, pressed against a box) the flip still carries you forward, so you can get over it.
         if (Math.abs(vx) < 150) { vx = this.facing * 150; sb.setVelocityX(vx); }
@@ -823,7 +835,7 @@ export class Level extends Phaser.Scene {
       const inView = ax < viewRight;
       const a = this.pests.create(ax, inView ? -30 : GROUND - 60, "apple") as Spr;
       a.setData({ kind: "apple", hp: 3, dropping: inView }).setDepth(6);
-      (a.body as Body).setCircle(18, 6, 6);
+      (a.body as Body).setSize(30, 32).setOffset(9, 10); // box-shaped for the same reason as the spools
     });
   }
 

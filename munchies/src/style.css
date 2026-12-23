@@ -41,6 +41,8 @@ body { display: flex; flex-direction: column; }
 .bar .name img { image-rendering: pixelated; border-radius: 4px; flex: 0 0 auto; }
 .bar .name em { flex: 0 0 auto; font-style: normal; font-size: 8px; color: var(--ink); background: var(--gold); padding: 4px 5px 3px; border-radius: 3px; text-transform: uppercase; text-shadow: none; }
 .bar .tools { flex: 0 0 auto; display: flex; }
+/* Pause only means something during the mission and the cooking. On the other screens the button hides (its space stays, so nothing jumps about). */
+body:not([data-scene=level]):not([data-scene=cook]) #pauseBtn { visibility: hidden; }
 @media (max-width: 359px) { .bar .name em { display: none; } }      /* very narrow phones: no room for the "prototype" tag */
 @media (min-width: 560px) { .bar .back .lbl { display: inline; } }  /* wide screens: the back arrow gets its word */
 
