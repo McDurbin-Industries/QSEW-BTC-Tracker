@@ -129,6 +129,9 @@ jobs:
 
   deploy:
     needs: build
+    # Without this line the deploy is skipped whenever the daily "record" job was skipped (every normal publish),
+    # because GitHub skips a job when any job before it in the chain was skipped.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
