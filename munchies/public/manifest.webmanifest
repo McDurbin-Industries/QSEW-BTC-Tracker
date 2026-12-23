@@ -1,0 +1,17 @@
+{
+  "name": "Munchies",
+  "short_name": "Munchies",
+  "description": "Munchies (prototype): Fries Guy runs the kitchen counter, cooks, and faces Potato Chef.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#0b0916",
+  "theme_color": "#0b0916",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,76 +1,243 @@
-// The start screen: logo, your level and XP, your aprons, your bags, and the button to start a mission.
+// The start screen, made for a phone: the logo, your level and XP, your bags and aprons as icons,
+// one big START button, and two smaller ones (how to play, full screen).
+// Everything sits inside the 540 x 360 safe area, so it fits an upright phone, a sideways one and a computer alike.
+// On wide screens the spare room left and right shows the kitchen, with Fries Guy and Potato Chef standing by.
 
 import Phaser from "phaser";
-import { uiCamera } from "../view";
-import { markScene } from "../shell";
-import { text, button } from "../ui";
+import { uiCamera, viewW, onResize, SAFE_W, H } from "../view";
+import { markScene, isTouch, canFullscreen, isFullscreen, toggleFullscreen } from "../shell";
+import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
 import { load, levelOf, xpForLevel, MAX_LEVEL, APRONS, BAG_KEYS } from "../save";
-import { paperBox, brickTile, BAGS } from "../art";
+import { paperBox, brickTile, pixelTexture, BAGS } from "../art";
 import { wasTapped } from "../input";
+
+const QUIET = 0xb9b2d0;   // colour of the two smaller buttons (pale purple, dark letters)
+const COUNTER_Y = 312;    // top of the steel counter that runs along the bottom, behind the panel
+
+// A little apron, drawn once per colour. A = apron, a = hem, P = pocket, S = straps and ties.
+const APRON = [
+  "....SSSS....",
+  "...S....S...",
+  "...S....S...",
+  "...AAAAAA...",
+  "...AAAAAA...",
+  "SS.AAAAAA.SS",
+  ".SAAAAAAAAS.",
+  ".AAAAAAAAAA.",
+  ".AAAPPPPAAA.",
+  ".AAAPPPPAAA.",
+  ".AAAAAAAAAA.",
+  ".AAAAAAAAAA.",
+  ".aaaaaaaaaa.",
+];
+// A padlock, for aprons whose level you have not reached yet.
+const LOCK = [
+  ".GGG.",
+  "G...G",
+  "G...G",
+  "YYYYY",
+  "YYkYY",
+  "YYYYY",
+];
+
+// Darker (f below 1) or lighter (f above 1) version of a colour, as "#rrggbb".
+function tone(n: number, f: number): string {
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1))));
+  return "#" + ((c((n >> 16) & 255) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0");
+}
 
 export class Menu extends Phaser.Scene {
   constructor() { super("menu"); }
+
+  private how: Phaser.GameObjects.GameObject[] = []; // the pieces of the "how to play" panel, while it is open
 
   create() {
     markScene("menu");
     uiCamera(this);
     wasTapped("jump"); wasTapped("shoot"); // ignore a press left over from the last screen
+    this.how = [];
     const s = load();
     const lvl = levelOf(s.xp);
 
-    // Purple brick kitchen wall behind a dark panel.
-    brickTile(this);
-    this.add.tileSprite(320, 180, 640, 360, "bricks");
+    this.makeIcons();
+    this.backdrop();
+
+    // The dark panel everything sits on. It fills the whole safe area, so an upright phone shows nothing but the menu;
+    // on a wider screen its dark edges frame it against the kitchen wall.
     const g = this.add.graphics();
-    g.fillStyle(0x14121a, 1).fillRect(18, 12, 604, 336);
-    g.fillStyle(0x15112a, 0.88).fillRect(20, 14, 600, 332);
+    g.fillStyle(0x14121a, 1).fillRect(-3, 0, SAFE_W + 6, H);
+    g.fillStyle(0x1a1533, 1).fillRect(0, 0, SAFE_W, H);
 
-    // Left: the logo and what the game is.
-    this.add.image(118, 106, "logo").setDisplaySize(150, 150);
-    text(this, 118, 186, "Zone 1: Messy apartment counter", 10, "#b9b2a5", "center");
-    text(this, 118, 206, "Run the counter as Fries Guy.\nGrab crumbs. Dodge drops and pests.\nCook it. Survive Potato Chef.", 11, "#f4efe6", "center");
+    // ----- Top: the logo, then your level, XP and Munchies -----
+    paperBox(g, 12, 6, 120, 120, 0x0c0b10, false);
+    this.add.image(72, 66, "logo").setDisplaySize(120, 120); // the owner's logo, shown as supplied
 
-    // Right: your progress.
-    const x0 = 232;
-    text(this, x0, 26, "Level " + lvl, 24, "#ffd23f");
-    const next = lvl < MAX_LEVEL ? xpForLevel(lvl + 1) : xpForLevel(MAX_LEVEL);
-    const from = xpForLevel(lvl);
-    const pct = lvl < MAX_LEVEL ? (s.xp - from) / (next - from) : 1;
-    paperBox(g, x0, 64, 360, 12, 0x2c2838, false);
-    g.fillStyle(0x6fcf4a, 1); g.fillRect(x0, 64, Math.round(360 * Math.max(0, Math.min(1, pct))), 12);
-    text(this, x0, 80, lvl < MAX_LEVEL ? `XP ${s.xp} / ${next} to level ${lvl + 1}` : `XP ${s.xp} (top level)`, 11, "#f4efe6");
-    text(this, x0, 96, (lvl >= 5 ? `Munchies: ${s.munchies}` : "Munchies: earned from level 5") + (s.missions ? `     Best dish: ${s.best}/100` : ""), 11, "#f4efe6");
+    const x0 = 148;
+    arcade(this, x0, 8, "LEVEL " + lvl, 24);
+    const top = lvl >= MAX_LEVEL;
+    const from = xpForLevel(lvl), next = top ? from : xpForLevel(lvl + 1);
+    const pct = top ? 1 : Phaser.Math.Clamp((s.xp - from) / (next - from), 0, 1);
+    paperBox(g, x0, 46, 348, 16, 0x2c2838, false);
+    g.fillStyle(0x6fcf4a, 1).fillRect(x0, 46, Math.round(348 * pct), 16);
+    g.fillStyle(0xffffff, 0.25).fillRect(x0, 46, Math.round(348 * pct), 4);
+    arcade(this, x0, 69, top ? `XP ${s.xp} MAX` : `XP ${s.xp} / ${next}`, 16, CREAM);
 
-    // Aprons. You start in brown; the others unlock by level and are then bought.
-    text(this, x0, 116, "Aprons", 12, "#f4efe6");
-    APRONS.forEach((a, i) => {
-      const x = x0 + 4 + i * 44, y = 134;
-      const owned = i === 0;
-      paperBox(g, x, y, 32, 18, a.color, false);
-      if (!owned) { g.fillStyle(0x000000, 0.55); g.fillRect(x, y, 32, 18); }
-      text(this, x + 16, y + 22, owned ? "Yours" : "Lv " + a.level, 9, owned ? "#ffd23f" : "#b9b2a5", "center");
-    });
+    if (lvl >= 5) {
+      const label = text(this, x0, 96, "Munchies", 16, CREAM);
+      arcade(this, x0 + label.width + 8, 97, String(s.munchies), 16);
+    } else {
+      text(this, x0, 96, "Munchies: from level 5", 16, DIM);
+    }
+    if (s.missions) text(this, 528, 96, "Best dish " + s.best, 16, DIM, "right");
 
-    // Bags won from Potato Chef.
-    text(this, x0, 170, "Bags", 12, "#f4efe6");
+    // ----- Middle: what you have collected, as icons -----
+    arcade(this, 12, 132, "BAGS", 12);
     BAG_KEYS.forEach((k, i) => {
       const info = BAGS.find(b => b.key === k)!;
       const n = s.bags[k];
-      const x = x0 + 30 + i * 90, y = 204;
-      this.add.image(x, y, "bag_" + k).setScale(0.7).setAlpha(n ? 1 : 0.3);
-      text(this, x + 20, y - 8, "x" + n, 12, n ? "#f4efe6" : "#6b6478");
-      text(this, x, y + 17, info.name, 9, n ? info.m : "#6b6478", "center");
+      const cx = 40 + i * 56;
+      paperBox(g, cx - 23, 150, 46, 36, info.color, false);          // each bag sits on its own colour, like on the team's site
+      if (!n) g.fillStyle(0x1a1533, 0.72).fillRect(cx - 23, 150, 46, 36);
+      this.add.image(cx, 168, "bag_" + k).setScale(0.75).setAlpha(n ? 1 : 0.4);
+      const shown = n > 999 ? "999+" : String(n);
+      arcade(this, cx, shown.length > 3 ? 191 : 189, shown, shown.length > 3 ? 12 : 16, n ? CREAM : "#6f678c", "center");
     });
 
-    button(this, 412, 268, 300, 36, "Start mission", () => this.start());
-    const touch = this.sys.game.device.input.touch;
-    text(this, 412, 296, touch ? "Move with the arrows. Jump and Shoot on the right." : "Arrows or WASD: move and aim.  Z / Space: jump.  X / J: shoot.", 9, "#b9b2a5", "center");
-    text(this, 412, 310, "Hold Jump longer to jump higher. Duck and keep holding Down to look ahead.\nJump onto a thread spool to ride it. Down hops off.", 9, "#b9b2a5", "center");
+    // Aprons: brown is yours from the start. The number is the level each one needs (they will also cost Munchies, once there is a shop).
+    arcade(this, 250, 132, "APRONS BY LEVEL", 12);
+    paperBox(g, 250, 150, 278, 36, 0x2f2755, false);
+    APRONS.forEach((a, i) => {
+      const cx = 268 + i * 34.6;
+      const worn = i === 0, reached = lvl >= a.level;
+      if (worn) { g.fillStyle(0xffd23f, 1).fillRect(cx - 17, 150, 34, 36); g.fillStyle(0x2f2755, 1).fillRect(cx - 15, 152, 30, 32); }
+      this.add.image(cx, 168, "menuApron" + i);
+      if (!reached) this.add.image(cx + 9, 178, "menuLock");
+      arcade(this, cx + 1, 191, String(a.level), 12, worn ? YELLOW : reached ? CREAM : "#8f88ad", "center");
+    });
+
+    // ----- Bottom: the buttons -----
+    button(this, 270, 248, 320, 64, "Start", () => this.start(), 0xd2322a, 24);
+    if (canFullscreen() && isTouch()) {
+      button(this, 120, 320, 220, 56, "How to play", () => this.openHow(), QUIET, 16);
+      const fs = button(this, 385, 320, 290, 56, isFullscreen() ? "Exit full screen" : "Full screen", () => { void toggleFullscreen(); }, QUIET, 16);
+      const label = fs.list[1] as Phaser.GameObjects.Text;
+      const onChange = () => label.setText(isFullscreen() ? "EXIT FULL SCREEN" : "FULL SCREEN");
+      document.addEventListener("fullscreenchange", onChange);
+      this.events.once("shutdown", () => document.removeEventListener("fullscreenchange", onChange));
+    } else {
+      button(this, 270, 320, 320, 56, "How to play", () => this.openHow(), QUIET, 16);
+    }
   }
+
+  // ---------- Small pictures made just for this screen ----------
+
+  private makeIcons() {
+    APRONS.forEach((a, i) => pixelTexture(this, "menuApron" + i, APRON,
+      { A: tone(a.color, 1), a: tone(a.color, 0.72), P: tone(a.color, 0.78), S: tone(a.color, 1.35) }, false, 2));
+    pixelTexture(this, "menuLock", LOCK, { G: "#c9c3b5", Y: "#ffd23f", k: "#14121a" }, false, 2);
+  }
+
+  // ---------- The kitchen behind the panel ----------
+
+  private backdrop() {
+    brickTile(this);
+    this.add.tileSprite(-270, 0, 1080, H, "bricks").setOrigin(0, 0);          // wide enough for the widest phone
+    const g = this.add.graphics();
+    paperBox(g, -274, COUNTER_Y, 1088, 12, 0x9aa3ad, false);                  // steel counter top
+    g.fillStyle(0x2a2440, 1).fillRect(-274, COUNTER_Y + 12, 1088, H - COUNTER_Y - 12);
+    for (let x = -262; x < 810; x += 96) {                                    // counter front panels with rivets
+      g.fillStyle(0x3a3550, 1).fillRect(x, COUNTER_Y + 18, 84, 26);
+      g.fillStyle(0x6c6784, 1).fillRect(x + 4, COUNTER_Y + 22, 3, 3).fillRect(x + 77, COUNTER_Y + 22, 3, 3);
+    }
+
+    // On a wide screen there is spare room on both sides of the panel: Fries Guy stands on the left, Potato Chef on the right,
+    // each under a hanging lamp. On an upright phone there is no spare room, so they are not shown.
+    const v = (x: number, y: number) => new Phaser.Math.Vector2(x, y);
+    const lamp = () => {
+      const l = this.add.graphics();
+      const top = 80; // how far down the lamp hangs: low enough to stay clear of the page's own buttons in the top right corner
+      l.fillStyle(0xffe9a8, 0.1).fillPoints([v(-12, top + 26), v(12, top + 26), v(78, COUNTER_Y), v(-78, COUNTER_Y)], true); // soft light
+      l.fillStyle(0x14121a, 1).fillRect(-1, 0, 3, top + 2);                                                                   // cord
+      l.fillStyle(0x14121a, 1).fillPoints([v(-10, top), v(10, top), v(31, top + 24), v(-31, top + 24)], true);
+      l.fillStyle(0xd2322a, 1).fillPoints([v(-8, top + 2), v(8, top + 2), v(27, top + 22), v(-27, top + 22)], true);         // red shade
+      l.fillStyle(0xffe066, 1).fillRect(-10, top + 22, 20, 5);                                                                // bulb
+      return l;
+    };
+    const fries = this.add.image(0, COUNTER_Y + 6, "chef").setOrigin(0.5, 1).setScale(2);
+    const potato = this.add.image(0, COUNTER_Y + 5, "boss").setOrigin(0.5, 1);
+    const left = this.add.container(0, 0, [lamp(), fries]);
+    const right = this.add.container(0, 0, [lamp(), potato]);
+    this.tweens.add({ targets: fries, y: fries.y - 4, duration: 520, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });   // Fries Guy bounces on his toes
+    this.tweens.add({ targets: potato, angle: { from: -2, to: 2 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" }); // Potato Chef sways, unimpressed
+
+    const place = () => {
+      const side = (viewW(this) - SAFE_W) / 2;       // spare room on each side, in logical pixels
+      const show = side >= 124;
+      left.setVisible(show).setX(-side / 2);
+      right.setVisible(show).setX(SAFE_W + side / 2);
+      potato.setScale(Phaser.Math.Clamp((side - 16) / 90, 1, 1.6));
+    };
+    place();
+    onResize(this, place);
+  }
+
+  // ---------- How to play ----------
+
+  private openHow() {
+    if (this.how.length) return;
+    const touch = isTouch();
+    const rows: [string, string][] = touch ? [
+      ["RUN", "Slide your left thumb on the pad."],
+      ["AIM", "Slide up or diagonally to aim that way."],
+      ["SHOOT", "Hold Shoot to flick peas."],
+      ["JUMP", "Hold Jump longer to go higher. Let go to jump."],
+      ["DUCK", "Slide down to duck. Hold it to look ahead."],
+      ["RIDE", "Jump onto a thread spool to ride it.\nJump flips it. Down hops off."],
+      ["GOAL", "Grab crumbs and reach the bottle-cap pan.\nCook, then face Potato Chef."],
+    ] : [
+      ["RUN", "Arrow keys or WASD."],
+      ["AIM", "Hold Up to aim up. Add a side key for diagonal."],
+      ["SHOOT", "X or J. Hold it to keep flicking peas."],
+      ["JUMP", "Z or Space. Hold longer to go higher, then let go."],
+      ["DUCK", "Hold Down to duck. Keep holding to look ahead."],
+      ["RIDE", "Jump onto a thread spool to ride it.\nJump flips it. Down hops off."],
+      ["GOAL", "Grab crumbs and reach the bottle-cap pan.\nCook, then face Potato Chef."],
+    ];
+
+    const add = <T extends Phaser.GameObjects.GameObject & { setDepth(d: number): unknown }>(o: T, depth: number): T => { o.setDepth(depth); this.how.push(o); return o; };
+
+    // A dark sheet over everything: it also soaks up taps, so the buttons underneath can't be pressed by mistake.
+    add(this.add.rectangle(SAFE_W / 2, H / 2, 1080, H, 0x0b0916, 0.8).setInteractive(), 100);
+    const g = add(this.add.graphics(), 101);
+    paperBox(g, 8, 6, SAFE_W - 16, H - 12, 0x1f1838, false);
+    add(arcade(this, SAFE_W / 2, 12, "HOW TO PLAY", 16, YELLOW, "center"), 102);
+
+    // Lay the lines out one under another, squeezing the gaps a little if a phone's letters run wide.
+    const TOP = 38, BOTTOM = 280;
+    const made = rows.map(([label, line]) => ({
+      label: add(arcade(this, 20, 0, label, 12), 102),
+      line: add(text(this, 94, 0, line, 16, CREAM).setWordWrapWidth(428), 102),
+    }));
+    const total = made.reduce((sum, r) => sum + r.line.height, 0);
+    const gap = Phaser.Math.Clamp((BOTTOM - TOP - total) / (made.length - 1), 0, 7);
+    let y = TOP;
+    made.forEach(r => { r.line.setY(y); r.label.setY(y + 4); y += r.line.height + gap; });
+
+    add(button(this, SAFE_W / 2, 320, 240, 56, "Got it", () => this.closeHow(), 0xd2322a, 16), 103);
+  }
+
+  private closeHow() {
+    this.how.forEach(o => o.destroy());
+    this.how = [];
+  }
+
+  // ---------- Starting ----------
 
   start() { this.scene.start("level"); }
 
   update() {
-    if (wasTapped("jump") || wasTapped("shoot")) this.start();
+    const jump = wasTapped("jump"), shoot = wasTapped("shoot"); // read both, so neither press is left over for later
+    if (!jump && !shoot) return;
+    if (this.how.length) this.closeHow(); else this.start();
   }
 }

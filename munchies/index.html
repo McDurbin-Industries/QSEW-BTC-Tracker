@@ -5,44 +5,83 @@
   <!-- A game page: it always fits the screen, so zooming is switched off (a stray pinch, or turning the phone, would otherwise cut parts off). -->
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#0b0916" />
+  <meta name="color-scheme" content="dark" />
   <meta name="description" content="Munchies: Fries Guy runs the kitchen counter, cooks, and faces Potato Chef. Prototype." />
   <!-- Only this site's own files may run or load. Blocks injected scripts. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
+  <!-- "Add to Home screen" on a phone: the game then opens like an app, full screen and sideways. -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Munchies" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Munchies (prototype) | QSEW Foundation</title>
   <link rel="icon" href="./munchies-logo.png" />
   <script type="module" src="./src/main.ts"></script>
 </head>
 <body data-scene="boot">
+  <!-- Top bar. On a phone held sideways it shrinks to three small buttons in the top right corner. -->
   <header class="bar">
-    <a class="back" href="../#projects" aria-label="Back to Projects">&larr;<span> Projects</span></a>
-    <span class="name"><img src="./munchies-logo.png" alt="" width="28" height="28" />Munchies <em>prototype</em></span>
+    <a class="ibtn back" href="../#projects" aria-label="Back to Projects">
+      <span class="face">
+        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 3h2v2H7zM5 5h2v2H5zM3 7h10v2H3zM5 9h2v2H5zM7 11h2v2H7z"/></svg>
+        <span class="lbl">Projects</span>
+      </span>
+    </a>
+    <span class="name"><img src="./munchies-logo.png" alt="" width="24" height="24" /><b>Munchies</b><em>prototype</em></span>
     <span class="tools">
-      <button type="button" id="fsBtn" class="small" aria-pressed="false" aria-label="Full screen" hidden>Full</button>
-      <button type="button" id="pauseBtn" class="small" aria-pressed="false" aria-label="Pause">Pause</button>
+      <button type="button" id="fsBtn" class="ibtn" aria-pressed="false" aria-label="Full screen" title="Full screen" hidden>
+        <span class="face">
+          <svg class="i-off" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg>
+          <svg class="i-on" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 2h2v5H2V5h3zM9 2h2v3h3v2H9zM2 9h5v5H5v-3H2zM9 9h5v2h-3v3H9z"/></svg>
+        </span>
+      </button>
+      <button type="button" id="pauseBtn" class="ibtn" aria-pressed="false" aria-label="Pause" title="Pause">
+        <span class="face">
+          <svg class="i-off" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg>
+          <svg class="i-on" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1H9v1H7v1H5z"/></svg>
+        </span>
+      </button>
     </span>
   </header>
 
   <main id="stage">
+    <!-- The game picture. main.ts fits the canvas inside this box. -->
     <div id="game" aria-label="Munchies game"></div>
-    <button type="button" id="paused" hidden>Paused<small>Tap to carry on</small></button>
 
-    <!-- On-screen buttons for phones. Keyboard also works: arrows or WASD to move and aim, Z or Space to jump, X or J to shoot. -->
-    <div id="pad" aria-label="Game buttons">
-      <div class="dpad">
-        <button type="button" data-key="up" aria-label="Aim up">&#9650;</button>
-        <button type="button" data-key="left" aria-label="Move left">&#9664;</button>
-        <button type="button" data-key="right" aria-label="Move right">&#9654;</button>
-        <button type="button" data-key="down" aria-label="Aim down or duck">&#9660;</button>
+    <p id="turnHint">Tip: for a bigger view, turn your phone sideways<span class="fs-only"> or tap
+      <svg viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg>
+      at the top for full screen</span>.</p>
+
+    <!-- Thumb controls for phones. Each side is one touch area: the thumb can slide around without lifting.
+         A keyboard also works: arrows or WASD to move and aim, Z or Space to jump, X or J to shoot. -->
+    <div id="pad">
+      <div id="stick" class="zone" role="group" aria-label="Move and aim: slide your thumb on the arrows">
+        <div class="dpad" aria-hidden="true">
+          <i class="arm up" data-key="up"></i>
+          <i class="arm left" data-key="left"></i>
+          <i class="hub"></i>
+          <i class="arm right" data-key="right"></i>
+          <i class="arm down" data-key="down"></i>
+        </div>
       </div>
-      <div class="acts">
-        <button type="button" data-key="shoot" class="shoot" aria-label="Shoot">Shoot</button>
-        <button type="button" data-key="jump" class="jump" aria-label="Jump">Jump</button>
+      <div id="acts" class="zone" role="group" aria-label="Shoot and Jump: lay your thumb across both to do both">
+        <div class="pair" aria-hidden="true">
+          <i class="btn shoot" data-key="shoot">Shoot</i>
+          <i class="btn jump" data-key="jump">Jump</i>
+        </div>
       </div>
     </div>
+
+    <button type="button" id="paused" hidden>Paused<small>Tap to carry on</small></button>
   </main>
 
+  <!-- Invisible ruler: lets the game read how much of the screen edge sits under a camera hole or rounded corner. -->
   <div id="safeProbe" aria-hidden="true"></div>
+
   <noscript><p class="warn">Munchies needs JavaScript turned on.</p></noscript>
 </body>
 </html>
