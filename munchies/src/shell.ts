@@ -4,6 +4,7 @@
 import type Phaser from "phaser";
 import { clearAll } from "./input";
 import { play, soundOn, setSound } from "./sound/engine";
+import { canDepth, depthMode, depthOn, nextDepth } from "./depth";
 
 /**
  * Tells the page which game screen is showing ("menu", "level", "cook", "verdict"), so the page can show or hide
@@ -92,6 +93,26 @@ export function wirePage(game: Phaser.Game) {
   sndBtn?.addEventListener("click", () => { setSound(!soundOn()); syncSnd(); play("soundOn"); sndBtn.blur(); });
   syncSnd();
   document.querySelectorAll(".bar .back, #fsBtn").forEach(b => b.addEventListener("pointerdown", () => play("press")));
+
+  // ---------- 3D kitchen: Auto, On or Off (remembered on this device) ----------
+  const d3Btn = document.getElementById("d3Btn") as HTMLButtonElement | null;
+  const syncD3 = () => {
+    if (!d3Btn) return;
+    const m = depthMode(), now = depthOn(game) ? "3D is showing" : "the flat kitchen is showing";
+    d3Btn.hidden = !canDepth(game);   // nothing to switch on a device that can't draw 3D
+    d3Btn.dataset.mode = m;
+    (d3Btn.querySelector(".state") as HTMLElement).textContent = m.toUpperCase();
+    d3Btn.setAttribute("aria-label", `3D kitchen: ${m}. Right now ${now}. Tap to change`);
+    d3Btn.title = `3D kitchen: ${m}`;
+  };
+  d3Btn?.addEventListener("click", () => {
+    nextDepth(); play("press");
+    const level = game.scene.getScene("level") as unknown as { dressKitchen(): void } | null;
+    if (level && (game.scene.isActive("level") || game.scene.isPaused("level"))) level.dressKitchen();
+    syncD3(); d3Btn.blur();
+  });
+  game.events.on("depth", syncD3);    // Auto changed its mind
+  if (game.isBooted) syncD3(); else game.events.once("ready", syncD3);
 
   // ---------- Full screen ----------
   // The button is only shown where the browser can do it (not on iPhones, for example).
