@@ -9,7 +9,7 @@
 //   - Never assume the view is 640 wide. Ask viewW(scene).
 //   - Menu-like screens call uiCamera(scene) and lay things out inside a 540 x 360 area (x 0..540, y 0..360).
 //     That area is kept centred; wider screens just show more background left and right.
-//   - The mission moves its own camera with setLeft(scene, cam, left) (or calls worldCamera(scene));
+//   - The shift (Level.ts) moves its own camera with setLeft(scene, cam, left) (or calls worldCamera(scene));
 //     its on-screen display (hearts and so on) lives in its own scene, "hud".
 //   - Do not use setScrollFactor(0) with these cameras: the zoom is centred, so it would land in the wrong place.
 
@@ -35,7 +35,7 @@ export function onResize(scene: Phaser.Scene, cb: () => void) {
 /**
  * Zooms the camera to fit and moves it so that logical point (left, 0) is the top-left corner of the screen.
  * (Phaser zooms a camera around its middle, so the scroll has to make up for that.)
- * The mission uses this every frame to move its own camera: left = how far along the counter the view starts.
+ * The shift uses this every frame to move its own camera: left = how far along the kitchen the view starts.
  */
 export function setLeft(scene: Phaser.Scene, cam: Phaser.Cameras.Scene2D.Camera, left: number) {
   const z = zoomOf(scene);
@@ -48,7 +48,7 @@ export function setLeft(scene: Phaser.Scene, cam: Phaser.Cameras.Scene2D.Camera,
  * With centred = true (the default) that 540-wide area sits in the middle of the screen, and on wider screens
  * more background shows on both sides, so draw backgrounds from x = -270 to x = 810.
  * With centred = false, x = 0 is the left edge of the screen and viewW(scene) is the right edge
- * (used by the mission's on-screen display, which hugs the corners).
+ * (used by the shift's on-screen display, which hugs the corners).
  */
 export function uiCamera(scene: Phaser.Scene, centred = true): Phaser.Cameras.Scene2D.Camera {
   const cam = scene.cameras.main;
@@ -58,7 +58,7 @@ export function uiCamera(scene: Phaser.Scene, centred = true): Phaser.Cameras.Sc
   return cam;
 }
 
-/** Camera for the mission: zoomed to fit, free to follow the player. Set bounds and following as usual, in logical pixels. */
+/** Camera for the shift: zoomed to fit, free to follow the player. Set bounds and following as usual, in logical pixels. */
 export function worldCamera(scene: Phaser.Scene): Phaser.Cameras.Scene2D.Camera {
   const cam = scene.cameras.main;
   const apply = () => cam.setZoom(zoomOf(scene));

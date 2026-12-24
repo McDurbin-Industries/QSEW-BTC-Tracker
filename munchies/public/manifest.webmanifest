@@ -1,7 +1,7 @@
 {
   "name": "Munchies",
   "short_name": "Munchies",
-  "description": "Munchies (prototype): Fries Guy runs the kitchen counter, cooks, and faces Potato Chef.",
+  "description": "Munchies (prototype): work a shift in the kitchen as Fries Guy, fry the order, face Potato Chef and grab the bag.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

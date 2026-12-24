@@ -176,7 +176,7 @@ export function setupInput() {
     el.addEventListener("lostpointercapture", lift);
   }
 
-  // A long press must not open a menu or start selecting things in the middle of a mission.
+  // A long press must not open a menu or start selecting things in the middle of a shift.
   document.getElementById("stage")?.addEventListener("contextmenu", e => e.preventDefault());
 
   // For the automated checks only: ?debug shows which buttons are held.

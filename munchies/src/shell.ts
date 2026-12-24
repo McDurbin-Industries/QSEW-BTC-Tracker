@@ -43,7 +43,7 @@ export async function toggleFullscreen(): Promise<void> {
 /** Wires the page's own buttons (pause, full screen) to the game. */
 export function wirePage(game: Phaser.Game) {
   // ---------- Pause ----------
-  // Freezes the mission or the cooking and covers the stage with "Paused. Tap to carry on".
+  // Freezes the shift or the frying and covers the stage with "Paused. Tap to carry on".
   // It also pauses by itself when you leave the page or turn the phone, so nothing happens while you are not ready.
   const pauseBtn = document.getElementById("pauseBtn") as HTMLButtonElement | null;
   const pausedBox = document.getElementById("paused");
