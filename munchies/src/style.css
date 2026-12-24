@@ -43,7 +43,13 @@ body { display: flex; flex-direction: column; }
 .bar .tools { flex: 0 0 auto; display: flex; }
 /* Pause only means something during the shift and the frying. On the other screens the button hides (its space stays, so nothing jumps about). */
 body:not([data-scene=level]):not([data-scene=cook]) #pauseBtn { visibility: hidden; }
-@media (max-width: 419px) { .bar .name em { display: none; } }      /* upright phones: four buttons leave no room for the "prototype" tag */
+/* The 3D button: "3D" with its setting (AUTO, ON or OFF) under it. Only the shift has a 3D kitchen, so it only shows there. */
+#d3Btn .face { flex-direction: column; gap: 3px; padding: 0; font-family: var(--arcade); }
+#d3Btn b { font-size: 11px; line-height: 1; font-weight: 400; }
+#d3Btn .state { font-size: 8px; line-height: 1; letter-spacing: -.5px; }
+#d3Btn[data-mode=off] .face { opacity: .6; }
+#d3Btn[hidden], body:not([data-scene=level]) #d3Btn { display: none; }
+@media (max-width: 419px) { .bar .name em { display: none; } }      /* upright phones: the buttons leave no room for the "prototype" tag */
 @media (min-width: 560px) { .bar .back .lbl { display: inline; } }  /* wide screens: the back arrow gets its word */
 
 /* ---------- The stage: the picture, a tip, and the thumb controls ---------- */
@@ -128,8 +134,8 @@ body:not([data-scene=level]) #stick { opacity: .4; } /* menus only use SHOOT and
     .pair { --b: clamp(56px, 23dvh, 84px); }
   }
 }
-/* A phone on its side: no top bar at all. Back, sound, full screen and pause become four 40 x 40 buttons in the top right corner
-   (180 x 44 px with their margin), so the picture gets the full height. They stay above the paused curtain. */
+/* A phone on its side: no top bar at all. Back, sound, 3D, full screen and pause become 40 x 40 buttons in the top right corner
+   (at most 224 x 44 px with their margin), so the picture gets the full height. They stay above the paused curtain. */
 @media (orientation: landscape) and (max-height: 600px) {
   .bar { position: fixed; z-index: 7; top: 0; right: 0; height: auto; gap: 4px; padding: calc(var(--st) + 4px) calc(var(--sr) + 8px) 0 0; border: 0; background: none; pointer-events: none; }
   .bar .name { display: none; }
