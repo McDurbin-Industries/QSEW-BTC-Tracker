@@ -17,6 +17,7 @@ import { text, arcade, button, YELLOW, CREAM } from "../ui";
 import { brickTile, floorTile, bagCard, hangingLamp, BAGS, FRIES, POTATO, CHAR_BIG } from "../art";
 import { BAG_KEYS, type BagKey } from "../save";
 import { wasTapped, clearAll } from "../input";
+import { play, hush } from "../sound/engine";
 
 /** What the pick-up window is told: which bag, and how many Munchies are inside it. */
 export interface Handover { bag: BagKey; inside: number }
@@ -86,6 +87,10 @@ export class Pickup extends Phaser.Scene {
     const glint = this.add.image(WIN_X - 4, 204, "glint").setAlpha(0);
     this.tweens.add({ targets: glint, alpha: { from: 0, to: 1 }, scale: { from: 0.6, to: 2.2 }, angle: 90, duration: 420, yoyo: true, repeat: -1, repeatDelay: 500 });
     this.hint = [glint];
+    // The bell on the ledge, and something moving in the bag.
+    play("orderUp", { delay: 0.2, tag: "window" });
+    [1.3, 3.1].forEach(delay => play("rustle", { delay, tag: "window" }));
+    this.events.once("shutdown", () => hush("window"));
     this.grabButton = button(this, WIN_X, 322, 340, 60, "Grab the bag!", () => this.grab(), undefined, 20);
     win.setInteractive({ useHandCursor: true }).on("pointerup", () => this.grab());
   }
@@ -98,6 +103,10 @@ export class Pickup extends Phaser.Scene {
     this.hint.forEach(o => o.destroy()); this.hint = [];
     this.grabButton?.destroy(); this.grabButton = null;
     vibrate([20, 40, 30]);
+    hush("window");
+    play("grabBag");
+    play(({ common: "bagCommon", rare: "bagRare", epic: "bagEpic", legendary: "bagLegendary" } as const)[this.h.bag], { delay: 0.16 });
+    if (this.h.inside) play("coins", { delay: 0.75 });
 
     // A flash, then the bag on its card, the way the team's page shows the four bags.
     const flash = this.add.rectangle(WIN_X, 170, 1080, H, 0xffffff, 0.7).setDepth(5);

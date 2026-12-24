@@ -62,8 +62,8 @@ export class Hud extends Phaser.Scene {
   }
 
   // Top-left corner, pushed in past any camera hole or rounded corner.
-  // The top-right 190 x 64 of the screen is left empty on purpose: on a phone held sideways the page's back,
-  // full screen and pause buttons float there. (15 hearts end 400 pixels in; the narrowest sideways view is over 700 wide.)
+  // The top-right 240 x 64 of the screen is left empty on purpose: on a phone held sideways the page's back,
+  // sound, full screen and pause buttons float there. (15 hearts end 400 pixels in; the narrowest sideways view is over 700 wide.)
   private layout() {
     const safe = safeInsets(this);
     const x0 = 14 + safe.l, y0 = 10 + safe.t;

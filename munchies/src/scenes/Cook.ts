@@ -13,6 +13,7 @@ import { text, arcade, button, CREAM, YELLOW } from "../ui";
 import { paperBox, inkBox, brickTile, stoneFloor, hangingLamp, FRIES } from "../art";
 import { wasTapped, clearAll } from "../input";
 import { load, levelOf } from "../save";
+import { play, feed } from "../sound/engine";
 import type { Result } from "./Level";
 
 const PULLS = 3;
@@ -72,6 +73,7 @@ export class Cook extends Phaser.Scene {
       arcade(this, BAR_X + BAR_W / 2, 128, "NOTHING\nTO FRY!", 24, BURNT_RED, "center");
       text(this, BAR_X + BAR_W / 2, 214, "Potato Chef is waiting...", 16, CREAM, "center");
       this.done = true;
+      play("noFood");
       this.time.delayedCall(1300, () => this.serve());
       return;
     }
@@ -86,7 +88,7 @@ export class Cook extends Phaser.Scene {
 
     // The big button is the obvious thing to press, but the whole picture works: a press anywhere pulls the basket,
     // and it pulls the moment the finger lands (not when it lifts), because this is a timing game.
-    button(this, BAR_X + BAR_W / 2, 300, BAR_W, 64, "Pull!", () => { /* the press-anywhere handler below does the pull */ }, undefined, 24);
+    button(this, BAR_X + BAR_W / 2, 300, BAR_W, 64, "Pull!", () => { /* the press-anywhere handler below does the pull */ }, undefined, 24, false);
     this.input.on("pointerdown", () => this.tryPull());
     // Bubbles in the oil.
     this.time.addEvent({ delay: 260, loop: true, callback: () => this.bubble() });
@@ -209,6 +211,7 @@ export class Cook extends Phaser.Scene {
   update(_t: number, delta: number) {
     this.age += delta;
     const jump = wasTapped("jump"), shoot = wasTapped("shoot"); // read both, so neither is left over for the next screen
+    if (this.r.spuds) feed("fryer");                          // the oil bubbles for as long as this screen is up
     if (this.done) return;
     this.pos += this.dir * this.zone.speed * (delta / 1000);
     if (this.pos >= 1) { this.pos = 1; this.dir = -1; }
@@ -231,6 +234,8 @@ export class Cook extends Phaser.Scene {
     else { q = Math.round(Math.max(0, 60 * (1 - (-off - half) / (center - half)))); label = "Raw!"; }
     this.pulls.push(q); this.labels.push(label);
     vibrate(10);
+    play("basketUp");
+    play(label === "Golden!" ? "golden" : label === "Burnt!" ? "overdone" : "raw", { delay: 0.13 });
 
     // The basket comes up out of the oil and shows how it went: dark when burnt, pale when raw.
     const b = this.basket;

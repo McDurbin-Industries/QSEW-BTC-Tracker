@@ -2,6 +2,7 @@
 // Look: the Munchies team's site: yellow arcade lettering with a dark outline, red buttons with yellow text.
 
 import Phaser from "phaser";
+import { play } from "./sound/engine";
 export { H } from "./view";
 
 export const ARCADE_FONT = "'Press Start 2P', monospace"; // pixel arcade letters (SIL Open Font License 1.1)
@@ -34,8 +35,9 @@ export function arcade(scene: Phaser.Scene, x: number, y: number, s: string, siz
 /**
  * Red arcade button with yellow letters. Tap or click it. Pass another colour for a quieter button (letters turn dark).
  * For phones, make buttons at least 56 tall. size is the letter size (defaults to a third of the height, 16 at most).
+ * clicks: false for a button whose press makes a sound of its own.
  */
-export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onPress: () => void, color = 0xd2322a, size = Math.min(16, Math.floor(h / 3))) {
+export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onPress: () => void, color = 0xd2322a, size = Math.min(16, Math.floor(h / 3)), clicks = true) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   const red = color === 0xd2322a;
@@ -55,8 +57,8 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   draw(false);
   c.setSize(w + 20, h + 16); // a finger is less exact than a mouse: the touchable area is a little bigger than the drawn button
   c.setInteractive({ useHandCursor: true });
-  c.on("pointerdown", () => draw(true));
+  c.on("pointerdown", () => { draw(true); if (clicks) play("press"); });
   c.on("pointerout", () => draw(false));
-  c.on("pointerup", () => { draw(false); onPress(); });
+  c.on("pointerup", () => { draw(false); if (clicks) play("release"); onPress(); });
   return c;
 }

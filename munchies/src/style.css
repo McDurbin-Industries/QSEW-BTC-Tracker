@@ -3,7 +3,7 @@
    Four layouts, in this order below:
      1. Upright phone: top bar, the picture (a 3:2 box across the screen), then big thumb controls filling the rest.
      2. Sideways: the picture fills the whole stage and see-through thumb controls float over its bottom corners.
-        On a phone the top bar shrinks to three small buttons in the top right corner.
+        On a phone the top bar shrinks to four small buttons in the top right corner.
      3. Half-folded phone (Flex mode): picture on the top half, controls on the bottom half.
      4. Computer with a mouse: no thumb controls. */
 :root { --bg: #0b0916; --panel: #1f1838; --arm: #33295c; --line: #3a2f63; --text: #f4efe6; --dim: #b9b2d0; --gold: #ffd23f; --red: #d2322a; --ink: #14121a;
@@ -43,7 +43,7 @@ body { display: flex; flex-direction: column; }
 .bar .tools { flex: 0 0 auto; display: flex; }
 /* Pause only means something during the shift and the frying. On the other screens the button hides (its space stays, so nothing jumps about). */
 body:not([data-scene=level]):not([data-scene=cook]) #pauseBtn { visibility: hidden; }
-@media (max-width: 359px) { .bar .name em { display: none; } }      /* very narrow phones: no room for the "prototype" tag */
+@media (max-width: 419px) { .bar .name em { display: none; } }      /* upright phones: four buttons leave no room for the "prototype" tag */
 @media (min-width: 560px) { .bar .back .lbl { display: inline; } }  /* wide screens: the back arrow gets its word */
 
 /* ---------- The stage: the picture, a tip, and the thumb controls ---------- */
@@ -128,8 +128,8 @@ body:not([data-scene=level]) #stick { opacity: .4; } /* menus only use SHOOT and
     .pair { --b: clamp(56px, 23dvh, 84px); }
   }
 }
-/* A phone on its side: no top bar at all. Back, full screen and pause become three 40 x 40 buttons in the top right corner
-   (136 x 44 px with their margin), so the picture gets the full height. They stay above the paused curtain. */
+/* A phone on its side: no top bar at all. Back, sound, full screen and pause become four 40 x 40 buttons in the top right corner
+   (180 x 44 px with their margin), so the picture gets the full height. They stay above the paused curtain. */
 @media (orientation: landscape) and (max-height: 600px) {
   .bar { position: fixed; z-index: 7; top: 0; right: 0; height: auto; gap: 4px; padding: calc(var(--st) + 4px) calc(var(--sr) + 8px) 0 0; border: 0; background: none; pointer-events: none; }
   .bar .name { display: none; }

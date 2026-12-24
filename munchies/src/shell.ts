@@ -3,6 +3,7 @@
 
 import type Phaser from "phaser";
 import { clearAll } from "./input";
+import { play, soundOn, setSound } from "./sound/engine";
 
 /**
  * Tells the page which game screen is showing ("menu", "level", "cook", "verdict"), so the page can show or hide
@@ -40,7 +41,7 @@ export async function toggleFullscreen(): Promise<void> {
   } catch { /* the browser said no (some phones, some settings): the game still plays in the page */ }
 }
 
-/** Wires the page's own buttons (pause, full screen) to the game. */
+/** Wires the page's own buttons (sound, pause, full screen) to the game. */
 export function wirePage(game: Phaser.Game) {
   // ---------- Pause ----------
   // Freezes the shift or the frying and covers the stage with "Paused. Tap to carry on".
@@ -71,13 +72,26 @@ export function wirePage(game: Phaser.Game) {
     clearAll();
     showPaused(false);
   };
-  const togglePause = () => { if (PAUSABLE.some(k => game.scene.isPaused(k))) resume(); else pause(); };
+  const togglePause = () => { if (PAUSABLE.some(k => game.scene.isPaused(k))) { play("resume"); resume(); } else { play("pause"); pause(); } };
   pauseBtn?.addEventListener("click", () => { togglePause(); pauseBtn.blur(); });
-  pausedBox?.addEventListener("click", resume);
+  pausedBox?.addEventListener("click", () => { play("resume"); resume(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
   try { screen.orientation?.addEventListener("change", pause); } catch { /* very old browsers: no automatic pause on turning */ }
   // Menu and results screens have nothing to pause, so the paused look is cleared there.
   game.events.on("step", () => { if (document.body.classList.contains("is-paused") && !PAUSABLE.some(k => game.scene.isPaused(k))) showPaused(false); });
+
+  // ---------- Sound on or off (remembered on this device) ----------
+  const sndBtn = document.getElementById("sndBtn") as HTMLButtonElement | null;
+  const syncSnd = () => {
+    if (!sndBtn) return;
+    const on = soundOn();
+    sndBtn.setAttribute("aria-pressed", String(!on)); // lit up while the sound is off
+    sndBtn.setAttribute("aria-label", on ? "Sound is on. Turn it off" : "Sound is off. Turn it on");
+    sndBtn.title = on ? "Sound on" : "Sound off";
+  };
+  sndBtn?.addEventListener("click", () => { setSound(!soundOn()); syncSnd(); play("soundOn"); sndBtn.blur(); });
+  syncSnd();
+  document.querySelectorAll(".bar .back, #fsBtn").forEach(b => b.addEventListener("pointerdown", () => play("press")));
 
   // ---------- Full screen ----------
   // The button is only shown where the browser can do it (not on iPhones, for example).
