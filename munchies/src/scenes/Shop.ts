@@ -1,38 +1,32 @@
-// The shop: spend Munchies on gear and aprons, and see what you already have.
-// Tap a tile to read about it. The button on the right buys it or puts it on.
+// The shop: spend Munchies on gear, and see what you already have.
+// Tap a tile to read about it. The button on the card buys it.
 // Every rule (prices, levels, what a thing does) is in gear.ts; this file only draws and listens.
 //
 // Made for a phone, inside the 540 x 360 safe area like the other menu screens (see view.ts):
-//   top row    GEAR:   toothpick spear, the hidden item, and the three things sold for Munchies
-//   next row   APRONS: all eight, with Fries Guy trying on the one you tap
-//   the card:  what the tapped thing is, and the button for it
-//   bottom:    BACK and START
+//   the row of tiles: hot sauce, the hidden item, and the three things sold for Munchies
+//   the card:         what the tapped thing is, and the button for it
+//   bottom:           BACK and START
 
 import Phaser from "phaser";
 import { uiCamera, H, SAFE_W } from "../view";
 import { markScene, vibrate } from "../shell";
 import { text, arcade, button, YELLOW, CREAM, DIM } from "../ui";
-import { paperBox, brickTile, wornChef, FRIES, CHAR_FULL } from "../art";
-import { load, store, levelOf, APRONS, type Save } from "../save";
-import {
-  GEAR, APRON_PRICE, SPEAR_LEVEL, MAGNET_LEVEL, MUNCHIES_LEVEL,
-  canBuyGear, buyGear, canBuyApron, buyApron, wearApron, type ShopKey, type Buy,
-} from "../gear";
+import { paperBox, brickTile } from "../art";
+import { load, store, levelOf, type Save } from "../save";
+import { GEAR, SAUCE_LEVEL, TONGS_LEVEL, MUNCHIES_LEVEL, canBuyGear, buyGear, type ShopKey, type Buy } from "../gear";
 import { wasTapped } from "../input";
 
-const TILE = 60, STEP = 66;                 // a tile, and the distance from one tile to the next
-const GEAR_X = 14, GEAR_Y = 60;
-const APRON_X = 9, APRON_Y = 144;
-const CARD_Y = 212, CARD_H = 78;
-const ACT_X = 444, ACT_Y = 263;             // middle of the button (or the plate) on the card
+const TILE = 92, STEP = 104;                // a tile, and the distance from one tile to the next
+const GEAR_X = 16, GEAR_Y = 58;
+const CARD_Y = 176, CARD_H = 104;
+const ACT_X = 440, ACT_Y = 240;             // middle of the button (or the plate) on the card
 const QUIET = 0xc9c3b5, FAINT = "#8f88ad", WARN = "#ff8a6a";
+const ICON: Record<string, string> = { sauce: "icoSauce", tongs: "icoTongs", mitts: "icoMitts", drink: "icoDrink", torch: "icoTorch" };
 
 // What a tile shows under its picture.
 interface Look { tag: string; tagColor: string; tick: boolean; locked: boolean; faded: boolean }
 // What the card says about the tapped tile.
 interface Info { title: string; body: string; note?: string; press?: { label: string; quiet: boolean; run: () => void }; plate?: string }
-
-const apronOf = (id: string) => (id.startsWith("apron") ? Number(id.slice(5)) : -1);
 
 export class Shop extends Phaser.Scene {
   constructor() { super("shop"); }
@@ -42,8 +36,6 @@ export class Shop extends Phaser.Scene {
   private spots = new Map<string, { x: number; y: number }>();
   private frame!: Phaser.GameObjects.Graphics;
   private detail: Phaser.GameObjects.GameObject[] = [];
-  private you!: Phaser.GameObjects.Image;
-  private tryOn!: Phaser.GameObjects.Text;
   private purse: Phaser.GameObjects.Text | null = null;
   private opening: { pick?: string; bought?: boolean } = {};
 
@@ -76,16 +68,9 @@ export class Shop extends Phaser.Scene {
       text(this, 138, 12, `Munchies start at level ${MUNCHIES_LEVEL}.`, 16, DIM);
     }
 
-    // ----- The two rows of tiles -----
-    arcade(this, 14, 41, "GEAR", 12);
-    ["spear", "magnet", ...GEAR.map(x => x.key)].forEach((id, i) => this.tile(g, id, GEAR_X + i * STEP, GEAR_Y));
-    arcade(this, 14, 125, "APRONS", 12);
-    APRONS.forEach((_, i) => this.tile(g, "apron" + i, APRON_X + i * STEP, APRON_Y));
-
-    // Fries Guy, standing on a little shelf, wearing the apron you are looking at.
-    paperBox(g, 420, 134, 112, 6, 0x9aa3ad, false);
-    this.you = this.add.image(476, 135, wornChef(this, this.save.apron).stand).setOrigin(0.5, FRIES.oy).setScale(CHAR_FULL);
-    this.tryOn = arcade(this, 426, 84, "TRY\nON", 12, FAINT, "right").setVisible(false);
+    // ----- The row of tiles -----
+    arcade(this, 16, 40, "GEAR", 12);
+    ["sauce", "tongs", ...GEAR.map(x => x.key)].forEach((id, i) => this.tile(g, id, GEAR_X + i * STEP, GEAR_Y));
 
     // ----- The card, the frame round the tapped tile, and the bottom buttons -----
     paperBox(g, 9, CARD_Y, 522, CARD_H, 0x221a40, false);
@@ -93,10 +78,10 @@ export class Shop extends Phaser.Scene {
     button(this, 84, 326, 150, 54, "Back", () => this.scene.start("menu"), QUIET, 16);
     button(this, 352, 326, 348, 54, "Start", () => this.scene.start("level"), 0xd2322a, 20);
 
-    // Start on the tile you just dealt with; otherwise on the first thing still for sale; otherwise on the spear.
+    // Start on the tile you just dealt with; otherwise on the first thing still for sale; otherwise on the hot sauce.
     const want = this.opening.pick && this.spots.has(this.opening.pick) ? this.opening.pick
-      : this.lvl >= MUNCHIES_LEVEL ? (GEAR.find(x => !this.save.gear[x.key])?.key ?? "spear")
-      : "spear";
+      : this.lvl >= MUNCHIES_LEVEL ? (GEAR.find(x => !this.save.gear[x.key])?.key ?? "sauce")
+      : "sauce";
     this.pick(want);
 
     if (this.opening.bought) { // a little celebration on the tile you just bought
@@ -114,26 +99,20 @@ export class Shop extends Phaser.Scene {
   private tile(g: Phaser.GameObjects.Graphics, id: string, x: number, y: number) {
     this.spots.set(id, { x, y });
     const look = this.look(id);
-    paperBox(g, x, y, TILE, TILE, look.tick || look.tag === "ON" ? 0x3a2f63 : 0x2a2247, false);
-    const pic = this.picture(id, x + TILE / 2, y + 22);
+    paperBox(g, x, y, TILE, TILE, look.tick ? 0x3a2f63 : 0x2a2247, false);
+    const pic = this.picture(id, x + TILE / 2, y + 36);
     if (look.faded) pic.setAlpha(0.4);
-    if (look.locked) this.add.image(x + TILE - 10, y + 11, "menuLock");
-    if (look.tick) this.add.image(x + TILE / 2, y + 49, "tick");
-    else arcade(this, x + TILE / 2, y + 43, look.tag, 12, look.tagColor, "center");
+    if (look.locked) this.add.image(x + TILE - 12, y + 13, "menuLock");
+    if (look.tick) this.add.image(x + TILE / 2, y + 78, "tick");
+    else arcade(this, x + TILE / 2, y + 71, look.tag, 12, look.tagColor, "center");
     // The touchable area is a little bigger than the drawn tile: fingers are less exact than a mouse.
-    this.add.zone(x + TILE / 2, y + TILE / 2, STEP, TILE + 8).setInteractive({ useHandCursor: true }).on("pointerup", () => this.pick(id));
+    this.add.zone(x + TILE / 2, y + TILE / 2, STEP, TILE + 10).setInteractive({ useHandCursor: true }).on("pointerup", () => this.pick(id));
   }
 
   private picture(id: string, cx: number, cy: number): Phaser.GameObjects.Image | Phaser.GameObjects.Text {
-    const a = apronOf(id);
-    if (a >= 0) return this.add.image(cx, cy, "menuApron" + a).setScale(1.15);
-    switch (id) {
-      case "spear": return this.add.image(cx, cy, "spear").setAngle(-40).setScale(0.8);
-      case "magnet": return this.save.gear.magnet ? this.add.image(cx, cy, "magnet") : arcade(this, cx, cy - 13, "?", 24, CREAM, "center");
-      case "foil": return this.add.image(cx, cy, "heartFoil").setScale(2);
-      case "hook": return this.add.image(cx, cy, "hookIcon").setScale(0.8);
-      default: return this.add.image(cx, cy, "matchIcon").setScale(0.74);
-    }
+    // The hidden thing is a question mark until you have found it.
+    if (id === "tongs" && !this.save.gear.tongs) return arcade(this, cx, cy - 16, "?", 32, CREAM, "center");
+    return this.add.image(cx, cy, ICON[id]).setScale(2);
   }
 
   private priceLook(price: number, can: Buy): Look {
@@ -143,17 +122,10 @@ export class Shop extends Phaser.Scene {
 
   private look(id: string): Look {
     const s = this.save, yours: Look = { tag: "", tagColor: CREAM, tick: true, locked: false, faded: false };
-    const a = apronOf(id);
-    if (a >= 0) {
-      if (s.apron === a) return { tag: "ON", tagColor: YELLOW, tick: false, locked: false, faded: false };
-      if (s.aprons[a]) return yours;
-      if (this.lvl < APRONS[a].level) return { tag: "L" + APRONS[a].level, tagColor: FAINT, tick: false, locked: true, faded: true };
-      return this.priceLook(APRON_PRICE[a], canBuyApron(s, a));
-    }
-    if (id === "spear") return this.lvl >= SPEAR_LEVEL ? yours : { tag: "L" + SPEAR_LEVEL, tagColor: FAINT, tick: false, locked: true, faded: true };
-    if (id === "magnet") {
-      if (s.gear.magnet) return yours;
-      return { tag: this.lvl >= MAGNET_LEVEL ? "FIND" : "L" + MAGNET_LEVEL, tagColor: this.lvl >= MAGNET_LEVEL ? CREAM : FAINT, tick: false, locked: false, faded: false };
+    if (id === "sauce") return this.lvl >= SAUCE_LEVEL ? yours : { tag: "L" + SAUCE_LEVEL, tagColor: FAINT, tick: false, locked: true, faded: true };
+    if (id === "tongs") {
+      if (s.gear.tongs) return yours;
+      return { tag: this.lvl >= TONGS_LEVEL ? "FIND" : "L" + TONGS_LEVEL, tagColor: this.lvl >= TONGS_LEVEL ? CREAM : FAINT, tick: false, locked: false, faded: false };
     }
     const item = GEAR.find(x => x.key === id)!;
     return s.gear[item.key] ? yours : this.priceLook(item.price, canBuyGear(s, item.key));
@@ -168,25 +140,16 @@ export class Shop extends Phaser.Scene {
       : can === "poor" ? { note: `NEED ${price - s.munchies} MORE`, press: { label: "Buy " + price, quiet: true, run: () => this.no() } }
       : { plate: "LEVEL " + level };
 
-    const a = apronOf(id);
-    if (a >= 0) {
-      const apron = APRONS[a], title = apron.name.toUpperCase() + " APRON";
-      if (s.apron === a) return { title, body: "You are wearing it. Aprons change your look only.", plate: "WEARING" };
-      if (s.aprons[a]) return { title, body: "Yours. Aprons change your look only.", press: { label: "Wear", quiet: false, run: () => this.wear(a) } };
-      const can = canBuyApron(s, a);
-      const body = can === "level" ? `Looks only. Reach level ${apron.level} first, then it costs ${APRON_PRICE[a]} Munchies.` : "Looks only. Tap it to see it on Fries Guy.";
-      return { title, body, ...buying(APRON_PRICE[a], can, apron.level, () => this.buy(id)) };
+    if (id === "sauce") {
+      return this.lvl >= SAUCE_LEVEL
+        ? { title: "HOT SAUCE", body: "Your squirts hit twice as hard and go through up to 3 pests.", plate: "YOURS" }
+        : { title: "HOT SAUCE", body: `Free. Potato Chef hands it over at level ${SAUCE_LEVEL}.`, plate: "LEVEL " + SAUCE_LEVEL };
     }
-    if (id === "spear") {
-      return this.lvl >= SPEAR_LEVEL
-        ? { title: "TOOTHPICK SPEAR", body: "Your shots hit twice as hard and go through up to 3 pests.", plate: "YOURS" }
-        : { title: "TOOTHPICK SPEAR", body: `Free. Potato Chef hands it over at level ${SPEAR_LEVEL}.`, plate: "LEVEL " + SPEAR_LEVEL };
-    }
-    if (id === "magnet") {
-      if (s.gear.magnet) return { title: "FRIDGE MAGNET", body: "Crumbs near you fly into your hands.", plate: "YOURS" };
-      return this.lvl >= MAGNET_LEVEL
+    if (id === "tongs") {
+      if (s.gear.tongs) return { title: "TONGS", body: "Potatoes near you jump into your hands.", plate: "YOURS" };
+      return this.lvl >= TONGS_LEVEL
         ? { title: "???", body: "Hidden somewhere in the kitchen. Not for sale. Keep your eyes open.", plate: "FIND IT" }
-        : { title: "???", body: `Something will be hidden in the kitchen from level ${MAGNET_LEVEL}.`, plate: "LEVEL " + MAGNET_LEVEL };
+        : { title: "???", body: `Something will be hidden in the kitchen from level ${TONGS_LEVEL}.`, plate: "LEVEL " + TONGS_LEVEL };
     }
     const item = GEAR.find(x => x.key === id)!;
     if (s.gear[item.key]) return { title: item.name.toUpperCase(), body: item.does, plate: "YOURS" };
@@ -199,41 +162,28 @@ export class Shop extends Phaser.Scene {
       .fillRect(at.x - 4, at.y - 4, TILE + 8, 3).fillRect(at.x - 4, at.y + TILE + 1, TILE + 8, 3)
       .fillRect(at.x - 4, at.y - 4, 3, TILE + 8).fillRect(at.x + TILE + 1, at.y - 4, 3, TILE + 8);
 
-    // Fries Guy tries on the apron you tapped; for anything else he wears his own.
-    const a = apronOf(id), shown = a >= 0 ? a : this.save.apron;
-    this.you.setTexture(wornChef(this, shown).stand);
-    this.tryOn.setVisible(shown !== this.save.apron);
-
     this.detail.forEach(o => o.destroy());
     this.detail = [];
     const info = this.info(id);
-    this.detail.push(arcade(this, 20, CARD_Y + 8, info.title, 12));
-    if (info.note) this.detail.push(arcade(this, 524, CARD_Y + 8, info.note, 12, WARN, "right"));
-    this.detail.push(text(this, 20, CARD_Y + 25, info.body, 16, CREAM).setWordWrapWidth(330));
+    this.detail.push(arcade(this, 22, CARD_Y + 10, info.title, 16));
+    if (info.note) this.detail.push(arcade(this, 522, CARD_Y + 12, info.note, 12, WARN, "right"));
+    this.detail.push(text(this, 22, CARD_Y + 36, info.body, 17, CREAM).setWordWrapWidth(318));
     if (info.press) {
       const p = info.press;
-      this.detail.push(button(this, ACT_X, ACT_Y, 164, 46, p.label, p.run, p.quiet ? QUIET : 0xd2322a, 16));
+      this.detail.push(button(this, ACT_X, ACT_Y, 164, 52, p.label, p.run, p.quiet ? QUIET : 0xd2322a, 16));
     } else if (info.plate) {
       const plate = this.add.graphics();
-      paperBox(plate, ACT_X - 82, ACT_Y - 22, 164, 44, 0x2a2247, false);
-      this.detail.push(plate, arcade(this, ACT_X, ACT_Y - 6, info.plate, 12, info.plate === "YOURS" || info.plate === "WEARING" ? "#6fcf4a" : FAINT, "center"));
+      paperBox(plate, ACT_X - 82, ACT_Y - 24, 164, 48, 0x2a2247, false);
+      this.detail.push(plate, arcade(this, ACT_X, ACT_Y - 6, info.plate, 12, info.plate === "YOURS" ? "#6fcf4a" : FAINT, "center"));
     }
   }
 
-  // ---------- Buying and wearing ----------
+  // ---------- Buying ----------
 
   private buy(id: string) {
-    const a = apronOf(id);
-    const r = a >= 0 ? buyApron(this.save, a) : buyGear(this.save, id as ShopKey);
-    if (r !== "ok") { this.no(); return; }
+    if (buyGear(this.save, id as ShopKey) !== "ok") { this.no(); return; }
     store(this.save);
     this.scene.restart({ pick: id, bought: true }); // draw the whole shop again with the new state
-  }
-
-  private wear(a: number) {
-    if (!wearApron(this.save, a)) return;
-    store(this.save);
-    this.scene.restart({ pick: "apron" + a });
   }
 
   /** Not enough Munchies: a buzz, and the number at the top flashes. */

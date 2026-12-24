@@ -1,7 +1,7 @@
 // Fries Guy and Potato Chef: the Munchies team's own characters.
 // These pixel maps were copied square by square from the owner's screen recording of the team's page
 // (fries-project.vercel.app), where each art pixel is drawn 6 or 7 screen pixels wide. One letter is one art pixel;
-// "." is see-through.
+// "." is see-through. (The team's other drawings, like the bags and the pick-up window, are in teamart.ts.)
 //
 // How they were made (2026-12-23), in case they ever need making again: still frames of the recording were averaged
 // to remove video noise; each art pixel was read from the middle of its block of screen pixels; the character was
@@ -15,7 +15,6 @@
 //   - Standing Fries Guy and Potato Chef are the team's drawings, as shown on their page.
 //   - Ducking Fries Guy is ours: the same pixels with his knees bent and his head pulled down, because the game needs
 //     a ducking pose and the team's page has none.
-//   - The apron cloth has its own letters (see "cloth"), so the game can dye the apron in the colours a player earns.
 
 export interface Sprite {
   w: number; h: number;
@@ -24,9 +23,6 @@ export interface Sprite {
   pal: Record<string, string>;
   rows: string[];
 }
-
-/** Letters used only for Fries Guy's apron cloth, lightest first. */
-export const CLOTH = "wyx";
 
 const FRIES_PAL: Record<string, string> = { "0": "#020004", "1": "#1f1d31", "2": "#f2ecf5", "3": "#cf0000", "4": "#16141e", "5": "#b5b9ca", "6": "#fdd204", "7": "#a59cb3", "8": "#d3cee1", "9": "#f1b201", a: "#c3790f", b: "#3a3c69", c: "#7a0000", d: "#fddd52", e: "#9a5d28", f: "#a30001", g: "#27294d", h: "#4d5064", i: "#7f849b", j: "#c6884c", k: "#d4c043", l: "#6c3918", m: "#797087", n: "#5d3b25", o: "#910002", p: "#585584", q: "#3e3b48", r: "#080b18", s: "#c7c0c4", t: "#e6e2e4", u: "#b67c22", v: "#d74644", w: "#f2ecf5", x: "#a59cb3", y: "#d3cee1" };
 
@@ -237,50 +233,6 @@ export const FRIES_GUY_DUCK: Sprite = {
     "..........................0ejen..0.....................................",
     "..........................0ejel........................................",
     "...........................0jel........................................",
-  ],
-};
-
-/** Fries Guy's head on its own: the small picture that stands for one life. */
-export const FRIES_HEAD: Sprite = {
-  w: 35, h: 37, footX: 17.5, footY: 37, pal: FRIES_PAL,
-  rows: [
-    ".........444..4444.................",
-    "........4dd4.4ddd0...4444..........",
-    ".......49dd4.r9dd4..4ddd4..404.....",
-    ".......499661996664.49dd404ddd4....",
-    "....41419966a996661119dd4br9dd4....",
-    "....4ddda966a9966aaa9966r199664....",
-    "....49dd6a6aaaa6addda9669a966u0....",
-    ".....0966a9adddaa9dda9669a966a4040.",
-    ".....4966a9a9ddaa966a966a9966u4ddd4",
-    "4144449966aa966ua966a966a9669u99dd4",
-    "49ddd49966aa9966a966aaa6aaaaa999661",
-    "49966aa9966aa966a96adddaaddda99664.",
-    ".1a966a9966aa966a96a6dda66ddu9660..",
-    "..49660000000966a9ad699a6999a6000..",
-    "..0000ooffff0966a9a669a6699a60ff0..",
-    "..0ccckkkkkkf0966u6699a6699arfkk0..",
-    "..0ukkccffffkf006a699a6699a0fkff0..",
-    "..0cccccff333kff00699u69900fkfff0..",
-    "..0cccccff3333kkff0000000ffkffff0..",
-    "..0ccccccf333333kkfffffffkk33ff0...",
-    "...0cccccf33333333kkkkkkk33333f0...",
-    "...0cccccf33333333333333333333f0...",
-    "...0cccccf33333333333333333333f0...",
-    "...0cccccf3300000000033330000000...",
-    "...0000000000t4t4444000000t4t440...",
-    "...0ccc0000004t4t4440000004t4t40...",
-    "...0cccccfooo04t4440ooooo044t400...",
-    "....0ccccf333o00000333333f00000....",
-    "....0ccccf3333ooooo3333333oooc0....",
-    "....0ccccf333333333333333333330....",
-    "....0ccccc333333333333333333330....",
-    "....0ccccc333333330000000222222f...",
-    ".....00000333333333333333333330....",
-    "..........00033333333333333330.....",
-    ".............0000003333333000......",
-    "...................0333330.........",
-    "....................00000..........",
   ],
 };
 
