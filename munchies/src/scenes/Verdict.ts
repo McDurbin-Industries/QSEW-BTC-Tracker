@@ -16,6 +16,7 @@ import { paperBox, brickTile, CHAR_BIG } from "../art";
 import { load, store, levelOf, xpForLevel, MAX_LEVEL, type BagKey } from "../save";
 import { wasTapped, clearAll } from "../input";
 import { SAUCE_LEVEL, TONGS_LEVEL, MUNCHIES_LEVEL, BAG_MUNCHIES } from "../gear";
+import { play, speak, hush } from "../sound/engine";
 import type { Dish } from "./Cook";
 import type { Result } from "./Level";
 import type { Handover } from "./Pickup";
@@ -201,6 +202,17 @@ export class Verdict extends Phaser.Scene {
       arcade(this, LEFT, 170, "OUT OF\nHEARTS", 12, DIM, "center");
       for (let i = 0; i < 5; i++) this.add.image(LEFT + (i - 2) * 22, BAG_Y, "heartOff").setScale(1.5);
     }
+
+    // What you hear: the points, then Potato Chef giving his opinion, then the bag (or no bag). Leaving the screen cuts him off.
+    let t = 0.1;
+    const then = (name: "xp" | "levelUp" | "coins" | "hotSauce" | "rustle" | "noBag", wait: number) => { play(name, { delay: t, tag: "voice" }); t += wait; };
+    then("xp", 0.32);
+    if (munchies) then("coins", 0.4);
+    if (after > before) then("levelUp", 0.6);
+    if (news === "sauce") then("hotSauce", 0.35);
+    t = speak(line, t) + 0.1;
+    if (bag) { then("rustle", 0.9); then("rustle", 0.9); } else if (!d.failed) then("noBag", 0);
+    this.events.once("shutdown", () => hush("voice"));
 
     // Big buttons. They wake up after a moment (see READY_AFTER), so a stray tap can't skip this screen.
     // With a bag earned, the way on is the pick-up window, where it is handed over.

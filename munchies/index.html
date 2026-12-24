@@ -23,7 +23,7 @@
   <script type="module" src="./src/main.ts"></script>
 </head>
 <body data-scene="boot">
-  <!-- Top bar. On a phone held sideways it shrinks to three small buttons in the top right corner. -->
+  <!-- Top bar. On a phone held sideways it shrinks to four small buttons in the top right corner. -->
   <header class="bar">
     <a class="ibtn back" href="../#projects" aria-label="Back to Projects">
       <span class="face">
@@ -33,6 +33,12 @@
     </a>
     <span class="name"><img src="./munchies-logo.png" alt="" width="24" height="24" /><b>Munchies</b><em>prototype</em></span>
     <span class="tools">
+      <button type="button" id="sndBtn" class="ibtn" aria-pressed="false" aria-label="Sound is on. Turn it off" title="Sound on">
+        <span class="face">
+          <svg class="i-off" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 6h3v4H2zM5 5h1v6H5zM6 4h1v8H6zM7 3h1v10H7zM10 6h1v4h-1zM12 4h1v1h1v6h-1v1h-1v-2h1V6h-1z"/></svg>
+          <svg class="i-on" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 6h3v4H2zM5 5h1v6H5zM6 4h1v8H6zM7 3h1v10H7zM10 6h1v1h-1zM11 7h1v2h-1zM12 6h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 5h1v1h-1zM13 10h1v1h-1zM9 5h1v1H9zM9 10h1v1H9z"/></svg>
+        </span>
+      </button>
       <button type="button" id="fsBtn" class="ibtn" aria-pressed="false" aria-label="Full screen" title="Full screen" hidden>
         <span class="face">
           <svg class="i-off" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg>

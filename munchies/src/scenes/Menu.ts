@@ -12,6 +12,7 @@ import { load, levelOf, xpForLevel, MAX_LEVEL, BAG_KEYS, TESTER } from "../save"
 import { paperBox, brickTile, stoneFloor, bagCard, hangingLamp, BAGS, FRIES, POTATO, CHAR_BIG } from "../art";
 import { MUNCHIES_LEVEL } from "../gear";
 import { wasTapped } from "../input";
+import { play } from "../sound/engine";
 
 const QUIET = 0xb9b2d0;   // colour of the two smaller buttons (pale purple, dark letters)
 const FLOOR_Y = 312;      // top of the stone floor that runs along the bottom, behind the panel
@@ -127,6 +128,7 @@ export class Menu extends Phaser.Scene {
 
   private openHow() {
     if (this.how.length) return;
+    play("open");
     const touch = isTouch();
     const rows: [string, string][] = touch ? [
       ["RUN", "Slide your left thumb on the pad."],
@@ -171,6 +173,7 @@ export class Menu extends Phaser.Scene {
   }
 
   private closeHow() {
+    play("close");
     this.how.forEach(o => o.destroy());
     this.how = [];
   }

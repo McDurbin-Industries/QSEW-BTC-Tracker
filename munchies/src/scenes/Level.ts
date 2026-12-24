@@ -22,6 +22,7 @@ import { paperBox, inkBox, stoneFloor, pixelTexture, tone, FRIES, CHAR_SMALL, ty
 import { load, store, levelOf, type BagKey } from "../save";
 import { kitOf, TONGS_LEVEL, HEARTS, type Kit } from "../gear";
 import { isDown, wasTapped, clearAll } from "../input";
+import { play, feed, type SoundName } from "../sound/engine";
 import { HUD_KEY, type HudState } from "./Hud";
 
 export const GROUND = 292;      // height of the kitchen floor on screen
@@ -212,6 +213,8 @@ export class Level extends Phaser.Scene {
   private flames!: Phaser.Physics.Arcade.Group;
   private nextFlame = 0;
   private drinkReady = true;    // the energy drink's extra jump works once per jump
+  // For the sounds: what was going on a moment ago, so each one plays when something starts and not all the time.
+  private was = { air: false, fallV: 0, skid: false, peek: false, step: 0, drumAir: false, drumV: 0, pit: false };
   private toast: HudState["toast"]; // a short message for the on-screen display (for example when you find something)
 
   create() {
@@ -220,7 +223,9 @@ export class Level extends Phaser.Scene {
     this.got = 0; this.popped = 0; this.ratsDone = new Set(); this.ending = false; this.ducking = false; this.hop = 0;
     this.charge = -1; this.lastGround = 0; this.duckSince = 0; this.peek = 0; this.camLeft = 0; this.riding = null; this.mountAfter = 0; this.drumRest = 0;
     this.nextFlame = 0; this.drinkReady = true; this.toast = undefined;
+    this.was = { air: false, fallV: 0, skid: false, peek: false, step: 0, drumAir: false, drumV: 0, pit: false };
     clearAll();
+    play("start");
 
     // What you own, read from the save.
     const save = load();
@@ -278,15 +283,18 @@ export class Level extends Phaser.Scene {
     this.physics.add.collider(this.shots, this.solids, s => this.splat(s as Img));
     this.physics.add.overlap(this.shots, this.pests, (s, e) => this.hitPest(s as Img, e as Spr));
     // A squirt of ketchup is stopped by a drop of grease; hot sauce bursts it and flies on.
-    this.physics.add.overlap(this.shots, this.drops, (s, d) => { if (!(s as Img).getData("seen")) (s as Img).destroy(); this.popDrop(d as Img); });
+    this.physics.add.overlap(this.shots, this.drops, (s, d) => { if (!(s as Img).getData("seen")) (s as Img).destroy(); this.popDrop(d as Img, "dripPop"); });
     // Blowtorch: its flames burn pests and burn off drops of grease.
     this.flames = this.physics.add.group({ allowGravity: false });
     this.physics.add.overlap(this.flames, this.pests, (_f, e) => this.burn(e as Spr));
-    this.physics.add.overlap(this.flames, this.drops, (_f, d) => this.popDrop(d as Img));
+    this.physics.add.overlap(this.flames, this.drops, (_f, d) => this.popDrop(d as Img, "dripPop"));
     this.physics.add.overlap(this.player, this.pests, () => this.hurt());
     // Hot grease burns, unless you have the oven mitts.
-    this.physics.add.overlap(this.player, this.drops, (_p, d) => { this.popDrop(d as Img); if (this.kit.mitts) this.puff(this.player.x, this.player.y - 30); else this.hurt(); });
-    this.physics.add.collider(this.drops, this.solids, d => this.popDrop(d as Img));
+    this.physics.add.overlap(this.player, this.drops, (_p, d) => {
+      this.popDrop(d as Img);
+      if (this.kit.mitts) { play("mitts"); this.puff(this.player.x, this.player.y - 30); } else this.hurt(true);
+    });
+    this.physics.add.collider(this.drops, this.solids, d => this.popDrop(d as Img, "dripLand"));
     this.physics.add.overlap(this.player, this.spuds, (_p, c) => this.collect(c as Phaser.Physics.Arcade.Image));
 
     DRIPS.forEach((x, i) => this.time.addEvent({ delay: 1500 + i * 170, startAt: i * 400, loop: true, callback: () => this.drip(x) }));
@@ -303,6 +311,7 @@ export class Level extends Phaser.Scene {
     this.time.delayedCall(450, () => {
       if (this.ending || this.toast) return;
       this.toast = { id: Date.now(), title: "ORDER UP!", text: "Grab the potatoes. Get them to the fryer." };
+      play("orderUp");
       this.tellHud();
     });
 
@@ -706,7 +715,7 @@ export class Level extends Phaser.Scene {
     else {
       // Duck: hold down while (nearly) still on the ground.
       const duck = onGround && D && !dir && Math.abs(body.velocity.x) < 40;
-      if (duck !== this.ducking) { this.ducking = duck; this.duckSince = time; if (duck) this.duckBody(); else this.standBody(); }
+      if (duck !== this.ducking) { this.ducking = duck; this.duckSince = time; if (duck) this.duckBody(); else this.standBody(); play("duck", { rate: duck ? 1 : 1.25, vol: duck ? 1 : 0.7 }); }
 
       // Momentum: speed builds up and runs down instead of starting and stopping at once.
       let vx = body.velocity.x;
@@ -724,11 +733,22 @@ export class Level extends Phaser.Scene {
       body.setVelocityX(vx);
       if (skidding && time >= this.nextPuff) { this.nextPuff = time + PUFF_SKID_MS; this.puff(p.x - dir * 10, p.y + 32); }
 
+      if (skidding && !this.was.skid && Math.abs(vx) > 60) play("skid");
+      this.was.skid = skidding;
+      // Landing: louder the faster he comes down.
+      if (onGround && this.was.air && this.was.fallV > 110) play("land", { vol: Phaser.Math.Clamp(this.was.fallV / 420, 0.4, 1) });
+      this.was.air = !onGround;
+      this.was.fallV = onGround ? 0 : body.velocity.y;
+
       this.jumpControl(time, dt, onGround, body);
 
       // Fries Guy bobs from side to side as he runs, and leans back when he skids.
-      if (Math.abs(vx) > 20 && onGround) { this.hop += delta * 0.022; p.setAngle(skidding ? -dir * 10 : Math.sin(this.hop) * 6); }
-      else { this.hop = 0; p.setAngle(0); }
+      if (Math.abs(vx) > 20 && onGround) {
+        this.hop += delta * 0.022; p.setAngle(skidding ? -dir * 10 : Math.sin(this.hop) * 6);
+        const step = Math.floor(this.hop / Math.PI + 0.5);     // one foot each time he tips over to the other side
+        if (step !== this.was.step && !skidding) play("step", { vol: 0.5 + 0.5 * Math.abs(vx) / RUN });
+        this.was.step = step;
+      } else { this.hop = 0; this.was.step = 0; p.setAngle(0); }
     }
     this.updateCamera(time, dt);
 
@@ -743,12 +763,18 @@ export class Level extends Phaser.Scene {
 
     if (isDown("shoot") && time >= this.nextShot) { this.nextShot = time + SHOT_GAP; this.shoot(ang, shoulderY); }
     if (this.kit.torch && isDown("shoot") && time >= this.nextFlame) { this.nextFlame = time + TORCH_GAP; this.flame(ang, shoulderY); }
+    if (this.kit.torch && isDown("shoot")) feed("torch");
     wasTapped("shoot");
     if (this.kit.tongs) this.pullSpuds(dt);
 
     this.movePests(delta);
     this.releaseRats();
+    this.hearKitchen();
 
+    // Going over the edge of a pit: a falling whistle. Then the bottom.
+    const pit = p.y > GROUND - 8 && !onGround;
+    if (pit && !this.was.pit) play("fall");
+    this.was.pit = pit;
     // Fell into a pit.
     if (p.y > H + 30) this.fall();
     // Reached the fryer.
@@ -776,7 +802,9 @@ export class Level extends Phaser.Scene {
   private chargeUp(dt: number) {
     const before = this.charge;
     this.charge = Math.min(CHARGE_TIME, this.charge + dt * 1000);
-    if (before < CHARGE_TIME && this.charge >= CHARGE_TIME) vibrate(10);
+    if (before < CHARGE_TIME && this.charge >= CHARGE_TIME) { vibrate(10); play("chargeFull"); }
+    const k = this.charge / CHARGE_TIME;
+    if (k < 1 && k > 0.12) feed("charge", 0.4 + 0.6 * k, 0.8 + 0.8 * k); // winding up (not for a quick tap)
   }
 
   /** The small power bar: k is 0 (empty) to 1 (full). */
@@ -802,6 +830,7 @@ export class Level extends Phaser.Scene {
       if (canJump && body.velocity.y >= -1) {
         body.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
         this.lastGround = 0;
+        play("jump", { rate: 1.12 - 0.22 * (this.charge / CHARGE_TIME), vol: 0.75 + 0.25 * (this.charge / CHARGE_TIME) });
         this.puff(this.player.x - 8, this.player.y + 32); this.puff(this.player.x + 8, this.player.y + 32);
       }
       this.charge = -1;
@@ -879,6 +908,8 @@ export class Level extends Phaser.Scene {
     const b = this.player.body as Body;
     b.setVelocity(0, 0).setAllowGravity(false);
     b.moves = false; // the drum carries you now
+    play("drumOn");
+    this.was.air = false; this.was.drumAir = false; this.was.drumV = 0;
   }
 
   private dismount(jump: boolean) {
@@ -886,6 +917,7 @@ export class Level extends Phaser.Scene {
     if (!d) return;
     this.riding = null;
     this.mountAfter = this.time.now + 600;
+    play("drumOff");
     const b = this.player.body as Body;
     b.moves = true; b.setAllowGravity(true);
     b.setVelocity((d.body as Body).velocity.x * 0.6, jump ? -360 : -150);
@@ -899,6 +931,10 @@ export class Level extends Phaser.Scene {
     this.drumRest = Math.abs(db.velocity.y) < 30 ? this.drumRest + dt * 1000 : 0;
     const onGround = db.blocked.down || db.touching.down || this.drumRest > 140;
     let vx = db.velocity.x;
+    if (onGround && this.was.drumAir) this.at("drumLand", d.x);
+    this.was.drumAir = !onGround;
+    if ((db.blocked.left || db.blocked.right) && Math.abs(this.was.drumV) > 70) this.at("drumBump", d.x, Math.min(1, Math.abs(this.was.drumV) / 200));
+    this.was.drumV = vx;
     if (dir) {
       // Slow to turn round: pushing against the roll only brakes it at first.
       vx += dir * (vx && Math.sign(vx) !== dir ? DRUM_SKID : DRUM_ACCEL) * dt;
@@ -919,6 +955,7 @@ export class Level extends Phaser.Scene {
     if (!held && this.charge >= 0) {
       if (onGround) {
         this.drumRest = 0;
+        play("drumFlip");
         db.setVelocityY(-(JUMP_MIN + (JUMP_MAX - JUMP_MIN) * (this.charge / CHARGE_TIME)));
         // From a standstill (say, pressed against a box) the flip still carries you forward, so you can get over it.
         if (Math.abs(vx) < 150) { vx = this.facing * 150; db.setVelocityX(vx); }
@@ -942,7 +979,7 @@ export class Level extends Phaser.Scene {
     const fast = Math.abs((d.body as Body).velocity.x) > 90 || (d.body as Body).velocity.y > 50;
     if (e.getData("kind") === "roach" && fast) {           // a fast drum flattens roaches
       this.popped++;
-      this.burst(e.x, e.y, 0x8fbf3a); e.destroy();
+      this.at("roachSquash", e.x); this.burst(e.x, e.y, 0x8fbf3a); e.destroy();
     } else if (e.getData("kind") !== "fly") {              // rats (and slow bumps) knock you off
       this.dismount(false);
       this.hurt();
@@ -992,6 +1029,7 @@ export class Level extends Phaser.Scene {
       (s.body as Body).setAllowGravity(false).setCircle(4, 7, -1);
     } else (s.body as Body).setAllowGravity(false).setCircle(4, 1, 1);
     s.setVelocity(Math.cos(ang) * SHOT_SPEED, Math.sin(ang) * SHOT_SPEED);
+    play(sauce ? "jet" : "squirt");
     this.time.delayedCall(SHOT_LIFE, () => s.destroy());
     this.tweens.add({ targets: this.tool, scaleX: CHAR_SMALL * 0.8, duration: 50, yoyo: true });
   }
@@ -999,6 +1037,7 @@ export class Level extends Phaser.Scene {
   /** A squirt hits something solid: it leaves a splash. */
   private splat(s: Img) {
     if (!s.active) return;
+    this.at("splat", s.x);
     this.burst(s.x, s.y, s.getData("seen") ? 0xff7a1a : 0xcf0000, 0.9);
     s.destroy();
   }
@@ -1019,7 +1058,7 @@ export class Level extends Phaser.Scene {
         e.setFlipX(dir < 0);
       } else if (kind === "fly") {
         // A fly wakes up as it is about to come into view, whatever the width of the screen.
-        if (!e.getData("awake") && e.x < viewRight + 30 && e.x > this.camLeft - 30) e.setData("awake", true);
+        if (!e.getData("awake") && e.x < viewRight + 30 && e.x > this.camLeft - 30) { e.setData("awake", true); this.at("flyWake", e.x); }
         if (!e.getData("awake")) return;
         const t = (e.getData("t") as number) + delta / 1000;
         e.setData("t", t);
@@ -1034,7 +1073,7 @@ export class Level extends Phaser.Scene {
           e.setData("dropping", false);
         }
         b.setVelocityX(-RAT_SPEED);
-        if (landed && b.blocked.left) b.setVelocityY(-RAT_HOP); // something in the way: hop over it instead of sitting stuck behind it
+        if (landed && b.blocked.left) { b.setVelocityY(-RAT_HOP); this.at("ratHop", e.x); } // something in the way: hop over it instead of sitting stuck behind it
         if (e.y > H + 40) e.destroy();
       }
     });
@@ -1053,13 +1092,60 @@ export class Level extends Phaser.Scene {
       const inView = ax < viewRight;
       const a = this.pests.create(ax, inView ? -30 : GROUND - 60, "ratA") as Spr;
       a.play("ratRun");
+      this.at("ratIn", ax);
       a.setData({ kind: "rat", hp: 3, dropping: inView }).setDepth(6);
       (a.body as Body).setSize(36, 18).setOffset(6, 6); // box-shaped for the same reason as the drums
     });
   }
 
+  // ---------- What you hear ----------
+
+  /** Plays a sound that comes from somewhere in the kitchen: from the left or right, and quieter when it is far off or out of view. */
+  private at(name: SoundName, x: number, vol = 1) {
+    const { near, pan } = this.ear(x);
+    play(name, { vol: vol * near, pan });
+  }
+  private ear(x: number) {
+    const w = viewW(this), k = (x - this.camLeft) / w;                  // 0 is the left edge of the view, 1 the right
+    const out = Math.max(0, -k, k - 1) * w;                             // how far out of view, in pixels
+    return { near: Math.max(0, (1 - out / 160) * (1 - 0.45 * Math.min(1, Math.abs(x - this.player.x) / 520))), pan: Phaser.Math.Clamp((k - 0.5) * 1.4, -0.8, 0.8) };
+  }
+
+  /** The endless sounds: roaches scuttling, flies buzzing, rats running, drums rolling, the fryer. The nearest of each kind is heard. */
+  private hearKitchen() {
+    const best: Partial<Record<"roachRun" | "flyBuzz" | "ratRun" | "roll", { near: number; pan: number; rate: number; vol: number }>> = {};
+    const hear = (name: "roachRun" | "flyBuzz" | "ratRun" | "roll", x: number, rate: number, vol = 1) => {
+      const e = this.ear(x);
+      if (e.near * vol > (best[name] ? best[name].near * best[name].vol : 0.02)) best[name] = { ...e, rate, vol };
+    };
+    const now = this.time.now;
+    this.pests.getChildren().forEach(o => {
+      const e = o as Spr, b = e.body as Body, d = Math.abs(e.x - this.player.x), kind = e.getData("kind");
+      if (kind === "roach") {
+        hear("roachRun", e.x, 1);
+        if (d < 150 && now > ((e.getData("hissAt") as number | undefined) ?? 0)) { e.setData("hissAt", now + 2200 + Math.random() * 2600); this.at("roachHiss", e.x); }
+      } else if (kind === "fly" && e.getData("awake")) hear("flyBuzz", e.x, 0.95 + b.velocity.y / 700 + 0.15 * Math.max(0, 1 - d / 200), 0.35 + 0.65 * Math.max(0, 1 - d / 360));
+      else if (kind === "rat") {
+        if (b.blocked.down) hear("ratRun", e.x, 1);
+        if (now > ((e.getData("squeakAt") as number | undefined) ?? 0)) { if (e.getData("squeakAt")) this.at("ratSqueak", e.x); e.setData("squeakAt", now + 700 + Math.random() * 900); }
+      }
+    });
+    this.drums.getChildren().forEach(o => {
+      const d = o as Spr, b = d.body as Body, v = Math.abs(b.velocity.x) / DRUM_TOP;
+      if (v > 0.06 && (b.blocked.down || (d === this.riding && this.drumRest > 140))) hear("roll", d.x, 0.6 + 0.9 * v, 0.3 + 0.7 * v);
+    });
+    (Object.keys(best) as (keyof typeof best)[]).forEach(n => { const s = best[n]!; feed(n, s.near * s.vol, s.rate, s.pan); });
+    const f = this.ear(GOAL_X);
+    feed("fryer", f.near, 1, f.pan);
+    // Ducked and looking ahead.
+    const peek = this.ducking && isDown("down") && now - this.duckSince > PEEK_AFTER;
+    if (peek && !this.was.peek) play("peek");
+    this.was.peek = peek;
+  }
+
   private drip(x: number) {
     if (this.ending || x < this.camLeft - 40 || x > this.camLeft + viewW(this) + 40) return; // only drip where you can see it
+    this.at("drip", x);
     const d = this.drops.create(x, 76, "drop") as Img;
     d.setDepth(8);
     (d.body as Body).setSize(9, 13).setOffset(2, 4).setMaxVelocityY(360);
@@ -1067,8 +1153,9 @@ export class Level extends Phaser.Scene {
     this.tweens.add({ targets: d, scale: 1, duration: 260 });
   }
 
-  private popDrop(d: Img) {
+  private popDrop(d: Img, sound?: SoundName) {
     if (!d.active) return;
+    if (sound) this.at(sound, d.x);
     this.burst(d.x, d.y + 4, 0xf2a516, 0.8);
     d.destroy();
   }
@@ -1085,11 +1172,14 @@ export class Level extends Phaser.Scene {
   }
 
   /** Takes points off a pest; at zero it bursts. */
-  private damage(e: Spr, points: number) {
+  private damage(e: Spr, points: number, burning = false) {
     const hp = (e.getData("hp") as number) - points;
     e.setData("hp", hp);
     this.tweens.add({ targets: e, alpha: 0.3, duration: 60, yoyo: true });
-    if (hp > 0) return;
+    const kind = e.getData("kind") as "roach" | "fly" | "rat";
+    if (burning) this.at("sizzle", e.x);
+    if (hp > 0) { if (!burning && kind !== "fly") this.at(kind === "rat" ? "ratHit" : "roachHit", e.x); return; }
+    this.at(({ roach: "roachDie", fly: "flyDie", rat: "ratDie" } as const)[kind], e.x);
     this.popped++;
     this.burst(e.x, e.y, e.getData("kind") === "rat" ? 0xc9c9d6 : 0x8fbf3a, 1.6); // bugs go in a green splat, a rat in a puff of fur
     e.destroy();
@@ -1115,7 +1205,7 @@ export class Level extends Phaser.Scene {
     const now = this.time.now;
     if (now < ((e.getData("burnAt") as number | undefined) ?? 0)) return;
     e.setData("burnAt", now + TORCH_BURN_MS);
-    this.damage(e, 1);
+    this.damage(e, 1, true);
   }
 
   /** Energy drink: a second jump in mid-air, with a yellow flash under your feet. */
@@ -1123,6 +1213,7 @@ export class Level extends Phaser.Scene {
     this.drinkReady = false;
     body.setVelocityY(-DRINK_LIFT);
     vibrate(8);
+    play("airJump");
     const p = this.player;
     this.burst(p.x, p.y + 30, 0xfdd204, 1.4);
     this.puff(p.x - 8, p.y + 32); this.puff(p.x + 8, p.y + 32);
@@ -1138,6 +1229,7 @@ export class Level extends Phaser.Scene {
       if (!c.getData("pulled")) {
         if (d > TONGS_REACH) continue;
         c.setData("pulled", true);
+        play("tongs");
         this.tweens.killTweensOf(c);              // it stops bobbing: it is on its way to you now
       }
       if (d < 18) { this.collect(c); continue; }
@@ -1160,6 +1252,7 @@ export class Level extends Phaser.Scene {
       store(save);
       this.kit.tongs = true;
       vibrate([15, 30, 15]);
+      play("foundTongs");
       this.toast = { id: Date.now(), title: "TONGS!", text: "Potatoes near you now jump into your hands." };
       this.tellHud();
     });
@@ -1168,19 +1261,21 @@ export class Level extends Phaser.Scene {
   private collect(c: Phaser.Physics.Arcade.Image) {
     if (!c.active) return;
     this.got++;
+    play("grab", { rate: 0.92 + 0.02 * this.got });        // a little higher with every potato
     this.tellHud();
     const t = arcade(this, c.x, c.y - 22, "+1", 12, "#ffd23f", "center").setDepth(20);
     this.tweens.add({ targets: t, y: t.y - 16, alpha: 0, duration: 500, onComplete: () => t.destroy() });
     c.destroy();
   }
 
-  private hurt() {
+  private hurt(grease = false) {
     const now = this.time.now;
     if (this.ending || now < this.safeUntil) return;
     if (this.riding) this.dismount(false);
     this.hearts--;
     this.safeUntil = now + SAFE_TIME;
     vibrate(40); // the phone buzzes when you are hit
+    play(grease ? "burnt" : "hurt");
     // A short shake of about 4 px, whatever the zoom (Phaser's shake grows with the picture's real size and its zoom).
     this.cameras.main.shake(120, 4 / (this.scale.width * zoomOf(this)));
     (this.player.body as Body).setVelocity(-this.facing * 160, -240);
@@ -1193,7 +1288,9 @@ export class Level extends Phaser.Scene {
     this.charge = -1;
     this.hearts--;
     vibrate(40);
+    play(this.player.x < FLOORS[1][0] + 30 ? "plunge" : "cellar");  // the first pit is the grease trap, the others lead to the cellar
     if (this.hearts <= 0) { this.finish(true); return; }
+    play("back", { delay: 0.35 });
     const back = CHECKPOINTS.filter(c => c < this.player.x).pop() ?? CHECKPOINTS[0];
     this.player.setPosition(back, GROUND - 60);
     (this.player.body as Body).setVelocity(0, 0);
@@ -1209,6 +1306,7 @@ export class Level extends Phaser.Scene {
     this.showCharge(0, 0, 0);
     (this.player.body as Body).setVelocity(0, 0);
     this.physics.pause();
+    play(failed ? "failed" : "madeIt", { delay: failed ? 0.25 : 0 });
     const r: Result = { spuds: this.got, spudsTotal: SPUDS.length, hearts: Math.max(0, this.hearts), heartsMax: HEARTS, pests: this.popped, failed };
     this.tellHud({ text: failed ? "Out of hearts!" : "Made it to the fryer!", bad: failed });
     this.time.delayedCall(1100, () => this.scene.start(failed ? "verdict" : "cook", r));

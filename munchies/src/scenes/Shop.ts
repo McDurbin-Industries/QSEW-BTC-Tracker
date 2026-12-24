@@ -15,6 +15,7 @@ import { paperBox, brickTile } from "../art";
 import { load, store, levelOf, type Save } from "../save";
 import { GEAR, SAUCE_LEVEL, TONGS_LEVEL, MUNCHIES_LEVEL, canBuyGear, buyGear, type ShopKey, type Buy } from "../gear";
 import { wasTapped } from "../input";
+import { play } from "../sound/engine";
 
 const TILE = 92, STEP = 104;                // a tile, and the distance from one tile to the next
 const GEAR_X = 16, GEAR_Y = 58;
@@ -106,7 +107,7 @@ export class Shop extends Phaser.Scene {
     if (look.tick) this.add.image(x + TILE / 2, y + 78, "tick");
     else arcade(this, x + TILE / 2, y + 71, look.tag, 12, look.tagColor, "center");
     // The touchable area is a little bigger than the drawn tile: fingers are less exact than a mouse.
-    this.add.zone(x + TILE / 2, y + TILE / 2, STEP, TILE + 10).setInteractive({ useHandCursor: true }).on("pointerup", () => this.pick(id));
+    this.add.zone(x + TILE / 2, y + TILE / 2, STEP, TILE + 10).setInteractive({ useHandCursor: true }).on("pointerup", () => { play(look.locked ? "locked" : "pick"); this.pick(id); });
   }
 
   private picture(id: string, cx: number, cy: number): Phaser.GameObjects.Image | Phaser.GameObjects.Text {
@@ -183,11 +184,13 @@ export class Shop extends Phaser.Scene {
   private buy(id: string) {
     if (buyGear(this.save, id as ShopKey) !== "ok") { this.no(); return; }
     store(this.save);
+    play("buy");
     this.scene.restart({ pick: id, bought: true }); // draw the whole shop again with the new state
   }
 
   /** Not enough Munchies: a buzz, and the number at the top flashes. */
   private no() {
+    play("denied");
     vibrate(30);
     const p = this.purse;
     if (!p) return;

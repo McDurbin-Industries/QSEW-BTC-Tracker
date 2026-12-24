@@ -6,6 +6,7 @@ import "./style.css";
 import { H, MIN_W, MAX_W } from "./view";
 import { setupInput } from "./input";
 import { wirePage } from "./shell";
+import { setupSound } from "./sound/engine";
 import { Boot } from "./scenes/Boot";
 import { Menu } from "./scenes/Menu";
 import { Shop } from "./scenes/Shop";
@@ -16,6 +17,7 @@ import { Verdict } from "./scenes/Verdict";
 import { Pickup } from "./scenes/Pickup";
 
 setupInput();
+setupSound();
 
 // Wait for the arcade font before drawing, or the first screen's letters come out in a fallback font.
 // If the font is slow or blocked, start anyway after 2.5 seconds.
@@ -64,6 +66,7 @@ function startGame() {
     callbacks: { preBoot: g => { (g.config as unknown as { antialiasGL: boolean }).antialiasGL = false; } },
     banner: false,
     input: { activePointers: 3 },
+    audio: { noAudio: true }, // the game has its own small sound player (sound/engine.ts); Phaser's is not needed
     scale: { mode: Phaser.Scale.NONE, autoRound: false, expandParent: false },
     // 120 physics steps a second: smooth on 120 Hz phone screens, and the same game on 60 Hz ones.
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 1000 }, fps: 120, debug: false } },
