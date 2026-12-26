@@ -23,42 +23,53 @@
     // ------------------------------------------------------------------ Grand Rapids
     {
       id: "grand-rapids", name: "Grand Rapids", lon: -85.6681, lat: 42.9634, label: "left", yaw: -30, yawTall: -75, pitch: 40,
-      slab: { w: 310, d: 240, h: 8 },
+      slab: { w: 350, d: 240, h: 8 },
       ground: [
-        { kind: "water", poly: [[-155, -120], [-131, -120], [-137, -40], [-129, 40], [-136, 120], [-155, 120]] },   // the Grand River, west of downtown
-        { kind: "road", line: [[-150, 14], [-8, 14]], width: 9 },                 // Fulton Street
-        { kind: "road", line: [[-72, -62], [-72, 104]], width: 9 },               // Ottawa Avenue
-        { kind: "grass", poly: [[14, -112], [147, -112], [147, -30], [14, -30]] },// Kids' Food Basket site
-        { kind: "field", poly: [[78, -106], [141, -106], [141, -44], [78, -44]] },
-        { kind: "path", line: [[88, -102], [88, -48]], width: 2 }, { kind: "path", line: [[99, -102], [99, -48]], width: 2 },
-        { kind: "path", line: [[110, -102], [110, -48]], width: 2 }, { kind: "path", line: [[121, -102], [121, -48]], width: 2 },
-        { kind: "path", line: [[132, -102], [132, -48]], width: 2 },
-        { kind: "road", line: [[20, -30], [20, -116]], width: 7 },
-        { kind: "lot", poly: [[14, 22], [147, 22], [147, 112], [14, 112]] },      // Switch campus
-        { kind: "road", line: [[8, 106], [150, 106]], width: 7 },
+        { kind: "water", line: [[-125, -120], [-130, -40], [-122, 40], [-129, 120]], width: 26 },   // the Grand River
+        { kind: "road", line: [[-168, -120], [-168, 120]], width: 6 },            // Front Avenue, on the west bank
+        { kind: "road", line: [[-175, 14], [12, 14]], width: 9 },                 // Fulton Street, crossing the river
+        { kind: "road", line: [[-168, -34], [-52, -34]], width: 6 },              // the Sixth Street Bridge
+        { kind: "road", line: [[-52, -62], [-52, 104]], width: 9 },               // Ottawa Avenue
+        { kind: "grass", poly: [[34, -112], [167, -112], [167, -30], [34, -30]] },// Kids' Food Basket site
+        { kind: "field", poly: [[98, -106], [161, -106], [161, -44], [98, -44]] },
+        { kind: "path", line: [[108, -102], [108, -48]], width: 2 }, { kind: "path", line: [[119, -102], [119, -48]], width: 2 },
+        { kind: "path", line: [[130, -102], [130, -48]], width: 2 }, { kind: "path", line: [[141, -102], [141, -48]], width: 2 },
+        { kind: "path", line: [[152, -102], [152, -48]], width: 2 },
+        { kind: "road", line: [[40, -30], [40, -116]], width: 7 },
+        { kind: "lot", poly: [[34, 22], [167, 22], [167, 112], [34, 112]] },      // Switch campus
+        { kind: "road", line: [[28, 106], [170, 106]], width: 7 },
       ],
       blocks: [
-        { shape: "box", x: -92, z: -50, w: 30, d: 30, h: 9 },                     // the concert hall beside Venue Tower
-        { shape: "cyl", x: -36, z: 52, r: 27, h: 15, sides: 28 },                 // Van Andel Arena
-        { shape: "box", x: -22, z: -62, w: 30, d: 34, h: 22 },
-        { shape: "box", x: -112, z: 84, w: 34, d: 24, h: 16 },
+        { shape: "box", x: -72, z: -54, w: 30, d: 30, h: 9 },                     // the concert hall beside Venue Tower
+        { shape: "cyl", x: -16, z: 52, r: 27, h: 15, sides: 28 },                 // Van Andel Arena
+        { shape: "box", x: -2, z: -62, w: 30, d: 34, h: 22 },
+        { shape: "box", x: -90, z: 84, w: 34, d: 24, h: 16 },
+        { shape: "box", x: -152, z: 62, w: 20, d: 36, h: 12 },                    // the west bank
+        { shape: "box", x: -153, z: -12, w: 16, d: 18, h: 7 },
       ],
       buildings: [
         { id: "venue-tower", name: "Venue Tower", kind: "11-story apartment tower",
           facts: ["94 apartments, finished in 2017.", "Shares its site with a concert hall in downtown's Arena District."],
-          parts: [{ shape: "box", x: -90, z: -14, w: 22, d: 30, h: 11 * F, floors: 11 }] },
+          parts: [{ shape: "box", x: -70, z: -14, w: 22, d: 30, h: 11 * F, floors: 11 }] },
         { id: "arena-place", name: "Arena Place", kind: "11-story apartments, offices and parking",
           facts: ["About 100 apartments, offices, shops and a parking ramp in one building, finished in 2016.", "The law firm Miller Johnson took the top four floors."],
           // shops at street level, four blank floors of parking, then six floors of apartments and offices
-          parts: [{ shape: "box", x: -94, z: 44, w: 34, d: 46, h: F, floors: 1 }, { shape: "box", x: -94, z: 44, w: 34, d: 46, h: 4 * F, y0: F },
-                  { shape: "box", x: -94, z: 42, w: 31, d: 40, h: 6 * F, y0: 5 * F, floors: 6 }] },
+          parts: [{ shape: "box", x: -74, z: 44, w: 34, d: 46, h: F, floors: 1 }, { shape: "box", x: -74, z: 44, w: 34, d: 46, h: 4 * F, y0: F },
+                  { shape: "box", x: -74, z: 42, w: 31, d: 40, h: 6 * F, y0: 5 * F, floors: 6 }] },
+        // River's Edge and Grand View Place face each other across the river, just north of the Sixth Street Bridge.
+        { id: "rivers-edge", name: "River's Edge", kind: "5-story apartments on the Grand River",
+          facts: ["32 apartments on the river's east bank, with a restaurant on the ground floor.", "Construction began in March 2017 and was finished in 2018."],
+          parts: [{ shape: "box", x: -96, z: -92, w: 16, d: 32, h: 5 * F, floors: 5 }] },
+        { id: "grand-view-place", name: "Grand View Place", kind: "4-story affordable apartments on the Grand River",
+          facts: ["68 apartments on the river's west bank.", "Built to the LEED Silver green-building standard, with a rooftop deck that looks over the river."],
+          parts: [{ shape: "box", x: -153.5, z: -78, w: 13, d: 64, h: 4 * F, floors: 4 }] },
         { id: "kids-food-basket", name: "Kids' Food Basket", kind: "Headquarters and farm of a children's food charity",
           facts: ["About 30,000 square feet, opened in 2019.", "Sits on about 10 acres of farmland, with a greenhouse and a learning barn."],
-          parts: [{ shape: "box", x: 48, z: -60, w: 46, d: 20, h: 2 * F, floors: 2 }, { shape: "box", x: 52, z: -92, w: 20, d: 9, h: 4.5, floors: 1 },
-                  { shape: "box", x: 30, z: -92, w: 10, d: 9, h: 5 }, { shape: "pyramid", x: 30, z: -92, w: 11, d: 10, h: 3.5, y0: 5 }] },
+          parts: [{ shape: "box", x: 68, z: -60, w: 46, d: 20, h: 2 * F, floors: 2 }, { shape: "box", x: 72, z: -92, w: 20, d: 9, h: 4.5, floors: 1 },
+                  { shape: "box", x: 50, z: -92, w: 10, d: 9, h: 5 }, { shape: "pyramid", x: 50, z: -92, w: 11, d: 10, h: 3.5, y0: 5 }] },
         { id: "switch", name: "Switch data center campus", kind: "Data center campus", place: "Gaines Township, just south of Grand Rapids",
           facts: ["A seven-story pyramid built by Steelcase in 1989, reopened as a data center in 2017.", "Work on a second data center building of about 312,000 square feet, next to the pyramid, began in 2022."],
-          parts: [{ shape: "pyramid", x: 110, z: 66, w: 56, d: 56, h: 34, floors: 7 }, { shape: "box", x: 48, z: 56, w: 46, d: 60, h: 11 }] },
+          parts: [{ shape: "pyramid", x: 130, z: 66, w: 56, d: 56, h: 34, floors: 7 }, { shape: "box", x: 68, z: 56, w: 46, d: 60, h: 11 }] },
       ],
     },
     // ------------------------------------------------------------------ Ionia
@@ -91,6 +102,8 @@
         { kind: "road", line: [[46, -110], [46, 110]], width: 8 },                             // North Cedar Street
         { kind: "road", line: [[-150, 84], [150, 84]], width: 9 },                             // East Michigan Avenue
         { kind: "field", poly: [[96, -34], [128, -22], [140, 10], [128, 44], [96, 58], [64, 44], [56, 10], [64, -22]] },   // Jackson Field
+        { kind: "grass", poly: [[58, -106], [146, -106], [146, -60], [58, -60]] },              // Deerpath Apartments' grounds
+        { kind: "lot", poly: [[66, -87], [136, -87], [136, -79], [66, -79]] },
         { kind: "lot", poly: [[-146, -100], [-58, -100], [-58, -18], [-146, -18]] },           // the old bowling alley's lot
         { kind: "road", line: [[-138, -110], [-138, 60]], width: 8 },
       ],
@@ -107,6 +120,11 @@
         { id: "marketplace", name: "Marketplace Apartments", kind: "4-story apartments on the Grand River",
           facts: ["158 apartments, built in two phases.", "In Lansing's Stadium District, overlooking the river trail and the Grand River."],
           parts: [{ shape: "box", x: 22, z: -40, w: 22, d: 34, h: 4 * F, floors: 4 }, { shape: "box", x: 22, z: 0, w: 22, d: 34, h: 4 * F, floors: 4 }] },
+        // Deerpath is in East Lansing. It is shown here because an East Lansing pin would sit on top of the Lansing one.
+        { id: "deerpath", name: "Deerpath Apartments", kind: "2-story affordable apartment community", place: "East Lansing",
+          facts: ["126 apartments, built in 1979.", "A renovation of about $5 million was finished in early 2013."],
+          parts: [{ shape: "box", x: 80, z: -95, w: 30, d: 9, h: 2 * F, floors: 2 }, { shape: "box", x: 122, z: -95, w: 30, d: 9, h: 2 * F, floors: 2 },
+                  { shape: "box", x: 101, z: -71, w: 34, d: 9, h: 2 * F, floors: 2 }] },
         { id: "pro-gro", name: "Pro Gro growing facility", kind: "Licensed cannabis growing facility",
           facts: ["Built inside the former Pro Bowl bowling alley in Lansing."],
           parts: [{ shape: "box", x: -100, z: -62, w: 62, d: 34, h: 7.5, floors: 1 }] },
