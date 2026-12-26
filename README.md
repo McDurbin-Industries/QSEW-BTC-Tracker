@@ -80,7 +80,9 @@ Munchies is built with Phaser 4.3.0 (a free 2D game toolkit, MIT licence), TypeS
 
 The **Roots Rhinos** section (`#rhinos`) holds the NFT collection's own things. Today that is the **mint countdown**: a timer counts down to the start of the Roots Rhinos NFT mint, March 19, 2027 at 8:00 AM New York time (12:00 UTC; `MINT_TARGET_MS` in `dashboard.js`), as given by the owner, with a "Where to mint" box (shinigamilabs.com) and a link to @rootsrhinos on X. It used to sit at the top of the Arcade.
 
-Below the countdown is the Root.S **About the builder** panel. In it, a **Suits** slideshow shows the builder's NFTs that wear a suit-style neckpiece (bow tie or necktie). See "Suits slideshow and private picker" below. This panel had its own Root.S tab until 2026-12-23.
+Below the countdown is **About the founder**: a map of Michigan with the cities where the founder did electrical work. See "About the founder map" below.
+
+Below that is the **Project associations and holdings** panel (called "About the builder" until 2026-12-25). In it, a **Suits** slideshow shows the builder's NFTs that wear a suit-style neckpiece (bow tie or necktie). See "Suits slideshow and private picker" below. This panel had its own Root.S tab until 2026-12-23.
 
 ## Projections (Liquidity)
 
@@ -183,6 +185,11 @@ Open `localhost:8000` in your browser.
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
 - `suits.js` — the Suits slideshow in the Roots Rhinos section
+- `founder-map.js` — the About the founder map: the pins, the flight down into a city, the buttons and the cards
+- `founder-map-places.js` — the cities and buildings on that map: what each card says, and the simple shapes each 3D model is made of. This is the file to edit to add or change a building
+- `founder-map-gl.js` — the small 3D drawing engine for that map (WebGL, written for this site; no outside library)
+- `founder-map-data.js` — the outline of Michigan, made by `scripts/build_michigan_outline.mjs`. Do not edit by hand
+- `scripts/build_michigan_outline.mjs` — makes `founder-map-data.js` from U.S. Census Bureau state boundaries. Not run by the publish job; only needed if the outline should ever be rebuilt
 - `suits-admin.html`, `suits-admin.js`, `suits-admin.css` — the private suits picker page (not linked from the site)
 - `scripts/fetch_suits.py` — run by the publish job: copies the picked suit pictures onto the site, shrunk for phones, and writes the slideshow's list (needs `pillow`, see `scripts/requirements.txt`)
 - `supabase/functions/suits-list/` — the small server program that lists the NFTs in the owner's wallets for the picker. It runs on Supabase, not in the publish job
@@ -232,3 +239,43 @@ The owner chooses which NFTs count as "suits" himself, because a trait name like
 The slideshow scrolls sideways by itself, stops while touched, and has a Pause button. People who ask their device for less motion get no automatic scrolling and can swipe instead.
 
 **Privacy limit.** The site never shows a wallet address. But each NFT's name and picture are public, and anyone can look an NFT up on a marketplace to see which wallet holds it.
+
+## About the founder map
+
+In the Roots Rhinos section, between the mint countdown and "Project associations and holdings".
+
+**What a visitor sees.** A flat map of Michigan from straight above, with a pin on each city where the founder did electrical work. Tapping a city flies the view down into a small 3D model of the buildings there. The founder's buildings have their windows lit; the buildings around them are dark. Tapping a building (in the model, or in the list under it) moves in on it and shows a short card. "Back to Michigan" (or the Escape key) flies back up.
+
+**The models are simplified and not to scale.** They are made of plain boxes, enough to recognise the kind of building. In Grand Rapids and Lansing the sites are far apart in real life and are set side by side on one base. Deerpath Apartments is in East Lansing; it is part of the Lansing model because an East Lansing pin would sit on top of the Lansing pin on a phone. The prison model is generic on purpose and does not show the real layout. No street addresses are shown on the cards.
+
+**Easy on phones and on people.**
+- Nothing moves unless the visitor does something, so it uses no battery while it sits there.
+- People who ask their device for less motion get instant changes instead of the flight.
+- Every pin, building and control is also a normal button, so the map works with a keyboard and a screen reader.
+- If a browser cannot draw 3D, a flat map is shown instead and the buildings are listed as cards. The same happens if a phone takes the 3D picture away (they do this when short of memory) and does not give it back within a few seconds.
+- The 3D part only starts when the Roots Rhinos section is first opened.
+
+**To add or change a building,** edit `founder-map-places.js`. The top of that file explains the shapes. Every fact on a card must come from a public source; add the source to the list below.
+
+**Named by the owner.** The owner first described two of the Grand Rapids buildings as "Riverfront Apartments and the apartments across the water". On 2026-12-25 he confirmed these are River's Edge (east bank) and Grand View Place (west bank), which face each other across the Grand River just north of the Sixth Street Bridge. The same day he added Deerpath Apartments. He placed it in Haslett; public listings give its address as East Lansing, so the card says East Lansing.
+
+**Assumptions to confirm with the owner.** "Albert Kahn remodel in Detroit" is taken to be the Albert Kahn Building in New Center (renovated 2018 to 2021), not another building designed by Albert Kahn. The grow facility is spelled "Pro Gro", as its operator and the Lansing City Pulse spell it.
+
+**Where the card facts come from** (checked 2026-12-25):
+
+- Michigan outline: U.S. Census Bureau cartographic boundary files, as packaged in the npm module `us-atlas` 3.0.1 (ISC licence).
+- Venue Tower: Architect Magazine project page (https://www.architectmagazine.com/?p=211049) for 11 stories, 94 apartments and the site shared with a concert hall; WOOD Radio, 2017-09-08 (https://woodradio.iheart.com/content/2017-09-08-downtown-gr-apartment-building-construction-complete) for completion in 2017 and "Arena District". The card gives no seat count for the hall, because figures for it differ.
+- Arena Place: Michigan Economic Development Corporation project profile (https://miplace.org/project-profiles/region-4---arena-place-development-llc-2020) for 11 stories, completed 2016, the apartments, offices, shops and parking deck in one building, and a law firm on the top four floors; Colliers announcement (https://benzinga.com/z/4744630) for Miller Johnson as anchor tenant. Sources disagree on the number of apartments (100 in most, 102 in the state profile), so the card says "about 100".
+- River's Edge: FOX 17, 2017-03-28 (https://fox17online.com/2017/03/28/rivers-edge-breaks-ground-first-project-to-celebrate-the-grand-river/) for five stories, 32 apartments, a riverfront restaurant, the east bank and the March 2017 start; FOX 17, 2018-05-10 (https://fox17online.com/2018/05/10/riverfront-apartment-building-and-restaurant-opens) for completion in 2018; Zillow listing (https://www.zillow.com/apartments/grand-rapids-mi/the-homes-at-river's-edge/ChfJwL/) for the restaurant on the ground floor. Its full name is The Homes at River's Edge.
+- Grand View Place: the developer, Woda Cooper Companies (https://www.wodagroup.com/community/grand-view-place/ and https://www.wodagroup.com/?p=2510) for 68 affordable apartments, four stories, LEED Silver and the rooftop deck; the FOX 17 2017 report above for the west bank; REBusinessOnline (https://rebusinessonline.com/the-woda-group-breaks-ground-on-apartment-building-in-grand-rapids-michigan/) for its place between the Sixth Street Bridge and Leonard. Sources differ on the year it opened, so the card gives none.
+- Kids' Food Basket: the charity's own history page (https://kidsfoodbasket.org/our-story/) and FOX 17, 2019-10-03 (https://fox17online.com/2019/10/03/kids-food-basket-opens-new-hq-in-grand-rapids/) for 30,000 square feet, about 10 acres, greenhouse, learning barn and the 2019 opening. Reports from before it was finished said 27,000 square feet.
+- Switch: Data Center Dynamics (https://www.datacenterdynamics.com/en/news/switch-begins-work-on-expanding-pyramid-campus-in-grand-rapids-michigan) for the seven-story pyramid, Steelcase, 1989, the 2017 reopening, and the 312,000 square foot second building begun in 2022; Baxtel (https://baxtel.com/data-center/switch-grr-nap01 and https://baxtel.com/data-center/switch-grr-nap02) for Gaines Township, south of Grand Rapids, and for the second building standing next to the pyramid. That building was reported as almost complete in mid-2026, so the card only says when work began.
+- The Outfield: Michigan Economic Development Corporation project profile (https://www.miplace.org/project-profiles/region-7---knapps) and Ballpark Digest, 2016-04-29 (https://ballparkdigest.com/2016/04/29/outfield-ballpark-lofts-open-in-lansing) for 84 apartments, the 2016 opening and the Lansing Lugnuts. Sources call it three-story or four-story (three floors of apartments over a ground floor used by the ballpark), so the card gives no story count. The ballpark was called Cooley Law School Stadium then and is Jackson Field now.
+- Marketplace Apartments: the Stadium District's own page (https://thestadiumdistrict.com/living) for 158 apartments on the river trail and Grand River; ForRent listing (https://www.forrent.com/mi/lansing/marketplace/qkt2elz) for four stories; Gillespie Group article (https://www.michiganbusinessnetwork.com/blog/residents-move-into-gillespie-groups-11m-marketplace-apartmentssupporting-lansings-revitalization) for the two phases. Sources disagree on the years, so the card gives none.
+- Deerpath Apartments: Capital Gains (https://secondwavemedia.com/capitalgains/devnews/Deerpath0723.aspx) for 126 apartments, East Lansing, affordable housing, and the $5 million renovation finished in early 2013; ForRent listing (https://www.forrent.com/mi/east-lansing/deerpath/mbe694l) for two stories and built in 1979.
+- Albert Kahn Building: REjournals, 2021-07-23 (https://rejournals.com/cre-entrepreneurs-complete-70-million-renovation-of-detroits-albert-kahn-building/) for the 1931 opening and 206 apartments; Urbanize Detroit (https://detroit.urbanize.city/node/13459) for 11 stories and New Center; ConnectCRE (https://www.connectcre.com/stories/art-deco-detroit-landmark-converted-to-apartments/) for "Art Deco" and "landmark".
+- Richard A. Handlon Correctional Facility: Michigan Department of Corrections (https://www.michigan.gov/corrections/prisons/richard-a-handlon-correctional-facility) and the Michigan Auditor General's March 2025 report for the 1958 opening. One local-history site gives 1955; the card follows the state.
+- Pro Gro: Lansing City Pulse (https://www.lansingcitypulse.com/stories/two-decadent-new-strains-from-the-newly-rebranded-pure-options,15563) and FOX 47 (https://www.fox47news.com/news/local-news/new-life-coming-to-former-lansing-bowling-alley) for the former Pro Bowl bowling alley and the grow licences. The card names no street.
+- Dick's House of Sport: WXYZ (https://www.wxyz.com/news/dicks-house-of-sport-opens-in-novi-with-grand-opening-celebration-this-weekend) for the former Sears and "first in Michigan"; Invest Novi (https://investnovi.org/attraction/latest-news/dicks-sporting-goods-house-of-sport/) for the lower level.
+
+**How it was checked.** In a test browser at phone and wide sizes: pins and labels do not overlap, the flight down and back, picking a building by tapping the model and by its button, turning the model, the keyboard, the "less motion" setting, the flat fallback, a graphics context that is lost and restored and one that is lost for good, and the axe-core accessibility rules. A second reviewer that had not written the code then looked for defects; each one it found was fixed and given a test. The test browser draws 3D in software, so real speed and feel on a phone were not measured.
