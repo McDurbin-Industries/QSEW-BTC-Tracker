@@ -22,6 +22,10 @@
   <script src="./runner.js?v=__BUILD__" defer></script>
   <script src="./gamepick.js?v=__BUILD__" defer></script>
   <script src="./suits.js?v=__BUILD__" defer></script>
+  <script src="./founder-map-data.js?v=__BUILD__" defer></script>
+  <script src="./founder-map-places.js?v=__BUILD__" defer></script>
+  <script src="./founder-map-gl.js?v=__BUILD__" defer></script>
+  <script src="./founder-map.js?v=__BUILD__" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -626,9 +630,30 @@
         <p class="muted small">Roots Rhinos is an NFT collection. Updates: <a href="https://x.com/rootsrhinos" target="_blank" rel="noopener noreferrer">@rootsrhinos on X</a>. Not financial advice.</p>
       </section>
 
-      <!-- Root.S: About the builder. Used to be its own tab; now part of Roots Rhinos. -->
+      <!-- About the founder: a map of Michigan. Picking a city drops into a 3D model of buildings where the founder did electrical work (founder-map*.js). -->
+      <section class="panel" aria-labelledby="founderTitle">
+        <h2 id="founderTitle">About the founder</h2>
+        <p class="muted fmap-intro">Buildings across Michigan where the founder did electrical work. Pick a city.</p>
+        <div class="fmap">
+          <div class="fmap-stage" id="fmapStage">
+            <canvas class="fmap-canvas" id="fmapCanvas" aria-hidden="true"></canvas>
+            <div class="fmap-pins" id="fmapPins"></div>
+            <button type="button" class="fmap-back" id="fmapBack" hidden>Back to Michigan</button>
+            <div class="fmap-turn" id="fmapTurn" hidden>
+              <button type="button" id="fmapTurnL" aria-label="Turn the model left"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5v5h5"/><path d="M5 10a8 8 0 1 1 1.6 7"/></svg></button>
+              <button type="button" id="fmapTurnR" aria-label="Turn the model right"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 5v5h-5"/><path d="M19 10a8 8 0 1 0 -1.6 7"/></svg></button>
+            </div>
+            <p class="fmap-tag" id="fmapTag" aria-hidden="true" hidden></p>
+          </div>
+          <div class="fmap-chips" id="fmapChips" role="group" aria-label="Buildings in this city" hidden></div>
+          <div class="fmap-card" id="fmapCard" aria-live="polite"></div>
+          <p class="muted small fmap-note">Simplified models, not to scale. Michigan outline from U.S. Census Bureau data.</p>
+        </div>
+      </section>
+
+      <!-- Project associations and holdings (the Suits slideshow). This panel was called "About the builder" until 2026-12-25, and had its own Root.S tab before that. -->
       <section class="panel" aria-labelledby="builderTitle">
-        <h2 id="builderTitle">About the builder</h2>
+        <h2 id="builderTitle">Project associations and holdings</h2>
         <h3 class="suits-title" id="suitsTitle">Suits</h3>
         <div class="suits" id="suits" role="region" aria-roledescription="slideshow" aria-labelledby="suitsTitle" tabindex="0">
           <ul class="suits-track" id="suitsTrack"></ul>
