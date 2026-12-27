@@ -41,7 +41,7 @@ Any currency with no official rate, or none in the last 10 days, is removed from
 
 ## Sections
 
-The site has five pages in one long scroll, in this order: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Projects** and **Roots Rhinos**. There are no top-level tabs. Pages fade in and out, and between them a rhino walks toward you down a road; see "The rhino road" below. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#projects` and `#rhinos` open those pages; `#liquidity` or no link opens Liquidity. The old `#roots` link still works and opens Roots Rhinos. The address changes as you scroll from page to page, so a copied link opens the page you were on. For keyboards and screen readers there are five jump links at the very top of the page; they appear when focused.
+The site has five top-level sections: **Liquidity** (the landing page), **Asset tracker** (the tracker tabs), **Arcade**, **Projects** and **Roots Rhinos**. Tracker links such as `#btc` or `#fx-JPY` open the Asset tracker; `#arcade`, `#projects` and `#rhinos` open those sections; `#liquidity` or no link opens Liquidity. The old `#roots` link still works and opens Roots Rhinos. On a phone the five buttons sit in two rows.
 
 ## Projects
 
@@ -185,8 +185,6 @@ Open `localhost:8000` in your browser.
 - `scripts/fetch_oil.py` — downloads EIA oil and gas prices (needs Python 3 and `xlrd`, see `scripts/requirements.txt`)
 - `scripts/fetch_tokens.py` — optional: fetches older NVIDIA token prices from CoinGecko (see "Older NVIDIA token history")
 - `suits.js` — the Suits slideshow in the Roots Rhinos section
-- `trail.js` — the one-long-scroll layout and the walking rhino between pages (see "The rhino road")
-- `img/trail/` — the rhino picture and the 32 road pictures
 - `founder-map.js` — the About the founder map: the pins, the flight down into a city, the buttons and the cards
 - `founder-map-places.js` — the cities and buildings on that map: what each card says, and the simple shapes each 3D model is made of. This is the file to edit to add or change a building
 - `founder-map-gl.js` — the small 3D drawing engine for that map (WebGL, written for this site; no outside library)
@@ -241,25 +239,6 @@ The owner chooses which NFTs count as "suits" himself, because a trait name like
 The slideshow scrolls sideways by itself, stops while touched, and has a Pause button. People who ask their device for less motion get no automatic scrolling and can swipe instead.
 
 **Privacy limit.** The site never shows a wallet address. But each NFT's name and picture are public, and anyone can look an NFT up on a marketplace to see which wallet holds it.
-
-## The rhino road
-
-The whole site is one scroll, but a page never slides on or off the screen. A page fades in where it sits, solid. At its end it holds still and fades out. While no page is up you see a Roots Rhino walking toward you and the road falling away behind him. He walks as you scroll and stands (and breathes) when you stop. Then the next page fades in.
-
-- **Fades are timed, not tied to the scroll.** A fade takes 0.45 seconds and starts when the scroll passes a set point. So a page at rest is either fully solid or not there, and words are never left faint.
-- **Pages hold still while they fade.** Each page sits in a stretch of scroll with an empty part before it and after it (`.stop` in `styles.css`). The page is sticky, so it stays put while those parts pass. If you scroll very fast, `trail.js` holds the page in place until its fade is over.
-- **A long page still scrolls through its own content.** A page taller than the screen moves up as you read down it, as it always did. Only arriving and leaving are fades.
-- **Only the page that is up is switched on.** `trail.js` tells `dashboard.js` which page is up; that page is shown and the others are hidden, exactly as the old tabs did. So charts, games and the 3D map do no work while they are away. A hidden page keeps its height, so the scroll does not jump.
-- **The rhino** is one picture from the Roots Rhinos collection, supplied by the owner (`img/trail/rhino.webp`). It is not cut up or redrawn. It is laid on a net of 24 x 24 squares and the net is moved a little: the shoulders rise and fall in turn, the body sways, the head follows.
-- **The road** is 32 small pictures (`img/trail/road-00.webp` to `road-31.webp`, about 610 KB in all) rendered with Blender's Cycles ray tracer from a made-up country road: a camera 3 m up, backing away one fence bay. Fence, hedge and grass repeat every bay, so the pictures loop. The rhino's shadow on the road comes from an invisible stand-in of his size.
-- **Nothing loads until it is near.** The pictures are fetched about three screens before the first walk.
-- **Less motion.** People who ask their device for less motion get a still rhino on a still road, and pages change at once with no fade.
-- **Wide screens.** The scene was made for phones. On a wide screen it is a centred upright window.
-- **If 3D drawing is not available,** the rhino is drawn as a plain picture that rides up and down.
-
-Assumptions made while building it, for the owner to confirm: "not scrolling" was read as "pages must not slide on or off the screen", so the content inside a long page still moves with the scroll; the order of the pages (the old tab order); about one and a half screens of scrolling for each walk; the wording "Next stop: ..." during a walk; the site opens on the Liquidity page, so the rhino is first seen after its end.
-
-Not measured: speed and feel on a real phone.
 
 ## About the founder map
 

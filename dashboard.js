@@ -1310,8 +1310,7 @@
       GOLD_TONNES.toLocaleString("en-US") + " tonnes (World Gold Council estimate, September 2026).");
   }
 
-  // ---------- Pages: Liquidity | Asset tracker | Arcade | Projects | Roots Rhinos ----------
-  // The site is one long scroll (trail.js). Only the page on screen is switched on; the rest wait, hidden, so their charts and games do no work.
+  // ---------- Sections: Liquidity | Asset tracker | Arcade | Projects | Roots Rhinos ----------
 
   // Sections that have their own link (#arcade, #projects, #rhinos). The asset tracker uses the asset's name instead (#btc, #fx ...).
   const PLAIN_SECTIONS = ["liquidity", "arcade", "projects", "rhinos"];
@@ -1320,15 +1319,19 @@
 
   function setSection(section) {
     if (hasOwn(MOVED, section)) section = MOVED[section];
-    state.section = section === "tracker" || section === "none" || PLAIN_SECTIONS.includes(section) ? section : "liquidity";   // "none": between pages, while the rhino walks
+    state.section = section === "tracker" || PLAIN_SECTIONS.includes(section) ? section : "liquidity";
     const liq = state.section === "liquidity", arcade = state.section === "arcade", projects = state.section === "projects", rhinos = state.section === "rhinos";
     $("liquidityView").hidden = !liq;
     $("trackerView").hidden = state.section !== "tracker";
     $("arcadeView").hidden = !arcade;
     $("projectsView").hidden = !projects;
     $("rhinosView").hidden = !rhinos;
+    $("secLiquidity").setAttribute("aria-selected", String(liq));
+    $("secTracker").setAttribute("aria-selected", String(state.section === "tracker"));
+    $("secArcade").setAttribute("aria-selected", String(arcade));
+    $("secProjects").setAttribute("aria-selected", String(projects));
+    $("secRhinos").setAttribute("aria-selected", String(rhinos));
     document.dispatchEvent(new Event("qsew:section")); // lets the game size itself or pause, and the slideshow start or stop
-    if (state.section === "none") return;
     if (liq) { document.title = "Follow the money | QSEW Foundation"; setLiq(state.liq); }
     else if (arcade) { document.title = "Arcade | QSEW Foundation"; renderDoom(); refreshDoom(); refreshPrice("btc"); }
     else if (projects) { document.title = "Projects | QSEW Foundation"; }
@@ -1351,16 +1354,10 @@
     setSection(PLAIN_SECTIONS.includes(h) ? h : wantTracker ? "tracker" : "liquidity");
   }
 
-  // trail.js says which page has scrolled into view ("none" between pages). The address keeps up, so a copied link opens the same page.
-  document.addEventListener("qsew:page", e => {
-    const s = e.detail && e.detail.section;
-    if (s !== "none" && s !== "tracker" && !PLAIN_SECTIONS.includes(s)) return;   // only known pages
-    if (s === state.section) return;
-    if (s !== "none") history.replaceState(null, "", s === "tracker" ? "#" + curKey() : "#" + s);
-    setSection(s);
-  });
-  // A link clicked on the page itself (the jump links, or an address typed by hand): open that page, then ask trail.js to scroll to it.
-  window.addEventListener("hashchange", () => { openFromHash(location.hash); document.dispatchEvent(new Event("qsew:jump")); });
+  document.querySelectorAll(".sections [role=tab]").forEach(b => b.addEventListener("click", () => {
+    history.replaceState(null, "", b.dataset.section === "tracker" ? "#" + curKey() : "#" + (PLAIN_SECTIONS.includes(b.dataset.section) ? b.dataset.section : "liquidity"));
+    setSection(b.dataset.section);
+  }));
   document.querySelectorAll("#liqTabs [role=tab]").forEach(b => b.addEventListener("click", () => setLiq(b.dataset.liq)));
   document.querySelectorAll("#flowPanel .views [role=tab]").forEach(b => b.addEventListener("click", () => { state.flowMode = b.dataset.mode === "price" ? "price" : "flow"; renderFlow(); }));
 
