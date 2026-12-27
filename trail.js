@@ -1,66 +1,92 @@
-// The rhino road. The site is one long scroll: each page is a solid sheet, and in the gaps between pages a rhino walks toward you
-// while the road falls away behind him. He walks as you scroll and stands when you stop.
+// The rhino road. The site is one long scroll, but a page never slides on or off the screen. A page stays where it is and fades in;
+// at its end it holds still and fades out. While no page is up you see a rhino walking toward you, and the road falling away behind him.
+// He walks as you scroll and stands when you stop.
 //
 // Two jobs live here:
-//   1. Pages. Only the page on screen is switched on (dashboard.js shows it and hides the rest, exactly as the old tabs did), so charts,
-//      games and the 3D map do no work while they are off screen. A resting page keeps its height, so the scroll does not jump.
+//   1. Pages. Only the page that is up is switched on (dashboard.js shows it and hides the rest, exactly as the old tabs did), so charts,
+//      games and the 3D map do no work while they are away. A resting page keeps its height, so the scroll does not jump.
+//      A fade is a short timed change, started when the scroll passes a set point. It is never tied to how far you have scrolled,
+//      so a page at rest is either fully solid or not there: words are never left faint.
 //   2. The stage, fixed behind the pages: a strip of road pictures stepped by the scroll, and the Roots Rhinos picture in front.
 //      The picture is not cut up. It is laid on a fine net of points and the net is moved a little (shoulders, sway, head), like bending a rubber sheet.
-// Nothing here loads until a gap is near, and people who ask their device for less motion get a still picture and no fading.
+// Nothing here loads until the first walk is near, and people who ask their device for less motion get a still picture and instant changes.
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const pages = Array.from(document.querySelectorAll(".page")), gaps = Array.from(document.querySelectorAll(".trail-gap"));
-  const stage = $("trailStage"), roadCv = $("trailRoad"), rhinoCv = $("trailRhino");
+  const pages = Array.from(document.querySelectorAll(".page")), stops = pages.map(p => p.parentElement), last = pages.length - 1;
+  const stage = $("trailStage"), roadCv = $("trailRoad"), rhinoCv = $("trailRhino"), nextEl = $("trailNext");
   if (!pages.length || !stage || !roadCv || !rhinoCv) return;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   const viewOf = p => p.querySelector("[id$='View']");
-  const smooth = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+  const FADE_MS = 450;          // must match the fade time in styles.css
 
   // ---------- 1. Pages ----------
-  let current = pages.find(p => { const v = viewOf(p); return v && !v.hidden; }) || null, lastSwitch = 0;
+  // Each page sits in a "stop": an empty stretch, the page, another empty stretch (styles.css). The page is sticky, so while the
+  // empty stretches scroll by, the page itself holds still: first at its top (it fades in there), last at its end (it fades out there).
+  let current = pages.findIndex(p => { const v = viewOf(p); return v && !v.hidden; }), lastSwitch = 0, lastY = window.scrollY || 0, dir = 1, geo = [];
+  const px = (el, which) => parseFloat(getComputedStyle(el, which).height) || 0;
 
-  function show(p) {
-    if (current) current.style.minHeight = current.offsetHeight + "px";           // the page being left keeps its place in the scroll
-    const top0 = p ? p.getBoundingClientRect().top : 0, h0 = p ? p.offsetHeight : 0;
-    current = p;
+  // Where each page's stretch of scroll begins, where the page fades in, and where it fades out. All in scroll pixels.
+  function measure() {
+    const vh = window.innerHeight, y = window.scrollY || 0;
+    geo = pages.map((p, i) => {
+      const top = stops[i].getBoundingClientRect().top + y, lead = px(stops[i], "::before"), after = px(stops[i], "::after"), H = p.offsetHeight;
+      const off = -Math.max(0, H - vh);                                             // a page taller than the screen scrolls through; then it holds at its end
+      if (p._off !== off) { p._off = off; p.style.top = p.style.bottom = off + "px"; }
+      // It fades in half-way through its first hold and fades out half-way through its last, so it is holding still both times, whichever way you scroll.
+      return { top, lead, H, start: i === 0 ? -1e9 : top + lead / 2, out: i === last ? 1e9 : top + lead + Math.max(0, H - vh) + after / 2 };
+    });
+  }
+  function show(i) {
+    const old = current >= 0 ? pages[current] : null, p = i >= 0 ? pages[i] : null, h0 = p ? p.offsetHeight : 0;
+    if (old) old.style.minHeight = old.offsetHeight + "px";                         // the page being left keeps its place in the scroll
+    current = i;
     document.dispatchEvent(new CustomEvent("qsew:page", { detail: { section: p ? p.dataset.page : "none" } }));
     if (p) {
       p.style.minHeight = "";
-      const grew = p.offsetHeight - h0;                                            // its real height may differ from the place kept for it
-      if (grew && top0 < 0) window.scrollBy(0, grew);                              // if that happened above what you are looking at, keep your view where it was
+      const grew = p.offsetHeight - h0;                                             // its real height may differ from the place kept for it
+      if (grew && (window.scrollY || 0) > geo[i].top + geo[i].lead + 2) window.scrollBy(0, grew);   // if you came to it from below, keep your view where it was
+      measure();
     }
   }
   function choose(now) {
-    const vh = window.innerHeight;
-    if (current) { const r = current.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) return; }      // still on screen: leave it be
-    let best = null, bestD = Infinity;
-    for (const p of pages) {                                                        // otherwise the nearest page that is about to come on screen
-      const r = p.getBoundingClientRect(), d = r.top >= vh ? r.top - vh : r.bottom <= 0 ? -r.bottom : 0;
-      if (d < 0.3 * vh && d < bestD) { best = p; bestD = d; }
+    const vh = window.innerHeight, y = window.scrollY || 0;
+    const want = geo.findIndex(g => y >= g.start - 0.6 * vh && y <= g.out + 0.25 * vh);    // switched on a little before it fades in, and a little after it fades out
+    if (want !== current) {
+      if (now - lastSwitch < 120) ask();                                            // a fast fling past several pages should not switch each one on
+      else { lastSwitch = now; show(want); }
     }
-    if (best === current) return;
-    if (now - lastSwitch < 120) { ask(); return; }                                  // a fast fling past several pages should not switch each one on
-    lastSwitch = now; show(best);
+    pages.forEach((p, i) => {                                                       // up (solid) or away (faded out): a timed fade, set off at a fixed point
+      const up = y >= geo[i].start && y <= geo[i].out;
+      if (p._up !== up) { p._up = up; p._since = now; p.classList.toggle("is-off", !up); }
+    });
+    if (nextEl) {                                                                   // during a walk, name the page you are heading for
+      let k = -1;
+      for (let i = 0; i < last; i++) if (y > geo[i].out + 0.12 * vh && y < geo[i + 1].start - 0.18 * vh) k = dir > 0 ? i + 1 : i;
+      if (k !== nextEl._k) { nextEl._k = k; if (k >= 0) nextEl.textContent = "🦏 Next stop: " + (pages[k].getAttribute("aria-label") || ""); nextEl.classList.toggle("is-on", k >= 0); }
+    }
   }
-  // A page is solid until you walk past it. Then it fades, as its empty last stretch (see styles.css) passes up the screen.
-  // The next page arrives solid. Words are never shown faint.
-  function fade() {
-    const vh = window.innerHeight, span = 0.34 * vh;
+  // If you scroll fast, a page could run out of hold and start to slide before its fade-out has finished. Until the fade is over it is
+  // nudged back each frame to where it was holding, so its edge is never seen crossing the screen.
+  function steady(now) {
+    const vh = window.innerHeight; let busy = false;
     for (const p of pages) {
-      let o = 1;
-      if (!calm.matches && p !== pages[pages.length - 1]) { const r = p.getBoundingClientRect(); if (r.bottom > 0 && r.bottom < span) o = smooth(r.bottom / span); }
-      if (p._o !== o) { p._o = o; p.style.opacity = o === 1 ? "" : o.toFixed(3); }
+      const fading = p._up === false && p._since !== undefined && now - p._since < FADE_MS + 60 && !calm.matches;
+      let shift = 0;
+      if (fading) { const r = p.getBoundingClientRect(), top = r.top - (p._shift || 0); shift = Math.min(0, Math.max(Math.min(0, vh - r.height), top)) - top; busy = true; }
+      shift = Math.round(shift);
+      if ((p._shift || 0) !== shift) { p._shift = shift; p.style.transform = shift ? "translateY(" + shift + "px)" : ""; }
     }
+    if (busy) ask();
   }
-  const covered = () => { const vh = window.innerHeight; return pages.some(p => { const r = p.getBoundingClientRect(); return r.top <= 0 && r.bottom >= vh && (p._o === undefined || p._o === 1); }); };
-  // dashboard.js opened a page from a link: bring it into view.
+  const covered = now => pages.some(p => { if (!p._up || now - p._since < FADE_MS + 60) return false; const r = p.getBoundingClientRect(); return r.top <= 0 && r.bottom >= window.innerHeight; });
+  // dashboard.js opened a page from a link: bring it up.
   function jump() {
-    const p = pages.find(q => { const v = viewOf(q); return v && !v.hidden; });
-    if (!p) return;
-    if (current && current !== p) current.style.minHeight = current.offsetHeight + "px";
-    current = p; p.style.minHeight = "";
-    if (p === pages[0]) window.scrollTo(0, 0); else p.scrollIntoView();
+    const i = pages.findIndex(q => { const v = viewOf(q); return v && !v.hidden; });
+    if (i < 0) return;
+    if (current >= 0 && current !== i) pages[current].style.minHeight = pages[current].offsetHeight + "px";
+    current = i; pages[i].style.minHeight = ""; measure();
+    window.scrollTo(0, i === 0 ? 0 : Math.ceil(geo[i].start) + 2);
     ask();
   }
   document.addEventListener("qsew:jump", jump);
@@ -85,11 +111,7 @@
       f.src = "./img/trail/road-" + String(i).padStart(2, "0") + ".webp";
     }
   }
-  function loadSoon() {
-    if (loading) return;
-    const vh = window.innerHeight;
-    if (gaps.some(g => { const r = g.getBoundingClientRect(); return r.top < 3 * vh && r.bottom > -2 * vh; })) load();
-  }
+  function loadSoon() { if (!loading && geo.length && (window.scrollY || 0) > geo[0].out - 3 * window.innerHeight) load(); }   // about three screens before the first walk
   function size() {
     const w = Math.round(Math.min(stage.clientWidth, stage.clientHeight * 0.62)), h = stage.clientHeight;   // on a wide screen the scene is a centred window
     if (w === W && h === H) return;
@@ -154,7 +176,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, N * N * 6, gl.UNSIGNED_SHORT, 0);
   }
   function draw(now) {
-    if (!loading || document.hidden || covered()) { running = false; return; }      // nothing to see: do no work
+    if (!loading || document.hidden || covered(now)) { running = false; return; }   // nothing to see: do no work
     size();
     const y = window.scrollY || 0, still = calm.matches;
     const fi = still ? 0 : ((Math.floor(y / BAY * FRAMES) % FRAMES) + FRAMES) % FRAMES;
@@ -168,11 +190,13 @@
   // ---------- one loop for both jobs ----------
   let asked = false;
   function ask() { if (!asked) { asked = true; requestAnimationFrame(tick); } }
-  function tick(now) { asked = false; choose(now); fade(); loadSoon(); draw(now); }
+  function tick(now) { asked = false; const y = window.scrollY || 0; if (y !== lastY) { dir = y > lastY ? 1 : -1; lastY = y; } measure(); choose(now); steady(now); loadSoon(); draw(now); }
   window.addEventListener("scroll", ask, { passive: true });
   window.addEventListener("resize", () => { dirty = true; ask(); });
   document.addEventListener("visibilitychange", ask);
   if (calm.addEventListener) calm.addEventListener("change", () => { dirty = true; ask(); });
-  if (current && current !== pages[0]) current.scrollIntoView();                    // a link straight to a later page
+  if (window.ResizeObserver) { const ro = new ResizeObserver(ask); pages.forEach(p => ro.observe(p)); }      // a page that grows (prices arriving) moves its own end point
+  measure();
+  if (current > 0) window.scrollTo(0, Math.ceil(geo[current].start) + 2);           // a link straight to a later page
   ask();
 })();

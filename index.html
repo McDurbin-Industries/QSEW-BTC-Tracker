@@ -29,8 +29,8 @@
   <script src="./trail.js?v=__BUILD__" defer></script>
 </head>
 <body>
-  <!-- The road and the rhino, fixed behind the pages. They show in the gaps between pages. Drawn by trail.js. -->
-  <div class="trail-stage" id="trailStage" aria-hidden="true"><canvas id="trailRoad"></canvas><canvas id="trailRhino"></canvas></div>
+  <!-- The road and the rhino, fixed behind the pages. They show while no page is up. Drawn by trail.js. -->
+  <div class="trail-stage" id="trailStage" aria-hidden="true"><canvas id="trailRoad"></canvas><canvas id="trailRhino"></canvas><p class="trail-next" id="trailNext"></p></div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <main class="shell">
     <!-- No tabs any more: the site is one long scroll (trail.js). These links are for keyboards and screen readers, and show when focused. -->
@@ -42,6 +42,7 @@
       <a href="#rhinos">Roots Rhinos</a>
     </nav>
 
+    <div class="stop">
     <section class="page" data-page="liquidity" aria-label="Liquidity">
     <header class="topbar">
       <p class="eyebrow">🎄 QSEW Foundation</p>
@@ -130,9 +131,9 @@
     </section>
     </div>
     </section>
+    </div>
 
-    <div class="trail-gap"><p class="trail-next">🦏 Next stop: Asset tracker</p></div>
-
+    <div class="stop">
     <section class="page" data-page="tracker" aria-label="Asset tracker">
     <div id="trackerView" hidden>
     <nav class="tabs" role="tablist" aria-label="Choose what to track">
@@ -232,9 +233,9 @@
 
     </div>
     </section>
+    </div>
 
-    <div class="trail-gap"><p class="trail-next">🦏 Next stop: Arcade</p></div>
-
+    <div class="stop">
     <section class="page" data-page="arcade" aria-label="Arcade">
     <div id="arcadeView" hidden>
       <section class="panel doom" aria-labelledby="goldTitle">
@@ -718,9 +719,9 @@
 
     </div>
     </section>
+    </div>
 
-    <div class="trail-gap"><p class="trail-next">🦏 Next stop: Projects</p></div>
-
+    <div class="stop">
     <section class="page" data-page="projects" aria-label="Projects">
     <div id="projectsView" hidden>
       <section class="panel project" aria-labelledby="munchiesTitle">
@@ -735,9 +736,9 @@
       </section>
     </div>
     </section>
+    </div>
 
-    <div class="trail-gap"><p class="trail-next">🦏 Next stop: Roots Rhinos</p></div>
-
+    <div class="stop">
     <section class="page" data-page="rhinos" aria-label="Roots Rhinos">
     <div id="rhinosView" hidden>
       <section class="panel doom" aria-labelledby="doomTitle">
@@ -790,6 +791,7 @@
       <p>© 2026 QSEW Foundation. All rights reserved.</p>
     </footer>
     </section>
+    </div>
   </main>
 </body>
 </html>

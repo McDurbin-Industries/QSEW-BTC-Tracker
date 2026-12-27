@@ -281,18 +281,25 @@ a{color:var(--accent)} /* gold links stay readable on the dark background */
 .fmap-note{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.fmap-pins{transition:none}}
 
-/* One long scroll (trail.js). Each page is a solid sheet. In the gaps between pages the road and the rhino, fixed behind, show through. */
+/* One long scroll (trail.js). A page does not slide on or off the screen: it stays where it is and fades in, and later holds still and fades out.
+   While no page is up, the road and the rhino, fixed behind, are what you see. */
 html{overflow-anchor:none} /* trail.js keeps your place itself when a page above you changes height */
 .shell{padding-top:0;padding-bottom:0}
-/* Every page but the last ends in an empty stretch of sheet. Only that stretch is on screen while the page fades, so no words are ever shown faint. */
-.page{position:relative;min-height:100vh;min-height:100svh;margin:0 -24px;padding:16px 24px calc(24px + 34vh);background:var(--bg);border-radius:18px;box-shadow:0 0 0 1px rgba(39,70,59,.7),0 18px 44px rgba(0,0,0,.5)}
-.page:first-of-type{background:radial-gradient(1200px 500px at 50% -120px,#17382c 0,var(--bg) 70%);border-top-left-radius:0;border-top-right-radius:0}
-.page:last-of-type{padding-bottom:24px;border-bottom-left-radius:0;border-bottom-right-radius:0}
-@media(max-width:650px){.page{margin:0 -14px;padding:10px 14px calc(14px + 34vh)}.page:last-of-type{padding-bottom:14px}}
-.trail-gap{height:150vh;height:150svh;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16vh;pointer-events:none}
-.trail-next{background:rgba(10,21,18,.88);border:1px solid var(--line);border-radius:30px;padding:9px 18px;font-size:15px;font-weight:800;color:var(--text)}
+/* A "stop" is the stretch of scroll that belongs to one page. The empty stretches before and after the page are where it holds still
+   to fade in and to fade out. The page is sticky, so it stays put while they pass. trail.js reads these heights. */
+.stop::before,.stop::after{content:"";display:block}
+.stop::before{height:40vh}
+.stop::after{height:70vh}
+.stop:first-of-type::before,.stop:last-of-type::after{height:0}
+.page{position:sticky;top:0;bottom:0;min-height:100vh;min-height:100lvh;margin:0 -24px;padding:16px 24px 24px;background:var(--bg);box-shadow:0 0 0 1px rgba(39,70,59,.7);transition:opacity .45s ease}
+.page.is-off{opacity:0;pointer-events:none}
+.stop:first-of-type .page{background:radial-gradient(1200px 500px at 50% -120px,#17382c 0,var(--bg) 70%)}
+@media(max-width:650px){.page{margin:0 -14px;padding:10px 14px 14px}}
 .trail-stage{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none;background:var(--bg)}
 .trail-stage canvas{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block}
+.trail-next{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);margin:0;white-space:nowrap;background:rgba(10,21,18,.88);border:1px solid var(--line);border-radius:30px;padding:9px 18px;font-size:15px;font-weight:800;color:var(--text);opacity:0;transition:opacity .35s ease}
+.trail-next.is-on{opacity:1}
+@media(prefers-reduced-motion:reduce){.page,.trail-next{transition:none}}
 /* Links for keyboards and screen readers, in place of the old tabs. They appear when focused. */
 .trail-jump{position:absolute;left:10px;top:10px;z-index:5;display:flex;flex-wrap:wrap;gap:6px}
 .trail-jump a{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
