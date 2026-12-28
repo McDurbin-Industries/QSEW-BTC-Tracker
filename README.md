@@ -187,6 +187,8 @@ Open `localhost:8000` in your browser.
 - `suits.js` — the Suits slideshow in the Roots Rhinos section
 - `founder-map.js` — the About the founder map: the pins, the flight down into a city, the buttons and the cards
 - `founder-map-places.js` — the cities and buildings on that map: what each card says, and the simple shapes each 3D model is made of. This is the file to edit to add or change a building
+- `founder-trip.js` — the jobsite trip under that map: scrolling crosses Michigan west to east, one jobsite at a time, with a photo of the jobsite's city behind it
+- `founder-trip-photos.js` — the list of city photos for the trip (file, photographer, licence, source page). Empty until photos are added
 - `founder-map-gl.js` — the small 3D drawing engine for that map (WebGL, written for this site; no outside library)
 - `founder-map-data.js` — the outline of Michigan, made by `scripts/build_michigan_outline.mjs`. Do not edit by hand
 - `scripts/build_michigan_outline.mjs` — makes `founder-map-data.js` from U.S. Census Bureau state boundaries. Not run by the publish job; only needed if the outline should ever be rebuilt
@@ -279,3 +281,25 @@ In the Roots Rhinos section, between the mint countdown and "Project association
 - Dick's House of Sport: WXYZ (https://www.wxyz.com/news/dicks-house-of-sport-opens-in-novi-with-grand-opening-celebration-this-weekend) for the former Sears and "first in Michigan"; Invest Novi (https://investnovi.org/attraction/latest-news/dicks-sporting-goods-house-of-sport/) for the lower level.
 
 **How it was checked.** In a test browser at phone and wide sizes: pins and labels do not overlap, the flight down and back, picking a building by tapping the model and by its button, turning the model, the keyboard, the "less motion" setting, the flat fallback, a graphics context that is lost and restored and one that is lost for good, and the axe-core accessibility rules. A second reviewer that had not written the code then looked for defects; each one it found was fixed and given a test. The test browser draws 3D in software, so real speed and feel on a phone were not measured.
+
+## The jobsite trip
+
+Under the founder map, in the same panel. **Draft: built and tested, but it has no city photos yet, and it is not on the live site.**
+
+**What a visitor sees.** As they scroll, a full-screen stage is pinned in place and steps through the thirteen jobsites, from the west side of Michigan (Grand Rapids) to the east (Detroit). Behind each jobsite is a photo of its city.
+
+- **The photo changes only when the city changes.** Six Grand Rapids jobsites share one photo; the photo changes four times in the whole trip.
+- **The change is a smooth fade.** Going east, the new city fades in over the old one, which stays solid underneath. Going west, the old city fades out and uncovers the one beneath. So the picture never dips to dark between two cities. A fade takes 1.2 seconds.
+- **Nothing slides.** The card for a jobsite fades out, changes its words and fades back in, in the same place.
+- **The photo drifts sideways** as the visitor passes a city's jobsites, so a wide skyline is seen from end to end.
+- **A small map of Michigan** in the corner marks the city the trip has reached.
+- **Back, Next and Skip the trip** are normal buttons, so the trip works with a keyboard and a screen reader. A screen reader hears each jobsite as it comes up.
+- **Less motion:** people who ask their device for less motion get instant changes: no fade and no drift.
+
+**The photos.** `founder-trip-photos.js` lists one photo for each city: the file (kept on this site, in `img/cities/`), the photographer, the licence and the page it came from. The credit is shown under the card, as free-photo licences require. Only use a photo whose licence allows it on a public site, or one the owner took himself. A city with no photo, or whose photo fails to load, shows a plain dark backdrop and no credit.
+
+**How it works.** `founder-trip.js` reads the same list of cities and buildings as the map (`founder-map-places.js`), so a building added there joins the trip by itself. Cities are ordered by longitude. The track is one step tall for each jobsite plus one screen; how far it has been scrolled says which jobsite is on show. Each city's photo is a layer, west at the bottom of the pile: layers at or below the current city are solid, layers above it are see-through. The card's facts leave out any line about the 3D model.
+
+**Assumptions to confirm with the owner.** The trip runs west to east. It sits under the tap-a-city map and does not replace it. One stop for each jobsite. No rhino appears in it. Ionia and Novi have no tall skyline, so their photos will be of their town centres.
+
+**Not checked.** Speed and feel on a real phone, a real screen reader, and how the real photos look (none have been loaded).

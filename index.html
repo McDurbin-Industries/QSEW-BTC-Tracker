@@ -26,6 +26,8 @@
   <script src="./founder-map-places.js?v=__BUILD__" defer></script>
   <script src="./founder-map-gl.js?v=__BUILD__" defer></script>
   <script src="./founder-map.js?v=__BUILD__" defer></script>
+  <script src="./founder-trip-photos.js?v=__BUILD__" defer></script>
+  <script src="./founder-trip.js?v=__BUILD__" defer></script>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -648,6 +650,31 @@
           <div class="fmap-chips" id="fmapChips" role="group" aria-label="Buildings in this city" hidden></div>
           <div class="fmap-card" id="fmapCard" aria-live="polite"></div>
           <p class="muted small fmap-note">Simplified models, not to scale. Michigan outline from U.S. Census Bureau data.</p>
+        </div>
+
+        <!-- The jobsite trip (founder-trip.js): scrolling carries you across Michigan, west to east, one jobsite at a time, with a photo of that jobsite's city behind it. Hidden until the script has built it. -->
+        <div id="tripWrap" hidden>
+          <h3 class="trip-title" id="tripTitle">Jobsites across Michigan</h3>
+          <p class="muted small trip-intro">Keep scrolling to cross Michigan from west to east, one jobsite at a time. <button type="button" class="trip-skip" id="tripSkip">Skip the trip</button></p>
+          <div class="trip" id="trip">
+            <div class="trip-stage" id="tripStage" role="group" aria-labelledby="tripTitle">
+              <div class="trip-photos" id="tripPhotos" aria-hidden="true"></div>
+              <div class="trip-top" aria-hidden="true">
+                <p class="trip-city" id="tripCity"></p>
+                <svg class="trip-mini" id="tripMini" focusable="false"></svg>
+              </div>
+              <div class="trip-bottom">
+                <article class="trip-card" id="tripCard" aria-live="polite" aria-atomic="true"></article>
+                <div class="trip-bar">
+                  <button type="button" id="tripPrev">Back</button>
+                  <p class="trip-count" id="tripCount" aria-hidden="true"></p>
+                  <button type="button" id="tripNext">Next</button>
+                </div>
+                <p class="trip-credit" id="tripCredit" hidden></p>
+              </div>
+            </div>
+          </div>
+          <div class="trip-end" id="tripEnd" tabindex="-1"></div>
         </div>
       </section>
 
